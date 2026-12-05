@@ -2805,7 +2805,9 @@ function voirTrophees(camp){
    toi / nous, rose pour elle / eux), gris si disputé, les points des deux
    camps dessous. Le compte des piliers en gros, de chaque côté. */
 function drapeauxHTML(noms,milieu){
-  var B=bilanPartie(P),c=B.camps,a=c[0],b=c[1],v=B.piliers;
+  var B=bilanPartie(P),c=B.camps,a=c[0],b=c[1];
+  // Les drapeaux représentent tous les piliers, indépendamment du verdict final.
+  var v=verdictPiliers(B.totaux);
   var info=milieu.replace('<div class="mid">','').replace(/<\/div>$/,'').replace('<br>',' · ');
   function camp(x,droite,autre){
     return '<div class="compte'+(droite?' droite':'')+(v.piliers[x].length>v.piliers[autre].length?' mene':'')+'"><span>'+noms[x]+'</span><b>'+v.piliers[x].length+'</b></div>';
