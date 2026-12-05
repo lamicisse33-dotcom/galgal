@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Atout Vie · Le pilier revendiqué</title>
+<style>
+:root{color-scheme:dark;font:17px system-ui;color:#f9eacd;background:#171219}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#423025,#171219 68%) fixed}
+main{max-width:860px;margin:auto;padding:clamp(18px,5vw,48px)}
+header{margin-bottom:24px}h1,h2{font-family:Georgia,serif;margin:8px 0}h1{font-size:clamp(2rem,7vw,3.6rem)}p{line-height:1.55}small{color:#e2bd78}
+section{border:1px solid #8a6940;border-radius:18px;background:#211a21;padding:clamp(16px,4vw,28px);margin:12px 0}
+button{font:inherit;cursor:pointer;padding:12px 16px;border-radius:10px;color:#211519;background:#edc67d;border:1px solid #edc67d;font-weight:700;text-align:left}
+button.secondary{background:#332632;color:#fae9ca;border-color:#916d45}button:focus-visible{outline:3px solid white;outline-offset:3px}
+.actions{display:flex;flex-wrap:wrap;gap:10px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:10px}
+.cards button{background:#332632;color:#f9eacd;border-top:4px solid var(--ink,#edc67d)}.cards span{display:block;font-size:.85em}.cards strong{font-size:1.4em}
+#score:empty{display:none}.scoreline{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+</style>
+</head>
+<body><main>
+<header><small>ATOUT VIE · VERSION DE TEST · 2 JOUEURS</small><h1>Le pilier revendiqué</h1><p>Jouez à deux sur le même écran. Le pilier choisi au départ sert de repère pour toute la partie.</p></header>
+<section id="score" aria-live="polite"></section>
+<section id="jeu"></section>
+</main>
+<script>
+const VERDICTS = { piliers: "Piliers" };
+function verdictDe(p) { return p.verdict; }
+// Moteur de cartes repris d’Atout Vie.
+const PILIERS = ["Spiritualité", "Amour", "Santé", "Argent"];
+const VALEURS = [5, 10, 15, 20, 25, 30, 40, 50];
+
+/* Les 32 cartes. Noms et citations repris du jeu actuel — rien d'inventé.
+   « Équilibre » est réservé à la marque : aucune carte ne le porte. */
+const CARTES = [
+  ["Spiritualité",  5, "Détachement",    "Posséder sans jamais être possédé par les choses."],
+  ["Spiritualité", 10, "Ouverture",      "S'ouvrir à l'autre, c'est s'ouvrir à soi-même."],
+  ["Spiritualité", 15, "Ancrage",        "Des racines profondes résistent à toutes les tempêtes."],
+  ["Spiritualité", 20, "Intention",      "Chaque acte guidé par une intention juste porte ses fruits."],
+  ["Spiritualité", 25, "Compréhension",  "Comprendre l'autre, c'est déjà l'aimer."],
+  ["Spiritualité", 30, "Intégrité",      "La richesse sans valeurs n'est qu'une illusion."],
+  ["Spiritualité", 40, "Abondance",      "L'abondance naît d'un cœur reconnaissant."],
+  ["Spiritualité", 50, "Confiance",      "La confiance est le ciment de toute relation durable."],
+
+  ["Amour",  5, "Joie",          "La joie partagée est une joie doublée."],
+  ["Amour", 10, "Loyauté",       "La parole donnée vaut plus que tout contrat."],
+  ["Amour", 15, "Chaleur",       "La chaleur humaine réchauffe plus que le soleil."],
+  ["Amour", 20, "Gratitude",     "Dire merci transforme ce que l'on possède en richesse."],
+  ["Amour", 25, "Don",           "Donner de son temps vaut plus que donner de l'or."],
+  ["Amour", 30, "Engagement",    "S'engager, c'est bâtir sur du solide."],
+  ["Amour", 40, "Bienveillance", "Prendre soin des autres commence par soi-même."],
+  ["Amour", 50, "Douceur",       "La douceur guérit ce que la force ne peut atteindre."],
+
+  ["Santé",  5, "Prudence",       "Mieux vaut prévenir aujourd'hui que guérir demain."],
+  ["Santé", 10, "Repos",          "Le repos n'est pas une pause, c'est une guérison."],
+  ["Santé", 15, "Discipline",     "La constance transforme les rêves en réalité."],
+  ["Santé", 20, "Prévoyance",     "Épargner sa santé, c'est épargner son avenir."],
+  ["Santé", 25, "Mesure",         "Ni excès ni manque : la mesure préserve tout."],
+  ["Santé", 30, "Réconfort",      "Une présence vaut mieux que mille paroles."],
+  ["Santé", 40, "Longévité",      "Prendre soin de soi est le meilleur des placements."],
+  ["Santé", 50, "Plénitude",      "Un corps sain abrite un esprit apaisé."],
+
+  ["Argent",  5, "Parole",         "Une parole sincère ouvre tous les cœurs."],
+  ["Argent", 10, "Sagesse",        "La vraie richesse est de savoir ce qui suffit."],
+  ["Argent", 15, "Partage",        "Ce qui est partagé ne diminue jamais."],
+  ["Argent", 20, "Stabilité",      "Un foyer stable est le plus sûr des abris."],
+  ["Argent", 25, "Justesse",       "Être juste, c'est être riche autrement."],
+  ["Argent", 30, "Responsabilité", "Assumer ses choix, c'est grandir."],
+  ["Argent", 40, "Fiabilité",      "La confiance se gagne en actes, pas en paroles."],
+  ["Argent", 50, "Générosité",     "Donner sans compter, c'est recevoir sans limite."],
+];
+
+const JOKERS = [
+  { id: "j1", nom: "Brakeur" },
+  { id: "j2", nom: "Multiplicateur" },
+  { id: "j4", nom: "Bouclier" },
+  { id: "j5", nom: "Fantôme" },
+];
+
+/* ── Le paquet ─────────────────────────────────────────────────────────── */
+
+function construirePaquet() {
+  const paquet = CARTES.map(([pilier, pts, nom, cit], i) => ({
+    id: "r" + String(i + 1).padStart(2, "0"), pilier, pts, nom, cit,
+  }));
+
+  // Garde-fous : le paquet doit être exact, sinon on refuse de démarrer.
+  if (paquet.length !== 32) throw new Error("le paquet ne fait pas 32 cartes");
+  if (new Set(paquet.map(c => c.nom)).size !== 32) throw new Error("des noms se répètent");
+  if (paquet.some(c => c.nom.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") === "equilibre"))
+    throw new Error("« Équilibre » est réservé à la marque");
+  PILIERS.forEach(p => {
+    const v = paquet.filter(c => c.pilier === p).map(c => c.pts).sort((a, b) => a - b);
+    if (v.join() !== VALEURS.join()) throw new Error("valeurs incorrectes pour " + p);
+  });
+  return paquet;
+}
+
+function melanger(t, rnd) {
+  const a = t.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ── Une partie ────────────────────────────────────────────────────────── */
+
+/* Un tirage qu'on peut rejouer : même graine, mêmes cartes, mêmes Fantômes.
+   C'est ce qui permet la donne du jour (tout le monde reçoit la même main) et
+   la reprise d'une partie interrompue (on rejoue les tirages déjà faits). */
+function tirage(graine, deja) {
+  let a = graine >>> 0, n = 0;
+  const f = function () {
+    n++;
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = 0; i < (deja || 0); i++) f();
+  f.etat = function () { return { graine: graine >>> 0, tirages: n }; };
+  return f;
+}
+function graineDuJour(date) {
+  const d = date || new Date();
+  const j = d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();   // le jour de Dakar (UTC)
+  let h = 2166136261;
+  for (const ch of String(j)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return { graine: h >>> 0, jour: j };
+}
+
+function nouvellePartie(opts = {}) {
+  const rnd = opts.rnd || tirage(Math.floor(Math.random() * 4294967296));
+  const paquet = melanger(construirePaquet(), rnd);
+  const joks = melanger(JOKERS.map(j => ({...j})), rnd);
+
+  return {
+    manche: 1,
+    total: opts.manches || 10,
+    initiative: 1,              // qui ouvre cette manche
+    s1: 0, s2: 0,
+    mains: { 1: paquet.slice(0, 10), 2: paquet.slice(10, 20) },
+    pioche: paquet.slice(20),   // 12 cartes, jamais vues des joueurs
+    jokers: { 1: joks.slice(0, 2), 2: joks.slice(2, 4) },
+    plis: { "Spiritualité": [], "Amour": [], "Santé": [], "Argent": [] },
+    // Le bouclier protège la manche jouée et la suivante.
+    bouclier: { 1: null, 2: null },
+    piliersGagnes: { 1: [], 2: [] },
+    bonusEquilibre: { 1: false, 2: false },
+    historique: [],
+    donne: opts.donne || null,     // le jour (AAAAMMJJ) si c'est la donne du jour
+    // Le verdict de la partie, fixé à sa création : en changer dans les
+    // réglages ne touche pas la partie en cours. Sans précision : Classique.
+    verdict: VERDICTS[opts.verdict] ? opts.verdict : "classique",
+    rnd,
+  };
+}
+
+/* Les piliers qu'un joueur peut ouvrir AVEC UNE VRAIE CARTE de sa main.
+   Une main de 10 cartes en contient toujours au moins un. */
+function piliersOuvrables(p, joueur) {
+  return PILIERS.filter(pil => p.mains[joueur].some(c => c.pilier === pil));
+}
+
+/* Les piliers que le Fantôme débloque EN PLUS : tous les autres. Le joueur ne
+   peut les prendre qu'en posant le Fantôme lui-même — pas une carte de sa main.
+   C'est là que je m'étais trompé : ouvrir un pilier et pouvoir y poser une
+   carte ne sont pas la même chose. */
+function piliersFantome(p, joueur) {
+  if (!p.jokers[joueur].some(j => j.id === "j5")) return [];
+  return PILIERS.filter(pil => !piliersOuvrables(p, joueur).includes(pil));
+}
+
+/* Les piliers que le répondant peut prendre : un AUTRE que celui de l'ouvreur.
+   S'il n'en a aucun, il pose sur le même — c'est le seul cas où les deux
+   joueurs partagent un pilier hors contestation. */
+function piliersRepondables(p, joueur, pilierOuvert) {
+  const dispo = piliersOuvrables(p, joueur).filter(pil => pil !== pilierOuvert);
+  return dispo.length ? dispo : [pilierOuvert];
+}
+
+/* Le Fantôme : n'importe quel pilier, valeur tirée À LA POSE, entre 5 et 50. */
+function jouerFantome(p, joueur, pilier) {
+  const i = p.jokers[joueur].findIndex(j => j.id === "j5");
+  if (i < 0) throw new Error("ce joueur n'a pas le Fantôme");
+  p.jokers[joueur].splice(i, 1);
+  const pts = 5 + Math.floor(p.rnd() * 46);   // 5 à 50 inclus
+  return { id: "fantome", pilier, pts, nom: "Fantôme", cit: "Nul ne connaît sa valeur avant de la jouer.", fantome: true };
+}
+
+function retirerDeLaMain(p, joueur, carteId) {
+  const i = p.mains[joueur].findIndex(c => c.id === carteId);
+  if (i < 0) throw new Error("carte absente de la main");
+  return p.mains[joueur].splice(i, 1)[0];
+}
+
+/* La pioche est automatique : la carte jouée est aussitôt remplacée. */
+function repiocher(p, joueur) {
+  if (!p.pioche.length) return null;
+  const c = p.pioche.shift();
+  p.mains[joueur].push(c);
+  return c;
+}
+
+/* ── La résolution d'une manche ────────────────────────────────────────── */
+
+function resoudreManche(p, coup) {
+  // coup : { pilier1, carte1, pilier2, carte2 } — carteX = id, ou "fantome"
+  const ouvreur = p.initiative;
+  const second = ouvreur === 1 ? 2 : 1;
+
+  const pilO = coup["pilier" + ouvreur];
+  const pilS = coup["pilier" + second];
+
+  const okOuvreur = coup["carte" + ouvreur] === "fantome"
+    ? p.jokers[ouvreur].some(j => j.id === "j5")           // le Fantôme ouvre tout
+    : piliersOuvrables(p, ouvreur).includes(pilO);
+  if (!okOuvreur) throw new Error("l'ouvreur ne peut pas ouvrir " + pilO);
+
+  const okSecond = coup["carte" + second] === "fantome"
+    ? p.jokers[second].some(j => j.id === "j5") && pilS !== pilO
+    : piliersRepondables(p, second, pilO).includes(pilS);
+  if (!okSecond) throw new Error("le second ne peut pas répondre sur " + pilS);
+
+  const prendre = (joueur, pil, id) =>
+    id === "fantome" ? jouerFantome(p, joueur, pil) : retirerDeLaMain(p, joueur, id);
+
+  const cO = prendre(ouvreur, pilO, coup["carte" + ouvreur]);
+  const cS = prendre(second, pilS, coup["carte" + second]);
+
+  if (!cO.fantome && cO.pilier !== pilO) throw new Error("la carte de l'ouvreur n'est pas du bon pilier");
+  if (!cS.fantome && cS.pilier !== pilS) throw new Error("la carte du second n'est pas du bon pilier");
+
+  // La plus forte l'emporte ; à égalité, celui qui a joué en premier.
+  let gagnant = cS.pts > cO.pts ? second : ouvreur;
+  let butin = cO.pts + cS.pts;
+
+  /* LES JOKERS
+       Brakeur (j1)        — remporte TOUT le pot, quelle que soit la carte
+       Multiplicateur (j2) — double le total des deux cartes
+       Bouclier (j4)       — DÉFENSIF : celui qui l'active ne peut être ni
+                             braqué, ni frappé par un multiplicateur.
+     Chacun peut en jouer un ; le bouclier annule l'offensive adverse. */
+  const jok = { 1: coup.joker || null, 2: coup.joker2 || null };
+  const carteJoker = { 1: null, 2: null };
+  [1, 2].forEach(c => {
+    if (!jok[c]) return;
+    const i = p.jokers[c].findIndex(x => x.id === jok[c]);
+    if (i < 0) throw new Error("ce joker n'est pas en main (joueur " + c + ")");
+    carteJoker[c] = p.jokers[c].splice(i, 1)[0];
+  });
+
+  // Le bouclier joué ouvre sa fenêtre ; ensuite il agit tout seul.
+  [1, 2].forEach(c => { if (jok[c] === "j4") p.bouclier[c] = tirerBouclier(p.rnd); });
+  const protege = { 1: consommerBouclier(p, 1), 2: consommerBouclier(p, 2) };
+
+  /* Le bouclier ne neutralise QUE le Brakeur et le Multiplicateur.
+     Et quand il les bloque, l'attaque n'a pas eu lieu : le joker bloqué
+     N'EST PAS PERDU, il retourne dans la main de son propriétaire. */
+  const bloque = { 1: false, 2: false };
+  const perdu  = { 1: null, 2: null };   // brisé au second blocage
+  [1, 2].forEach(c => {
+    const adv = c === 1 ? 2 : 1;
+    if (jok[c] !== "j1" && jok[c] !== "j2") return;
+    if (protege[adv]) {
+      bloque[c] = true;
+      /* Première tentative bloquée : il le récupère.
+         Deuxième : le joker est brisé, il disparaît définitivement. */
+      carteJoker[c].bloques = (carteJoker[c].bloques || 0) + 1;
+      if (carteJoker[c].bloques < 2) p.jokers[c].push(carteJoker[c]);
+      else perdu[c] = jok[c];
+      return;
+    }
+    if (jok[c] === "j1") gagnant = c;           // le Brakeur rafle le pot
+    if (jok[c] === "j2") butin = butin * 2;     // le Multiplicateur double
+  });
+  const joker = jok[1];
+
+  const pilierGagnant = gagnant === ouvreur ? pilO : pilS;
+  if (gagnant === 1) p.s1 += butin; else p.s2 += butin;
+
+  // L'aimant : les deux cartes rejoignent le pilier vainqueur. La perdante est
+  // une carte morte — elle y va même si ce n'est pas son pilier.
+  // `gagnePar` dit de quel CÔTÉ la carte se range : celui du vainqueur.
+  // `manche` permet à l'écran de montrer les cartes dans leur emplacement le
+  // temps du verdict, avant qu'elles ne rejoignent visuellement la pile.
+  p.plis[pilierGagnant].push(
+    { ...cO, par: ouvreur, gagnePar: gagnant, morte: gagnant !== ouvreur, manche: p.manche },
+    { ...cS, par: second,  gagnePar: gagnant, morte: gagnant !== second, manche: p.manche });
+
+  if(!p.piliersGagnes[gagnant].includes(pilierGagnant)) p.piliersGagnes[gagnant].push(pilierGagnant);
+  var bonus=0;
+  // Le verdict Équilibre n'a pas de bonus : c'est le pilier le plus faible qui compte.
+  if(verdictDe(p)==="classique" && !p.bonusEquilibre[gagnant] && p.piliersGagnes[gagnant].length===4){
+    bonus=40;p.bonusEquilibre[gagnant]=true;
+    if(gagnant===1)p.s1+=bonus;else p.s2+=bonus;
+  }
+
+  p.historique.push({
+    manche: p.manche, ouvreur, gagnant, butin, bonus, pilierGagnant, joker, jokers: jok, protege, bloque, perdu,
+    [`p${ouvreur}`]: pilO, [`p${second}`]: pilS,
+    [`c${ouvreur}`]: cO,   [`c${second}`]: cS,
+    egalite: cO.pts === cS.pts,
+  });
+
+  if(!cO.fantome) repiocher(p, ouvreur);
+  if(!cS.fantome) repiocher(p, second);
+
+  p.manche += 1;
+  p.initiative = second;      // l'initiative alterne
+  return p.historique[p.historique.length - 1];
+}
+
+/* Deux protections consécutives : la manche d'activation et la suivante. */
+function tirerBouclier(){ return {restantes:2}; }
+function consommerBouclier(p,c){
+  var b=p.bouclier[c];if(!b || b.restantes<=0)return false;
+  if(--b.restantes===0)p.bouclier[c]=null;
+  return true;
+}
+function bouclierEngage(p,c){return !!p.bouclier[c];}
+
+
+const jeu = document.getElementById("jeu");
+const score = document.getElementById("score");
+const couleurs = ["#bf96fa", "#fb8796", "#88dcb3", "#edc67d"];
+let partie, pilier, conteste, poses, choixJoker, reclamant = 1;
+const adversaire = joueur => 3 - joueur;
+const points = n => n.toLocaleString("fr-FR");
+function afficher(titre, texte) {
+  const h = document.createElement("h2");
+  h.textContent = titre;
+  h.tabIndex = -1;
+  const p = document.createElement("p");
+  p.textContent = texte;
+  jeu.replaceChildren(h, p);
+  h.focus({ preventScroll: true });
+}
+function bouton(zone, libelle, action, secondaire = false) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = libelle;
+  if (secondaire) b.className = "secondary";
+  b.addEventListener("click", action);
+  zone.append(b);
+  return b;
+}
+function groupe(classe) {
+  const zone = document.createElement("div");
+  zone.className = classe;
+  jeu.append(zone);
+  return zone;
+}
+function totalPilier(joueur) {
+  return partie.historique.filter(m => m.gagnant === joueur && m.pilierGagnant === pilier)
+    .reduce((total, m) => total + m.butin, 0);
+}
+function afficherScore() {
+  const a = totalPilier(1), b = totalPilier(2);
+  const repere = document.createElement("strong");
+  repere.textContent = pilier + " · " + (conteste ? "Duel" : "Pilier de référence");
+  const ligne = document.createElement("div");
+  ligne.className = "scoreline";
+  ligne.textContent = "Joueur 1 : " + points(a) + " pts · Joueur 2 : " + points(b) + " pts";
+  const ecart = document.createElement("div");
+  ecart.textContent = a === b ? "Écart : 0 point" : "Écart : " + points(Math.abs(a-b)) + " pts en faveur du joueur " + (a>b?1:2);
+  score.replaceChildren(repere, ligne, ecart);
+}
+function choisirPilierDeDepart() {
+  score.replaceChildren();
+  afficher("Joueur " + reclamant + ", revendique un pilier", "Pour remporter cette partie, tu devras finir devant ton adversaire en points sur ce pilier.");
+  const zone = groupe("actions");
+  for (const nom of PILIERS) bouton(zone, nom, () => proposerContestation(nom));
+}
+function proposerContestation(nom) {
+  pilier = nom;
+  const joueur = adversaire(reclamant);
+  afficher("Joueur " + joueur + ", contestes-tu " + pilier + " ?", "Accepte pour jouer sur les quatre piliers. Conteste pour affronter ton adversaire uniquement sur " + pilier + ".");
+  const zone = groupe("actions");
+  bouton(zone, "Contester " + pilier, () => commencer(true));
+  bouton(zone, "Accepter le pilier", () => commencer(false), true);
+}
+function commencer(duel) {
+  conteste = duel;
+  partie = nouvellePartie({ verdict: "piliers", manches: duel ? 4 : 10 });
+  partie.initiative = reclamant;
+  if (duel) {
+    const cartes = melanger(construirePaquet().filter(c => c.pilier === pilier), partie.rnd);
+    partie.mains = { 1: cartes.slice(0, 4), 2: cartes.slice(4) };
+    partie.pioche = [];
+    partie.jokers = { 1: [], 2: [] };
+  }
+  nouvelleManche();
+}
+function nouvelleManche() {
+  poses = {};
+  afficherScore();
+  passerAuJoueur(partie.initiative);
+}
+function passerAuJoueur(joueur) {
+  choixJoker = null;
+  afficher("Manche " + partie.manche + " sur " + partie.total, "Passe l’écran au joueur " + joueur + ". Sa main reste cachée jusqu’au prochain appui.");
+  bouton(groupe("actions"), "Voir ma main · Joueur " + joueur, () => afficherMain(joueur));
+}
+function afficherMain(joueur) {
+  const ouvre = joueur === partie.initiative;
+  const autrePilier = poses[partie.initiative]?.pilier;
+  const permis = ouvre ? piliersOuvrables(partie, joueur) : piliersRepondables(partie, joueur, autrePilier);
+  afficher("Joueur " + joueur + " · manche " + partie.manche, ouvre ? "Choisis ta carte." : "Ton adversaire a ouvert sur " + autrePilier + ". Choisis ta réponse.");
+  const jokers = partie.jokers[joueur].filter(j => j.id !== "j5");
+  if (jokers.length) {
+    const zone = groupe("actions");
+    bouton(zone, "Sans joker" + (choixJoker === null ? " ✓" : ""), () => { choixJoker = null; afficherMain(joueur); }, true);
+    for (const j of jokers) bouton(zone, j.nom + (choixJoker === j.id ? " ✓" : ""), () => { choixJoker = j.id; afficherMain(joueur); }, true);
+  }
+  const cartes = groupe("cards");
+  for (const c of partie.mains[joueur]) {
+    if (!permis.includes(c.pilier)) continue;
+    const b = bouton(cartes, c.nom, () => poser(joueur, c.pilier, c.id, choixJoker));
+    b.style.setProperty("--ink", couleurs[PILIERS.indexOf(c.pilier)]);
+    const detail = document.createElement("span");
+    detail.textContent = c.pilier + " · " + c.pts + " pts";
+    b.append(detail);
+  }
+  if (partie.jokers[joueur].some(j => j.id === "j5")) {
+    const zone = groupe("actions");
+    for (const nom of PILIERS) {
+      if (nom !== autrePilier) bouton(zone, "Fantôme · " + nom, () => poser(joueur, nom, "fantome", null), true);
+    }
+  }
+}
+function poser(joueur, nom, carte, joker) {
+  if (poses[joueur]) return;
+  poses[joueur] = { pilier: nom, carte, joker };
+  if (joueur === partie.initiative) { passerAuJoueur(adversaire(joueur)); return; }
+  const m = resoudreManche(partie, {
+    pilier1: poses[1].pilier, carte1: poses[1].carte, joker: poses[1].joker,
+    pilier2: poses[2].pilier, carte2: poses[2].carte, joker2: poses[2].joker,
+  });
+  afficherScore();
+  afficher("Manche remportée par le joueur " + m.gagnant, m.c1.nom + " (" + m.c1.pts + ") contre " + m.c2.nom + " (" + m.c2.pts + "). " + m.butin + " points sur " + m.pilierGagnant + ".");
+  const fin = partie.manche > partie.total;
+  bouton(groupe("actions"), fin ? "Voir le résultat" : "Manche suivante", fin ? terminer : nouvelleManche);
+}
+function terminer() {
+  const a = totalPilier(1), b = totalPilier(2);
+  const gagnant = a === b ? (conteste ? null : adversaire(reclamant)) : (a > b ? 1 : 2);
+  const bilan = a === b
+    ? (conteste ? "Les deux joueurs terminent à égalité sur " + pilier + "." : "Le pilier est à égalité. Le joueur " + reclamant + " n’a pas rempli sa revendication.")
+    : "Le joueur " + gagnant + " remporte " + pilier + " et gagne la partie.";
+  afficher(gagnant ? "Victoire du joueur " + gagnant : "Duel à égalité", bilan);
+  bouton(groupe("actions"), "Rejouer", () => { reclamant = adversaire(reclamant); choisirPilierDeDepart(); });
+}
+choisirPilierDeDepart();
+</script></body></html>
