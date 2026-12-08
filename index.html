@@ -94,6 +94,7 @@ body{margin:0;background:#0a0714;color:var(--text);font-family:'Crimson Text',Ge
 .nb{font-size:8px;font-weight:700;padding:1px 6px;border-radius:7px;white-space:nowrap}
 .pile{position:absolute;inset:0;pointer-events:none;z-index:1}
 .slot .dessus{position:absolute;inset:0;z-index:5}
+.slot .prise-arrivee{position:absolute;inset:0;z-index:6;pointer-events:none}
 .pile.elle .cpt{top:3px;bottom:auto}
 .pile .c{position:absolute;inset:0;border-radius:7px;overflow:hidden;
   box-shadow:0 2px 6px rgba(0,0,0,.65)}
@@ -2202,7 +2203,7 @@ function volerVers(carte, depart, apresPose){
 var dejaVole=null;
 function volIA(){
   if(!cIA || dejaVole===cIA.id) return;
-  var arr=document.querySelector('.rang:not(.mienne) .slot[data-p="'+pilIA+'"]');
+  var arr=document.querySelector('.rang:not(.mienne) .slot[data-p="'+pilIA+'"] > .dessus');
   if(!arr) return;
   dejaVole=cIA.id;
   var r=arr.getBoundingClientRect();
@@ -2233,44 +2234,55 @@ function volIA(){
 /* L'AIMANT : la carte vaincue glisse et va se ranger sous le pilier du
    vainqueur. C'est une carte morte — elle y va même si ce n'est pas son
    pilier. Le moteur l'a déjà comptée ; ici on le rend visible. */
-var aimantFait=null, retourneFait=null;
+var aimantFait=null, retourneFait=null, aimantSource=null;
 function volAimant(){
   if(etape!=="verdict" || !dernier || aimantFait===dernier.manche) return;
-  aimantFait=dernier.manche;
-  var perdant = dernier.gagnant===1 ? 2 : 1;
-  var pilPerdu = perdant===1 ? pilJ : pilIA;
-  var dep = perdant===1
-    ? document.querySelector('.rang.mienne .slot[data-p="'+pilPerdu+'"]')
-    : document.querySelector('.rang:not(.mienne) .slot[data-p="'+pilPerdu+'"]');
-  var arr = dernier.gagnant===1
-    ? document.querySelector('.rang.mienne .slot[data-p="'+dernier.pilierGagnant+'"]')
-    : document.querySelector('.rang:not(.mienne) .slot[data-p="'+dernier.pilierGagnant+'"]');
-  if(!dep || !arr) return;
-  var r1=dep.getBoundingClientRect(), r2=arr.getBoundingClientRect();
-  if(!r1.width || !r2.width) return;
-  var carte = perdant===1 ? cJ : cIA;
-  if(!carte) return;
+  var manche=dernier;
+  var perdant=manche.gagnant===1 ? 2 : 1;
+  var pilPerdu=perdant===1 ? pilJ : pilIA;
+  var selecteur=function(camp,pil){
+    var rang=camp===1 ? '.rang.mienne' : '.rang:not(.mienne)';
+    return rang+' .slot[data-p="'+pil+'"] > .dessus';
+  };
+  var dep=document.querySelector(selecteur(perdant,pilPerdu));
+  var arr=document.querySelector(selecteur(manche.gagnant,manche.pilierGagnant));
+  var carte=perdant===1 ? cJ : cIA;
+  if(!dep || !arr || !carte || aimantSource===dep) return;
+  aimantSource=dep;
 
-  setTimeout(function(){                       // on laisse voir le verdict
-    if(!document.querySelector("#app .mat"))return;   // le plateau a laissé place à un autre écran
+  setTimeout(function(){
+    function encoreSurTable(){
+      return etape==="verdict" && dernier===manche && dep.isConnected && arr.isConnected;
+    }
+    if(!encoreSurTable()) return;
+    var r1=dep.getBoundingClientRect(), r2=arr.getBoundingClientRect();
+    if(!r1.width || !r2.width) return;
     var v=document.createElement("div"); v.id="vol";
     v.style.left=r1.left+"px"; v.style.top=r1.top+"px";
     v.style.width=r1.width+"px"; v.style.height=r1.height+"px";
     v.innerHTML='<div style="position:relative;width:100%;height:100%">'+carteHTML(carte)+'</div>';
     document.body.appendChild(v);
+    // Seule la carte visible de ce coup est cachée. Le pli sous elle reste en place.
     dep.style.visibility="hidden";
     var dx=(r2.left+r2.width/2)-(r1.left+r1.width/2);
     var dy=(r2.top+r2.height/2)-(r1.top+r1.height/2);
     var fini=function(){
       v.remove();
+      if(!encoreSurTable()) return;
+      aimantFait=manche.manche;
+      // Déposer la carte au-dessus du pli sans reconstruire ni déplacer le tas.
+      var prise=document.createElement("div");
+      prise.className="prise-arrivee";
+      prise.innerHTML=carteHTML(carte);
+      arr.parentElement.appendChild(prise);
       AUDIO.pose();
       poussiere(r2.left+r2.width/2, r2.top+r2.height/2);
     };
     AUDIO.glisse();
-    if(!v.animate){ fini(); return; }
+    if(!v.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches){ fini(); return; }
     v.animate([
-      {transform:"translate(0,0) scale(1)",opacity:1},
-      {transform:"translate("+dx+"px,"+dy+"px) scale(1)",opacity:.35}
+      {transform:"translate(0,0)"},
+      {transform:"translate("+dx+"px,"+dy+"px)"}
     ],{duration:820,easing:"cubic-bezier(.3,.05,.3,1)"}).onfinish=fini;
   },520);
 }
@@ -2653,7 +2665,7 @@ function suivante(){ planIA=null; etape="ouvrir"; pilJ=pilIA=cJ=cIA=dernier=null
 function plisVisibles(p,camp){
   return P.plis[p].filter(function(x){
     if(x.gagnePar!==camp) return false;
-    if(etape==="verdict" && dernier && x.manche===dernier.manche) return false;
+    if(etape==="verdict" && dernier && aimantFait!==dernier.manche && x.manche===dernier.manche) return false;
     return true;
   });
 }
@@ -2872,7 +2884,7 @@ function rendre(){
     // Au verdict, les deux cartes ont rejoint la pile : les emplacements se vident.
     // Sa carte se pose de DOS et n'est retournée qu'au verdict, une fois les
     // deux cartes jouées.
-    var posee=(pilIA===p&&cIA);
+    var posee=(pilIA===p&&cIA&&(!dernier||aimantFait!==dernier.manche));
     var face =(posee&&etape==="verdict");
     h+='<div class="slot'+(posee?" on":"")+(face?" revele":"")+'" data-p="'+p+'">'
       +pileHTML(plisVisibles(p,2),2)
@@ -2899,7 +2911,7 @@ function rendre(){
     // Ta carte est la tienne : tu la vois dès que tu l'as posée. C'est
     // l'ADVERSAIRE qui ne doit pas la voir avant d'avoir joué la sienne —
     // ce qui comptera le jour où deux joueurs partageront un écran.
-    var mienne=(pilJ===p&&cJ);
+    var mienne=(pilJ===p&&cJ&&(!dernier||aimantFait!==dernier.manche));
     var faceM = mienne;
     var cible=(jouables.indexOf(p)>=0);
     // La pile du pilier occupe l'emplacement, à la taille d'une vraie carte.
