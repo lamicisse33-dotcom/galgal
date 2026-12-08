@@ -1517,9 +1517,13 @@ function terminerCoup(carteId,defi){
   if(planIA.joker)coup.joker2=planIA.joker;
   dernier=resoudreManche(P,coup);
   dernierDefiUI=null;
-  if(defi) sauverPartie();
   // Les vraies valeurs des Fantômes sont tirées une seule fois, par le moteur.
   cJ=dernier.c1;cIA=dernier.c2;
+  if(defi){
+    // Les deux cartes se révèlent ensemble, puis seule la perdante glisse.
+    dejaVole=cIA.id;
+    sauverPartie();
+  }
   jokerArme=null;fantomeArme=false;etape='verdict';sel=null;rendre();
   annoncerVerdict(dernier);
 }
