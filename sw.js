@@ -51,7 +51,10 @@ self.addEventListener("activate", function(e){
 self.addEventListener("fetch", function(e){
   var req = e.request;
   if (req.method !== "GET") return;
-  if (new URL(req.url).origin !== self.location.origin) return;
+  var url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  // La page d'essai doit rester indépendante du cache de la partie publique.
+  if (url.pathname === "/balance-finale-test.html") return;
 
   var estHTML = req.mode === "navigate" ||
                 (req.headers.get("accept") || "").indexOf("text/html") !== -1;
