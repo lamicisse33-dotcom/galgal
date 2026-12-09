@@ -763,12 +763,13 @@ function repiocher(p, joueur) {
 
 /* ── La résolution d'une manche ────────────────────────────────────────── */
 
-function ciblesDernierDefi(p){
-  if(p.mode==="table4" || p.donne || p.dernierDefiUtilise || p.initiative!==1 ||
+function ciblesDernierDefi(p,pilierOuvert){
+  if(p.mode==="table4" || p.donne || p.dernierDefiUtilise ||
      verdictDe(p)!=="piliers" || p.manche<p.total-1 || p.manche>p.total) return [];
   var totaux={1:totauxParPilier(p,1),2:totauxParPilier(p,2)};
   var piliers=verdictPiliers(totaux).piliers;
-  return piliers[2].length>piliers[1].length ? piliers[2] : [];
+  return piliers[2].length>piliers[1].length
+    ? piliers[2].filter(function(pilier){return pilier!==pilierOuvert;}) : [];
 }
 
 function resoudreManche(p, coup) {
@@ -780,17 +781,20 @@ function resoudreManche(p, coup) {
   const pilS = coup["pilier" + second];
 
   const defi = coup.dernierDefi === true;
-  if (defi && (!ciblesDernierDefi(p).includes(pilO) || !p.mains[1].some(c => c.id === coup.carte1)))
+  const defiOuvreur = defi && ouvreur === 1;
+  const defiRepondant = defi && second === 1;
+  if (defi && (!ciblesDernierDefi(p, defiRepondant ? pilO : null).includes(coup.pilier1) ||
+      !p.mains[1].some(c => c.id === coup.carte1)))
     throw new Error("Dernier Défi indisponible");
 
-  const okOuvreur = defi || (coup["carte" + ouvreur] === "fantome"
+  const okOuvreur = defiOuvreur || (coup["carte" + ouvreur] === "fantome"
     ? p.jokers[ouvreur].some(j => j.id === "j5")           // le Fantôme ouvre tout
     : piliersOuvrables(p, ouvreur).includes(pilO));
   if (!okOuvreur) throw new Error("l'ouvreur ne peut pas ouvrir " + pilO);
 
-  const okSecond = coup["carte" + second] === "fantome"
+  const okSecond = defiRepondant || (coup["carte" + second] === "fantome"
     ? p.jokers[second].some(j => j.id === "j5") && pilS !== pilO
-    : piliersRepondables(p, second, pilO).includes(pilS);
+    : piliersRepondables(p, second, pilO).includes(pilS));
   if (!okSecond) throw new Error("le second ne peut pas répondre sur " + pilS);
 
   const prendre = (joueur, pil, id) =>
@@ -799,8 +803,8 @@ function resoudreManche(p, coup) {
   const cO = prendre(ouvreur, pilO, coup["carte" + ouvreur]);
   const cS = prendre(second, pilS, coup["carte" + second]);
 
-  if (!defi && !cO.fantome && cO.pilier !== pilO) throw new Error("la carte de l'ouvreur n'est pas du bon pilier");
-  if (!cS.fantome && cS.pilier !== pilS) throw new Error("la carte du second n'est pas du bon pilier");
+  if (!defiOuvreur && !cO.fantome && cO.pilier !== pilO) throw new Error("la carte de l'ouvreur n'est pas du bon pilier");
+  if (!defiRepondant && !cS.fantome && cS.pilier !== pilS) throw new Error("la carte du second n'est pas du bon pilier");
 
   // La plus forte l'emporte ; à égalité, celui qui a joué en premier.
   let gagnant = cS.pts > cO.pts ? second : ouvreur;
@@ -1131,7 +1135,7 @@ function reglerVerdict(v){
 }
 var planIA=null, dernierDefiUI=null;
 function lancerDernierDefi(){
-  if(etape!=="pilier" || !ciblesDernierDefi(P).length) return;
+  if(etape!=="pilier" || !ciblesDernierDefi(P,P.initiative===2?pilIA:null).length) return;
   dernierDefiUI={pilier:null,carte:null};
   fantomeArme=false; jokerArme=null; sel=null;
   rendre();
@@ -1141,7 +1145,7 @@ function annulerDernierDefi(){
 }
 function confirmerDernierDefi(){
   var d=dernierDefiUI;
-  if(etape!=="pilier" || !d || !d.carte || !ciblesDernierDefi(P).includes(d.pilier)) return;
+  if(etape!=="pilier" || !d || !d.carte || !ciblesDernierDefi(P,P.initiative===2?pilIA:null).includes(d.pilier)) return;
   pilJ=d.pilier;
   terminerCoup(d.carte,true);
 }
@@ -1524,7 +1528,7 @@ function choisirPilier(p){
   if(P.mode==='table4')return choisirPilier4(p);
   if(etape!=='pilier')return;
   if(dernierDefiUI){
-    if(!ciblesDernierDefi(P).includes(p)) return;
+    if(!ciblesDernierDefi(P,P.initiative===2?pilIA:null).includes(p)) return;
     dernierDefiUI.pilier=p; dernierDefiUI.carte=null; sel=null;
     AUDIO.pilier();rendre();return;
   }
@@ -2911,7 +2915,7 @@ function rendre(){
            : (fantomeArme ? PILIERS.slice() : piliersFantome(P,1));
   if(pilIA) fant=fant.filter(function(p){return p!==pilIA;});
   if(fantomeArme) dispo=[];
-  if(dernierDefiUI){dispo=ciblesDernierDefi(P);fant=[];}
+  if(dernierDefiUI){dispo=ciblesDernierDefi(P,P.initiative===2?pilIA:null);fant=[];}
 
   // Les piliers sur lesquels le joueur peut poser MAINTENANT : c'est ce qui
   // rend une carte glissable, puisque sa cible existe.
@@ -3015,8 +3019,8 @@ function rendre(){
       : 'Touche un pilier éclairé pour le défier.';
     msg+='<div class="dernier-defi-actions">'+(carteDefi?'<button type="button" class="act" onclick="confirmerDernierDefi()">Confirmer</button>':'')
        +'<button type="button" class="act" onclick="annulerDernierDefi()">Annuler</button></div>';
-  }else if(etape==="pilier" && ciblesDernierDefi(P).length){
-    msg='<b>Tu ouvres.</b> Joue une carte ou lance le défi.'
+  }else if(etape==="pilier" && ciblesDernierDefi(P,P.initiative===2?pilIA:null).length){
+    msg=(pilIA?'<b>Elle ouvre sur '+pilIA+'.</b> Réponds ou lance le défi.':'<b>Tu ouvres.</b> Joue une carte ou lance le défi.')
       +'<div class="dernier-defi-actions"><button type="button" class="act" onclick="lancerDernierDefi()">Dernier Défi</button></div>';
   }else if(etape==="verdict" && dernier?.dernierDefi){
     msg+='<br><b>Dernier Défi sur '+dernier.p1+' · '+(dernier.gagnant===1?'pli gagné':'défi perdu')+'</b>';

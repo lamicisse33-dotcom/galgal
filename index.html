@@ -524,6 +524,8 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
 #app .msg-content{font-size:calc(13px * var(--ui-scale))}
 #app .msg .acces-jokers{font-size:calc(13px * var(--ui-scale));padding:calc(8px * var(--ui-scale));min-height:44px}
 @media(max-height:540px){#app .rond{width:26px;height:26px}#app .entete .sonbtn{height:34px;width:40px}#app .msg-content{font-size:11px}}
+.dernier-defi-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:7px}
+.dernier-defi-actions .act{padding:6px 10px;font-size:11px}
 </style></head><body>
 <div id="accesPrive" class="voile" hidden><form class="tableau" onsubmit="validerAccesPrive(event)">
 <h3>ACCÈS PRIVÉ</h3><input id="codePrive" type="password" placeholder="Code maître" aria-label="Code maître" autocomplete="off">
@@ -735,6 +737,15 @@ function repiocher(p, joueur) {
 
 /* ── La résolution d'une manche ────────────────────────────────────────── */
 
+function ciblesDernierDefi(p,pilierOuvert){
+  if(p.mode==="table4" || p.donne || p.dernierDefiUtilise ||
+     verdictDe(p)!=="piliers" || p.manche<p.total-1 || p.manche>p.total) return [];
+  var totaux={1:totauxParPilier(p,1),2:totauxParPilier(p,2)};
+  var piliers=verdictPiliers(totaux).piliers;
+  return piliers[2].length>piliers[1].length
+    ? piliers[2].filter(function(pilier){return pilier!==pilierOuvert;}) : [];
+}
+
 function resoudreManche(p, coup) {
   // coup : { pilier1, carte1, pilier2, carte2 } — carteX = id, ou "fantome"
   const ouvreur = p.initiative;
@@ -743,14 +754,21 @@ function resoudreManche(p, coup) {
   const pilO = coup["pilier" + ouvreur];
   const pilS = coup["pilier" + second];
 
-  const okOuvreur = coup["carte" + ouvreur] === "fantome"
+  const defi = coup.dernierDefi === true;
+  const defiOuvreur = defi && ouvreur === 1;
+  const defiRepondant = defi && second === 1;
+  if (defi && (!ciblesDernierDefi(p, defiRepondant ? pilO : null).includes(coup.pilier1) ||
+      !p.mains[1].some(c => c.id === coup.carte1)))
+    throw new Error("Dernier Défi indisponible");
+
+  const okOuvreur = defiOuvreur || (coup["carte" + ouvreur] === "fantome"
     ? p.jokers[ouvreur].some(j => j.id === "j5")           // le Fantôme ouvre tout
-    : piliersOuvrables(p, ouvreur).includes(pilO);
+    : piliersOuvrables(p, ouvreur).includes(pilO));
   if (!okOuvreur) throw new Error("l'ouvreur ne peut pas ouvrir " + pilO);
 
-  const okSecond = coup["carte" + second] === "fantome"
+  const okSecond = defiRepondant || (coup["carte" + second] === "fantome"
     ? p.jokers[second].some(j => j.id === "j5") && pilS !== pilO
-    : piliersRepondables(p, second, pilO).includes(pilS);
+    : piliersRepondables(p, second, pilO).includes(pilS));
   if (!okSecond) throw new Error("le second ne peut pas répondre sur " + pilS);
 
   const prendre = (joueur, pil, id) =>
@@ -759,8 +777,8 @@ function resoudreManche(p, coup) {
   const cO = prendre(ouvreur, pilO, coup["carte" + ouvreur]);
   const cS = prendre(second, pilS, coup["carte" + second]);
 
-  if (!cO.fantome && cO.pilier !== pilO) throw new Error("la carte de l'ouvreur n'est pas du bon pilier");
-  if (!cS.fantome && cS.pilier !== pilS) throw new Error("la carte du second n'est pas du bon pilier");
+  if (!defiOuvreur && !cO.fantome && cO.pilier !== pilO) throw new Error("la carte de l'ouvreur n'est pas du bon pilier");
+  if (!defiRepondant && !cS.fantome && cS.pilier !== pilS) throw new Error("la carte du second n'est pas du bon pilier");
 
   // La plus forte l'emporte ; à égalité, celui qui a joué en premier.
   let gagnant = cS.pts > cO.pts ? second : ouvreur;
@@ -827,7 +845,9 @@ function resoudreManche(p, coup) {
     if(gagnant===1)p.s1+=bonus;else p.s2+=bonus;
   }
 
+  if (defi) p.dernierDefiUtilise = true;
   p.historique.push({
+    dernierDefi: defi,
     manche: p.manche, ouvreur, gagnant, butin, bonus, pilierGagnant, joker, jokers: jok, protege, bloque, perdu,
     [`p${ouvreur}`]: pilO, [`p${second}`]: pilS,
     [`c${ouvreur}`]: cO,   [`c${second}`]: cS,
@@ -1087,8 +1107,23 @@ function reglerVerdict(v){
   verdictJeu=v;try{localStorage.setItem('atoutvie_verdict',v);}catch(e){}
   manchesSuivantes=lireManches(v);rendre();
 }
-var planIA=null;
-function neuf(opts){ clearInterval(cielTimer); if(!AUDIO.estMuet()) MUSIQUE.demarre();
+var planIA=null, dernierDefiUI=null;
+function lancerDernierDefi(){
+  if(etape!=="pilier" || !ciblesDernierDefi(P,P.initiative===2?pilIA:null).length) return;
+  dernierDefiUI={pilier:null,carte:null};
+  fantomeArme=false; jokerArme=null; sel=null;
+  rendre();
+}
+function annulerDernierDefi(){
+  dernierDefiUI=null; sel=null; rendre();
+}
+function confirmerDernierDefi(){
+  var d=dernierDefiUI;
+  if(etape!=="pilier" || !d || !d.carte || !ciblesDernierDefi(P,P.initiative===2?pilIA:null).includes(d.pilier)) return;
+  pilJ=d.pilier;
+  terminerCoup(d.carte,true);
+}
+function neuf(opts){ dernierDefiUI=null; clearInterval(cielTimer); if(!AUDIO.estMuet()) MUSIQUE.demarre();
   var o=Object.assign({verdict:verdictJeu},opts||{manches:manchesSuivantes});
   P=(opts&&opts.reprise)||((o.mode||modeJeu)==='table4'?nouvelleTable4(o):nouvellePartie(o)); planIA=null; aideOuverte=false; reglagesOuverts=false; etape="ouvrir"; pilJ=pilIA=cJ=cIA=dernier=null; sel=null; dejaVole=null; aimantFait=null; retourneFait=null; tableauOuvert=false; fantomeArme=false;
   clearTimeout(minuterie); enchaine=null; jokerArme=null; tour(); }
@@ -1456,6 +1491,11 @@ var annonceOuverture=null;
 function choisirPilier(p){
   if(P.mode==='table4')return choisirPilier4(p);
   if(etape!=='pilier')return;
+  if(dernierDefiUI){
+    if(!ciblesDernierDefi(P,P.initiative===2?pilIA:null).includes(p)) return;
+    dernierDefiUI.pilier=p; dernierDefiUI.carte=null; sel=null;
+    AUDIO.pilier();rendre();return;
+  }
   AUDIO.pilier();pilJ=p;VOIX.dire(p);
   preparerIA(pilJ);
   cIA=planIA.carte;
@@ -1469,15 +1509,22 @@ function meilleureDe(joueur,pil){
   return best;
 }
 
-function terminerCoup(carteId){
+function terminerCoup(carteId,defi){
   preparerIA(pilJ);cIA=planIA.carte;
   if(!cIA)return;
   var coup={pilier1:pilJ,carte1:carteId,pilier2:pilIA,carte2:cIA.id};
-  if(carteId!=='fantome' && jokerArme)coup.joker=jokerArme;
+  if(defi) coup.dernierDefi=true;
+  if(carteId!=='fantome' && jokerArme && !defi)coup.joker=jokerArme;
   if(planIA.joker)coup.joker2=planIA.joker;
   dernier=resoudreManche(P,coup);
+  dernierDefiUI=null;
   // Les vraies valeurs des Fantômes sont tirées une seule fois, par le moteur.
   cJ=dernier.c1;cIA=dernier.c2;
+  if(defi){
+    // Les deux cartes se révèlent ensemble, puis seule la perdante glisse.
+    dejaVole=cIA.id;
+    sauverPartie();
+  }
   jokerArme=null;fantomeArme=false;etape='verdict';sel=null;rendre();
   annoncerVerdict(dernier);
 }
@@ -2330,6 +2377,10 @@ function raisonPilier(pil){
 function refuserPilier(pil){ refuser(raisonPilier(pil)); }
 /* Double contact : le premier soulève, le second envoie. */
 function toucher(id,pil){
+  if(dernierDefiUI){
+    if(!dernierDefiUI.pilier || !P.mains[1].some(function(c){return c.id===id;}))return;
+    dernierDefiUI.carte=id;sel=id;AUDIO.leve();rendre();return;
+  }
   if(jouablesMaintenant().indexOf(pil)<0){ refuser(raisonCarte(pil)); return; }
   if(sel===id){ poser(id); } else { sel=id; AUDIO.leve(); rendre(); }
 }
@@ -2340,6 +2391,7 @@ function piliersChoisibles(){
 }
 function jouablesMaintenant(){
   if(P.mode==='table4')return jouables4();
+  if(dernierDefiUI)return dernierDefiUI.pilier ? PILIERS.slice() : [];
   if(etape==="pilier")return piliersChoisibles();
   return (etape==="poser" && pilJ) ? [pilJ] : [];   // rien avant les deux piliers
 }
@@ -2375,7 +2427,7 @@ function balayer(e){
 }
 document.addEventListener("pointerdown",function(){ if(!AUDIO.estMuet()) MUSIQUE.demarre(); },{once:false});
 document.addEventListener("pointerdown",function(e){
-  if(etape!=="pilier" || !carteSous(e)) return;
+  if(dernierDefiUI || etape!=="pilier" || !carteSous(e)) return;
   balayage=true; balayer(e);
 });
 document.addEventListener("pointermove",function(e){
@@ -2827,6 +2879,7 @@ function rendre(){
            : (fantomeArme ? PILIERS.slice() : piliersFantome(P,1));
   if(pilIA) fant=fant.filter(function(p){return p!==pilIA;});
   if(fantomeArme) dispo=[];
+  if(dernierDefiUI){dispo=ciblesDernierDefi(P,P.initiative===2?pilIA:null);fant=[];}
 
   // Les piliers sur lesquels le joueur peut poser MAINTENANT : c'est ce qui
   // rend une carte glissable, puisque sa cible existe.
@@ -2893,7 +2946,7 @@ function rendre(){
   h+='</div><div class="medrang">';
   PILIERS.forEach(function(p){
     var k=CLE[p], can=dispo.indexOf(p)>=0, canF=fant.indexOf(p)>=0;
-    var on=(pilJ===p||pilIA===p);
+    var on=(pilJ===p||pilIA===p||dernierDefiUI?.pilier===p);
     var cls="med"+(can||canF?" can":"")+(on?" on":"")+((!can&&!canF&&!on)?" off":"")
       +(pilIA===p?" ia":"");   // c'est le clignotement qui désigne son pilier
     var clic=can?'choisirPilier(\''+p+'\')':(canF?'jouerFantomeSur(\''+p+'\')':(etape==="verdict"?'':'refuserPilier(\''+p+'\')'));
@@ -2922,7 +2975,21 @@ function rendre(){
   });
   h+='</div></div>';
 
-  h+='<div class="msg"><div class="msg-content">'+msg+'</div>'+boutonJokersHTML()+'</div>';
+  if(dernierDefiUI){
+    var choix=dernierDefiUI, carteDefi=P.mains[1].find(function(c){return c.id===choix.carte;});
+    msg=carteDefi
+      ? '<b>Jouer ton '+carteDefi.pts+' '+deDu(carteDefi.pilier)+' sur '+choix.pilier+' ?</b>'
+      : choix.pilier ? '<b>Défi sur '+choix.pilier+'.</b> Touche une carte de ta main.'
+      : 'Touche un pilier éclairé pour le défier.';
+    msg+='<div class="dernier-defi-actions">'+(carteDefi?'<button type="button" class="act" onclick="confirmerDernierDefi()">Confirmer</button>':'')
+       +'<button type="button" class="act" onclick="annulerDernierDefi()">Annuler</button></div>';
+  }else if(etape==="pilier" && ciblesDernierDefi(P,P.initiative===2?pilIA:null).length){
+    msg=(pilIA?'<b>Elle ouvre sur '+pilIA+'.</b> Réponds ou lance le défi.':'<b>Tu ouvres.</b> Joue une carte ou lance le défi.')
+      +'<div class="dernier-defi-actions"><button type="button" class="act" onclick="lancerDernierDefi()">Dernier Défi</button></div>';
+  }else if(etape==="verdict" && dernier?.dernierDefi){
+    msg+='<br><b>Dernier Défi sur '+dernier.p1+' · '+(dernier.gagnant===1?'pli gagné':'défi perdu')+'</b>';
+  }
+  h+='<div class="msg"><div class="msg-content">'+msg+'</div>'+(dernierDefiUI?'':boutonJokersHTML())+'</div>';
 
   // La main guide le choix du pilier : pendant le choix elle est ENTIÈREMENT
   // lisible. Une fois le pilier choisi, seules ses cartes restent, agrandies
