@@ -1,0 +1,98 @@
+'use strict';
+const http=require('node:http'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.resolve(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+function engine(){
+ const nodes=new Map();const node=()=>({hidden:true,style:{},innerHTML:'',querySelector:()=>null,classList:{add(){},remove(){}},getBoundingClientRect:()=>({width:390,height:100,left:0,top:0})});
+ const c={console,Math,Date,Set,Map,JSON,Promise,navigator:{userAgent:'iPhone',platform:'iPhone'},location:{protocol:'https:'},innerWidth:390,innerHeight:844,matchMedia:()=>({matches:false}),localStorage:{getItem:k=>k==='atoutvie_guide'?'vu':null,setItem(){},removeItem(){}},setTimeout:()=>0,clearTimeout(){},setInterval(){},clearInterval(){},requestAnimationFrame(){},addEventListener(){},document:{hidden:false,addEventListener(){},getElementById(id){if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)},querySelector:()=>null,querySelectorAll:()=>[],body:{appendChild(){}},createElement:node}};
+ c.window=c;vm.createContext(c);
+ for(const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)){
+   let s=m[1];
+   // The local duel's special challenge is originally reserved for seat 1.
+   // In an online duel, either human seat can use the identical rule.
+   s=s.replace('function ciblesDernierDefi(p,pilierOuvert){','function ciblesDernierDefi(p,pilierOuvert,joueur=1){')
+      .replace('p.dernierDefiUtilise ||','(p.dernierDefiUtilisePar?.[joueur] || (!p.dernierDefiUtilisePar && p.dernierDefiUtilise)) ||')
+      .replace('return piliers[2].length>piliers[1].length\n    ? piliers[2].filter','return piliers[3-joueur].length>piliers[joueur].length\n    ? piliers[3-joueur].filter')
+      .replace('const defiOuvreur = defi && ouvreur === 1;','const dj=coup.dernierDefiJoueur||1; const defiOuvreur = defi && ouvreur === dj;')
+      .replace('const defiRepondant = defi && second === 1;','const defiRepondant = defi && second === dj;')
+      .replace('ciblesDernierDefi(p, defiRepondant ? pilO : null).includes(coup.pilier1) ||\n      !p.mains[1].some(c => c.id === coup.carte1)','ciblesDernierDefi(p, defiRepondant ? pilO : null,dj).includes(coup["pilier"+dj]) ||\n      !p.mains[dj].some(c => c.id === coup["carte"+dj])')
+      .replace('if (defi) p.dernierDefiUtilise = true;','if(defi){(p.dernierDefiUtilisePar||={})[dj]=true;}');
+   vm.runInContext(s,c);
+ }
+ return c;
+}
+const e=engine(),rooms=new Map(),PILIERS=['Spiritualité','Amour','Santé','Argent'];
+const fail=(msg,status=400)=>{throw Object.assign(new Error(msg),{status})};
+const id=()=>crypto.randomBytes(24).toString('base64url');
+function name(s){s=String(s||'').trim().slice(0,32);if(!s)fail('Indique ton nom.');return s}
+function touch(r){r.updated=Date.now();r.version++}
+function order(r){let p=r.p;if(r.phase==='balance')return [e.tourDeBalance(p.balance)];if(r.phase==='decisive')return p.decisive.ordre;return r.size===4?e.ordreManche4(p):[p.initiative,3-p.initiative]}
+function current(r){if(!r.p||r.phase==='fin')return null;return r.phase==='balance'?order(r)[0]:order(r)[r.moves.length]}
+function finish(r){
+ let p=r.p;
+ if(r.size===2&&e.gagnantEquilibreQuatre(p)){r.phase='fin';return}
+ if(!e.manchesJouees(p))return;
+ if(r.size===2&&e.besoinBalance(p)){e.preparerBalance(p);r.phase='balance'}
+ else if(r.size===4&&e.besoinDecisive(p)){e.preparerDecisive(p);r.phase='decisive'}
+ else r.phase='fin';
+}
+function start(r){r.p=r.size===4?e.nouvelleTable4({verdict:r.verdict}):e.nouvellePartie({verdict:r.verdict,manches:r.verdict==='piliers'?16:10});if(r.size===2)r.p.initiative=crypto.randomInt(1,3);r.phase='play'}
+function create(b){if(rooms.size>=500)fail('Trop de parties actives, réessaie.',503);if(![2,4].includes(b.size))fail('Choisis deux ou quatre joueurs.');let code;do{code=crypto.randomBytes(9).toString('base64url')}while(rooms.has(code));let r={code,size:b.size,verdict:b.verdict==='classique'?'classique':'piliers',players:[{seat:1,name:name(b.name),token:id()}],phase:'lobby',moves:[],version:0,updated:Date.now(),p:null};rooms.set(code,r);return {code,token:r.players[0].token,seat:1}}
+function join(r,b){if(r.phase!=='lobby'||r.players.length>=r.size)fail('Cette partie est complète.',409);let player={seat:r.players.length+1,name:name(b.name),token:id()};r.players.push(player);if(r.players.length===r.size)start(r);touch(r);return {code:r.code,token:player.token,seat:player.seat}}
+function auth(r,t){let p=r.players.find(p=>p.token===t);if(!p)fail('Invitation ou session invalide.',401);return p}
+function legal(r,j){
+ if(current(r)!==j)return [];
+ let p=r.p;
+ if(r.phase==='balance')return p.balance.mains[j].flatMap((c,index)=>c?[{card:c.id,index,pilier:c.pilier}]:[]);
+ if(r.phase==='decisive')return e.jouablesDecisive(p,j).map(c=>({card:c.id,pilier:p.decisive.pilier}));
+ let options=[];
+ if(r.size===4){let o=e.options4(p,j,r.moves);for(let c of p.mains[j])for(let pilier of PILIERS)if(o.contestables.includes(pilier)||o.mortes.includes(pilier)||o.avecCarte.includes(pilier)&&c.pilier===pilier)options.push({card:c.id,pilier});for(let pilier of o.fantome)options.push({card:'fantome',pilier});}
+ else{let opened=r.moves[0]?.pilier,allowed=opened?e.piliersRepondables(p,j,opened):e.piliersOuvrables(p,j);for(let c of p.mains[j])if(allowed.includes(c.pilier))options.push({card:c.id,pilier:c.pilier});if(p.jokers[j].some(x=>x.id==='j5'))for(let pilier of PILIERS)if(pilier!==opened)options.push({card:'fantome',pilier});for(let pilier of (r.moves.some(x=>x.defi)?[]:e.ciblesDernierDefi(p,opened||null,j)))for(let c of p.mains[j])options.push({card:c.id,pilier,defi:true});}
+ return options;
+}
+function play(r,j,b){
+ if(b.version!==r.version)fail('La partie a évolué. Actualise.',409);
+ const move=legal(r,j).find(x=>x.card===b.card&&x.pilier===b.pilier&&!!x.defi===!!b.defi);
+ if(!move)fail('Ce coup n’est pas autorisé.',409);
+ let p=r.p;
+ if(r.phase==='balance'){if(!e.poserBalance(p,j,move.index))fail('Carte indisponible');if(p.balance.enCours?.[1]&&p.balance.enCours?.[2]){e.peserBalance(p.balance);r.lastBalance=structuredClone(p.balance.poses.at(-1));if(p.balance.jouee)r.phase='fin';else if(p.balance.poses.length===4)e.preparerBalance(p)}}
+ else if(r.phase==='decisive'){r.moves.push({...move,joueur:j});if(r.moves.length===r.size){e.resoudreDecisive(p,Object.fromEntries(r.moves.map(x=>[x.joueur,x.card])));r.moves=[];r.phase='fin'}}
+ else{
+   const joker=b.joker||null;
+   if(joker&&(!['j1','j2','j4'].includes(joker)||move.card==='fantome'||!p.jokers[j].some(x=>x.id===joker)))fail('Joker indisponible.');
+   if(move.defi&&r.moves.some(x=>x.defi))fail('Un défi est déjà engagé.');
+   r.moves.push({...move,joueur:j,carte:move.card,joker});
+   if(r.moves.length===r.size){
+     if(r.size===4)e.resoudreManche4(p,r.moves);
+     else{let a=r.moves.find(x=>x.joueur===1),b=r.moves.find(x=>x.joueur===2),d=r.moves.find(x=>x.defi);e.resoudreManche(p,{pilier1:a.pilier,carte1:a.card,joker:a.joker,pilier2:b.pilier,carte2:b.card,joker2:b.joker,dernierDefi:!!d,dernierDefiJoueur:d?.joueur});}
+     r.moves=[];finish(r);
+   }
+ }
+ touch(r);
+}
+function view(r,j){let p=r.p;const base={code:r.code,size:r.size,verdict:r.verdict,phase:r.phase,version:r.version,seat:j,players:r.players.map(({seat,name})=>({seat,name})),turn:current(r),moves:r.moves.map(({joueur,pilier})=>({joueur,pilier})),legal:legal(r,j)};
+ if(!p)return base;
+ let camps=r.size===4?['nous','eux']:[1,2];
+ return {...base,round:p.manche,total:p.total,hand:r.phase==='balance'?p.balance.mains[j].filter(Boolean):p.mains[j],jokers:r.phase==='play'?p.jokers[j]:[],history:p.historique,plis:p.plis,totals:Object.fromEntries(camps.map(c=>[c,e.totauxParPilier(p,c)])),balance:p.balance?{pesee:p.balance.pesee,totaux:p.balance.totaux,poses:p.balance.poses,last:r.lastBalance}:null,decisive:p.decisive?{pilier:p.decisive.pilier,poses:p.decisive.joue?p.decisive.poses:[]}:null,result:r.phase==='fin'?e.bilanPartie(p):null};
+}
+const allowed=new Set(['https://atoutvie.khalam.app','https://lamicisse33-dotcom.github.io','http://localhost:8080','http://127.0.0.1:8080']);
+const attempts=new Map();
+function rate(req){let key=req.socket.remoteAddress,now=Date.now();let x=attempts.get(key);if(!x||now-x.time>60000){x={time:now,n:0};attempts.set(key,x)}if(++x.n>2400)fail('Trop de requêtes.',429)}
+async function body(req){let data='';for await(const x of req){data+=x;if(data.length>4096)fail('Requête trop longue.',413)}try{return JSON.parse(data||'{}')}catch{fail('Requête invalide.')}}
+const server=http.createServer(async(req,res)=>{
+ const origin=req.headers.origin;if(origin&&allowed.has(origin)){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin')}
+ res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type,Authorization');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
+ function send(x,status=200){res.writeHead(status);res.end(JSON.stringify(x))}
+ try{if(origin&&!allowed.has(origin))fail('Origine refusée.',403);if(req.method==='OPTIONS'){res.writeHead(204);return res.end()}let url=new URL(req.url,'http://localhost');if(url.pathname==='/health')return send({ok:true});rate(req);
+ if(url.pathname==='/rooms'&&req.method==='POST')return send(create(await body(req)),201);
+ let m=url.pathname.match(/^\/rooms\/([A-Za-z0-9_-]{12})(?:\/(join|play))?$/);if(!m)fail('Adresse inconnue.',404);let r=rooms.get(m[1]);if(!r)fail('Partie expirée ou introuvable.',404);
+ if(m[2]==='join'&&req.method==='POST')return send(join(r,await body(req)));
+ let player=auth(r,(req.headers.authorization||'').replace(/^Bearer /,''));
+ if(m[2]==='play'&&req.method==='POST'){play(r,player.seat,await body(req));return send(view(r,player.seat))}
+ if(!m[2]&&req.method==='GET')return send(view(r,player.seat));
+ fail('Action inconnue.',404)
+ }catch(err){send({error:err.status?err.message:'Erreur interne du serveur.'},err.status||500);if(!err.status)console.error(err)}
+});
+setInterval(()=>{let now=Date.now();for(let [k,r] of rooms)if(now-r.updated>12*3600000)rooms.delete(k);for(let [k,x] of attempts)if(now-x.time>60000)attempts.delete(k)},60000).unref();
+if(require.main===module)server.listen(Number(process.env.PORT)||10000,'0.0.0.0');
+module.exports={server,create,join,view,play,rooms};
