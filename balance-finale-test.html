@@ -3567,19 +3567,28 @@ function preparerBalance(p){
   };
   return p.balance;
 }
-function poserBalance(p,index){
-  var b=p.balance,c=b?.mains[1][index];
-  if(!c || b.jouee || b.poses.length>=4)return null;
-  var places=b.mains[2].map(function(c,i){return c?i:-1;}).filter(function(i){return i>=0;});
-  var autre=places[Math.floor(p.rnd()*places.length)], e=b.mains[2][autre];
-  b.mains[1][index]=null;b.mains[2][autre]=null;
-  var pose={1:c,2:e,autre};
+function tourDeBalance(b){
+  if(b.jouee || b.poses.length>=4 || (b.enCours?.[1] && b.enCours?.[2]))return null;
+  var premier=b.poses.length%2===0?1:2;
+  return b.enCours?.[premier]?3-premier:premier;
+}
+function poserBalance(p,camp,index){
+  var b=p.balance;
+  if(tourDeBalance(b)!==camp || !b.mains[camp][index])return false;
+  var pose=b.enCours||(b.enCours={});
+  pose[camp]=b.mains[camp][index];
+  b.mains[camp][index]=null;
+  return true;
+}
+function peserBalance(b){
+  var pose=b.enCours;
+  if(!pose?.[1] || !pose?.[2])return;
   b.poses.push(pose);
-  b.totaux[1]+=c.pts;b.totaux[2]+=e.pts;
+  b.enCours=null;
+  b.totaux[1]+=pose[1].pts;b.totaux[2]+=pose[2].pts;
   if(b.poses.length===4 && b.totaux[1]!==b.totaux[2]){
     b.jouee=true;b.gagnant=b.totaux[1]>b.totaux[2]?1:2;
   }
-  return pose;
 }
 
 /** The game owns the face-down cards. This scene only renders the scale and
@@ -3832,13 +3841,15 @@ function ouvrirBalance(){
     preparerBalance(P);sauverPartie();VOIX.speciale("balance","La Balance finale !");
   }
   rendreBalance();
+  programmerBalance(P);
 }
 function repeser(){
   if(!P.balance || P.balance.jouee || P.balance.poses.length!==4 || volBalance)return;
-  preparerBalance(P);sauverPartie();rendreBalance();
+  preparerBalance(P);sauverPartie();rendreBalance();programmerBalance(P);
 }
 function rendreBalance(animer){
   var b=P.balance, derniere=b.poses[b.poses.length-1], ecart=b.totaux[1]-b.totaux[2];
+  var campActif=tourDeBalance(b);
   var inclinaison=Math.max(-14,Math.min(14,-ecart/4));
   var h='<section class="balance-finale" aria-labelledby="titre-balance"><h1 id="titre-balance">La Balance finale</h1>'
     +'<p>Égalité après la partie · Pesée '+b.pesee+' · '+b.poses.length+'/4</p>';
@@ -3847,7 +3858,7 @@ function rendreBalance(animer){
       +b.mains[camp].map(function(c,i){
         if(!c)return '<span class="bal-dos bal-vide" aria-hidden="true"></span>';
         if(camp===2)return '<span class="bal-dos" data-balance-adverse="'+i+'" aria-hidden="true">'+dosHTML()+'</span>';
-        return '<button type="button" data-balance-carte="'+i+'" onclick="jouerBalance('+i+')" aria-label="Jouer la carte '+(i+1)+'">'+dosHTML()+'</button>';
+        return '<button type="button" data-balance-carte="'+i+'" onclick="jouerBalance(1,'+i+')"'+(campActif===1&&!volBalance?'':' disabled')+' aria-label="Jouer la carte '+(i+1)+'">'+dosHTML()+'</button>';
       }).join('')+'</div>';
   }
   h+=main(2)+'<div class="bal-scene" aria-hidden="true">';
@@ -3858,7 +3869,7 @@ function rendreBalance(animer){
     +'<div class="bal-fleau" style="--penche:'+inclinaison+'deg;--contre:'+(-inclinaison)+'deg"><div class="bal-bras"></div>';
   [1,2].forEach(function(camp){
     h+='<div class="bal-pan bal-pan-'+(camp===1?'a':'b')+'"><i class="bal-fil"></i><i class="bal-fil"></i>'
-      +'<div class="bal-plateau"></div><div class="bal-poids" data-balance-plateau="'+camp+'">'+(derniere?carteHTML(derniere[camp]):'')+'</div></div>';
+      +'<div class="bal-plateau"></div><div class="bal-poids" data-balance-plateau="'+camp+'">'+(b.enCours?(b.enCours[camp]?dosHTML():''):(derniere?carteHTML(derniere[camp]):''))+'</div></div>';
   });
   h+='</div></div><div class="bal-totaux" role="status"><span>Toi <b>'+b.totaux[1]+'</b></span><span>Elle <b>'+b.totaux[2]+'</b></span></div>';
   if(b.jouee){
@@ -3867,17 +3878,22 @@ function rendreBalance(animer){
   }else if(b.poses.length===4){
     h+='<p>Les deux plateaux ont le même poids.</p><button type="button" class="act" onclick="repeser()">Rejouer la pesée</button>';
   }else{
-    h+='<p>Touche une carte. Le total le plus lourd gagne.</p>'+main(1);
+    var consigne=campActif===1
+      ? (b.enCours?.[2]?'Elle a posé sa carte. À toi de répondre.':'Tu ouvres. Touche une carte.')
+      : campActif===2
+        ? (b.enCours?.[1]?'Ta carte est posée. Elle va répondre.':'Elle ouvre ce duel.')
+        : 'Les deux cartes sont posées.';
+    h+='<p class="bal-tour" role="status">'+consigne+'</p>'+main(1);
   }
   h+='<p class="bal-revelations" aria-live="polite">'
-    +(derniere?'Toi '+derniere[1].pts+' '+derniere[1].nom+' · Elle '+derniere[2].pts+' '+derniere[2].nom:'')+'</p>';
+    +(derniere&&!b.enCours?'Toi '+derniere[1].pts+' '+derniere[1].nom+' · Elle '+derniere[2].pts+' '+derniere[2].nom:'')+'</p>';
   document.getElementById("app").innerHTML=h+'</section>';
   return monterBalance3D(inclinaison,animer);
 }
-async function animerCarteBalance(source,camp,carte){
+async function animerCarteBalance(source,camp){
   var arrivee=document.querySelector('[data-balance-plateau="'+camp+'"]');
   if(!source || !arrivee || !source.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches){ 
-    if(arrivee)arrivee.innerHTML=carteHTML(carte);
+    if(arrivee)arrivee.innerHTML=dosHTML();
     return;
   }
   var a=source.getBoundingClientRect(), b=arrivee.getBoundingClientRect();
@@ -3890,41 +3906,84 @@ async function animerCarteBalance(source,camp,carte){
     AUDIO.vol();
     await v.animate([{transform:"none"},{transform:"translate("+dx*.53+"px,"+(dy*.53-34)+"px) rotateZ("+((camp===1?-1:1)*11)+"deg)",offset:.52},{transform:position}],{duration:540,easing:"ease-out",fill:"forwards"}).finished;
     arrivee.innerHTML=dosHTML();v.remove();AUDIO.pose();
-    var effet={duration:140,easing:"ease-in",fill:"forwards"};
-    var axe=arrivee.closest(".is-3d")?"translate(-50%,-90%)":"translateX(-50%)";
-    await arrivee.animate([{transform:axe+" rotateY(0deg)"},{transform:axe+" rotateY(90deg)"}],effet).finished;
-    arrivee.innerHTML=carteHTML(carte);AUDIO.retourne();
-    arrivee.getAnimations().forEach(function(a){a.cancel();});
-    await arrivee.animate([{transform:axe+" rotateY(-90deg)"},{transform:axe+" rotateY(0deg)"}],{duration:150,easing:"ease-out"}).finished;
   }finally{v.remove();}
 }
-async function jouerBalance(index){
+async function revelerBalance(camp,carte){
+  var arrivee=document.querySelector('[data-balance-plateau="'+camp+'"]');
+  if(!arrivee)return;
+  if(arrivee.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    var axe=arrivee.closest(".is-3d")?"translate(-50%,-90%)":"translateX(-50%)";
+    var demi=arrivee.animate([{transform:axe+" rotateY(0deg)"},{transform:axe+" rotateY(90deg)"}],{duration:140,easing:"ease-in",fill:"forwards"});
+    await demi.finished;
+    arrivee.innerHTML=carteHTML(carte);
+    demi.cancel();
+    await arrivee.animate([{transform:axe+" rotateY(-90deg)"},{transform:axe+" rotateY(0deg)"}],{duration:150,easing:"ease-out"}).finished;
+  }else{
+    arrivee.innerHTML=carteHTML(carte);
+  }
+}
+var minuterieBalance=null;
+function programmerBalance(partie,delai=420){
+  clearTimeout(minuterieBalance);
+  var b=partie.balance;
+  if(tourDeBalance(b)===1 || b.jouee || b.poses.length>=4)return;
+  minuterieBalance=setTimeout(function(){
+    if(P!==partie || partie.balance!==b || etape!=="balance")return;
+    if(document.hidden){programmerBalance(partie);return;}
+    if(b.enCours?.[1] && b.enCours?.[2]){
+      retournerCartesBalance(partie);
+    }else if(tourDeBalance(b)===2){
+      var cases=b.mains[2].flatMap(function(c,i){return c?[i]:[];});
+      jouerBalance(2,cases[Math.floor(partie.rnd()*cases.length)]);
+    }
+  },delai);
+}
+async function jouerBalance(camp,index){
   if(volBalance || etape!=="balance")return;
-  var partie=P, pose=poserBalance(partie,index);
-  if(!pose)return;
+  var partie=P, b=partie.balance;
+  var ouvre=!b.enCours;
+  if(!poserBalance(partie,camp,index))return;
   volBalance=true;sauverPartie();
-  document.querySelectorAll("[data-balance-carte]").forEach(function(b){b.disabled=true;});
+  document.querySelectorAll("[data-balance-carte]").forEach(function(bouton){bouton.disabled=true;});
+  if(ouvre)document.querySelectorAll(".bal-poids").forEach(function(plateau){plateau.innerHTML="";});
+  var consigne=document.querySelector(".bal-tour");
+  if(consigne)consigne.textContent=camp===1?"Tu poses ta carte…":"Elle pose sa carte…";
+  var attribut=camp===1?"data-balance-carte":"data-balance-adverse";
   try{
-    var a=document.querySelector('[data-balance-carte="'+index+'"]');
-    var e=document.querySelector('[data-balance-adverse="'+pose.autre+'"]');
-    await Promise.allSettled([animerCarteBalance(a,1,pose[1]),animerCarteBalance(e,2,pose[2])]);
+    var source=document.querySelector('['+attribut+'="'+index+'"]');
+    await animerCarteBalance(source,camp);
+  }catch(e){
+    // La pose est déjà enregistrée et l’écran suivant montre son dos.
   }finally{
     volBalance=false;
-    if(P===partie){
-      var angle0=document.querySelector(".bal-fleau")?.style.getPropertyValue("--penche");
-      var en3D=rendreBalance();
-      var fleau=document.querySelector(".bal-fleau");
-      if(!en3D && angle0 && fleau.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
-        var angle1=fleau.style.getPropertyValue("--penche");
-        fleau.animate([{transform:"rotateZ("+angle0+")"},{transform:"rotateZ("+angle1+")"}],{duration:850,easing:"ease-out"});
-        fleau.querySelectorAll(".bal-pan").forEach(function(pan){
-          pan.animate([{transform:"rotateZ("+(-parseFloat(angle0))+"deg)"},{transform:"rotateZ("+(-parseFloat(angle1))+"deg)"}],{duration:850,easing:"ease-out"});
-        });
-      }
-      document.querySelector("[data-balance-carte]:not(:disabled), .balance-finale .act")?.focus({preventScroll:true});
-      if(partie.balance.jouee)VOIX.dire(partie.balance.gagnant===1?"Tu remportes la Balance !":"Elle remporte la Balance !");
-    }
   }
+  if(P!==partie || partie.balance!==b || etape!=="balance")return;
+  rendreBalance(false);
+  if(tourDeBalance(b)===1)document.querySelector("[data-balance-carte]:not(:disabled)")?.focus({preventScroll:true});
+  programmerBalance(partie);
+}
+async function retournerCartesBalance(partie){
+  var b=partie.balance, pose=b.enCours;
+  volBalance=true;
+  AUDIO.retourne();
+  try{
+    await Promise.allSettled([revelerBalance(1,pose[1]),revelerBalance(2,pose[2])]);
+  }finally{volBalance=false;}
+  if(P!==partie || partie.balance!==b || etape!=="balance")return;
+  peserBalance(b);sauverPartie();
+  var angle0=document.querySelector(".bal-fleau")?.style.getPropertyValue("--penche");
+  var en3D=rendreBalance();
+  var fleau=document.querySelector(".bal-fleau");
+  if(!en3D && angle0 && fleau.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    var angle1=fleau.style.getPropertyValue("--penche");
+    fleau.animate([{transform:"rotateZ("+angle0+")"},{transform:"rotateZ("+angle1+")"}],{duration:850,easing:"ease-out"});
+    fleau.querySelectorAll(".bal-pan").forEach(function(pan){
+      pan.animate([{transform:"rotateZ("+(-parseFloat(angle0))+"deg)"},{transform:"rotateZ("+(-parseFloat(angle1))+"deg)"}],{duration:850,easing:"ease-out"});
+    });
+  }
+  document.querySelector("[data-balance-carte]:not(:disabled), .balance-finale .act")?.focus({preventScroll:true});
+  if(b.jouee)VOIX.dire(b.gagnant===1?"Tu remportes la Balance !":"Elle remporte la Balance !");
+  else programmerBalance(partie,950);
 }
 
 function ouvrirDecisive(){
