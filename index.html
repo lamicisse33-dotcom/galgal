@@ -647,6 +647,27 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
 .balance-finale[data-gagnant] .bal-etoile{width:5px;height:5px;box-shadow:0 0 11px 4px #ffbf5c;animation-duration:.9s}
 .balance-finale[data-gagnant] .bal-scene::after{opacity:.97}
 @media(prefers-reduced-motion:reduce){.balance-finale *,.bal-scene::after,.bal-poids.bal-impact::after{animation:none!important}}
+.couleur-spectacle{position:fixed;inset:0;z-index:170;display:grid;place-items:center;isolation:isolate;overflow:hidden;color:#fff4cb;touch-action:none}
+.couleur-fond,.couleur-anneaux{position:absolute;inset:0;pointer-events:none}
+.couleur-fond{background:radial-gradient(ellipse at center,color-mix(in srgb,var(--teinte) 40%,#060810),#060810 76%);animation:couleur-fond 4s both}
+@keyframes couleur-fond{0%,100%{opacity:0}13%,88%{opacity:.97}}
+.couleur-embleme{position:relative;z-index:2;display:grid;justify-items:center;gap:8px;text-align:center;padding:12px;font-family:Cinzel,Georgia,serif;opacity:0;animation:couleur-embleme 4s both}
+.couleur-embleme strong{font-size:clamp(23px,6vw,58px);line-height:1.06;text-shadow:0 0 10px #ffce6c,0 0 30px var(--teinte)}
+.couleur-embleme span{font-size:clamp(15px,3.6vw,30px);text-shadow:0 0 14px var(--teinte)}
+.couleur-embleme i{display:block;width:min(62vw,59dvh,540px);aspect-ratio:1;margin-bottom:5px;border-radius:50%;background-size:contain;background-position:center;background-repeat:no-repeat;box-shadow:0 0 36px #ffd99280,0 0 100px var(--teinte);animation:couleur-lueur 1.1s .8s ease-in-out infinite alternate}
+@keyframes couleur-embleme{0%,17%{opacity:0;transform:scale(.28)}28%{opacity:1;transform:scale(1.10)}36%,86%{opacity:1;transform:scale(1)}96%,100%{opacity:0;transform:scale(.77)}}
+@keyframes couleur-lueur{from{filter:brightness(1)}to{filter:brightness(1.35) saturate(1.2)}}
+.couleur-anneaux{width:min(81vw,75dvh,690px);aspect-ratio:1;inset:50% auto auto 50%;border-radius:50%;border:2px solid #fff1baaa;box-shadow:0 0 50px var(--teinte),inset 0 0 32px var(--teinte);animation:couleur-anneaux .95s .65s ease-out 2 both}
+@keyframes couleur-anneaux{from{transform:translate(-50%,-50%) scale(.25);opacity:.9}to{transform:translate(-50%,-50%) scale(1.37);opacity:0}}
+.couleur-eclat{position:absolute;z-index:1;left:50%;top:46%;width:5px;aspect-ratio:1;background:#fff2b6;border-radius:50%;box-shadow:0 0 12px 2px var(--teinte);opacity:0;animation:couleur-eclat 2.25s var(--retard) ease-out both}
+@keyframes couleur-eclat{15%{opacity:1}to{opacity:0;transform:translate(var(--x),var(--y)) scale(.28)}}
+.couleur-carte-vol{position:fixed;z-index:3;pointer-events:none;container-type:inline-size;transform-origin:center}
+.couleur-carte-vol .carte{box-shadow:0 0 23px var(--teinte)}
+@media(prefers-reduced-motion:reduce){
+  .couleur-spectacle *{animation:none!important}
+  .couleur-embleme,.couleur-fond{opacity:1}
+  .couleur-anneaux{display:none}
+}
 </style></head><body>
 <div id="accesPrive" class="voile" hidden><form class="tableau" onsubmit="validerAccesPrive(event)">
 <h3>ACCÈS PRIVÉ</h3><input id="codePrive" type="password" placeholder="Code maître" aria-label="Code maître" autocomplete="off">
@@ -1271,7 +1292,7 @@ function confirmerDernierDefi(){
   pilJ=d.pilier;
   terminerCoup(d.carte,true);
 }
-function neuf(opts){ if(!essaiBalance && !PROFIL_ATOUT.nom())return choisirNomJoueur(opts?.reprise); clearTimeout(minuterieBalance);clearTimeout(minuterieResultatBalance);libererBalance3D();dernierDefiUI=null; clearInterval(cielTimer);
+function neuf(opts){ if(!essaiBalance && !PROFIL_ATOUT.nom())return choisirNomJoueur(opts?.reprise); clearTimeout(minuterieBalance);clearTimeout(minuterieResultatBalance);libererBalance3D();spectacleCouleur?.fermer();dernierDefiUI=null; clearInterval(cielTimer);
   var o=Object.assign({verdict:verdictJeu},opts||{manches:manchesSuivantes});
   P=(opts&&opts.reprise)||((o.mode||modeJeu)==='table4'?nouvelleTable4(o):nouvellePartie(o)); if(essaiBalance)P._essaiBalance=true;
   if(!P.idScore)P.idScore=window.crypto?.randomUUID?.() || Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
@@ -2305,6 +2326,25 @@ var AUDIO = (function(){
     },
     /* La carte vaincue glisse vers la pile du vainqueur. */
     glisse: function(){ souffle(0.55, 700, 2200, 0.08); },
+    fanfareCouleur:function(){
+      var c=reveil();if(!c || !volEffets)return;
+      var bus=c.createGain(), t=c.currentTime;
+      bus.gain.value=.44*volEffets;bus.connect(c.destination);
+      function note(hz,temps,duree,gain,type){
+        var o=c.createOscillator(),g=c.createGain();
+        o.type=type;o.frequency.value=hz;
+        var depart=t+temps;
+        g.gain.setValueAtTime(.001,depart);
+        g.gain.exponentialRampToValueAtTime(gain,depart+.025);
+        g.gain.exponentialRampToValueAtTime(.001,depart+duree);
+        o.connect(g);g.connect(bus);o.start(depart);o.stop(depart+duree+.02);
+      }
+      [220,262,330,392,440,523].forEach(function(hz,i){note(hz,.055+i*.085,.38,.23,"triangle");});
+      [110,220,330,440,523,659].forEach(function(hz,i){note(hz,.72+i*.013,1.7,.18,"sine");});
+      [659,587,523,440].forEach(function(hz,i){note(hz,2.75+i*.165,.5,.16,"triangle");});
+      note(82,.72,.67,.35,"sine");note(110,3.36,.54,.19,"sine");
+      setTimeout(function(){bus.disconnect();},4100);
+    },
     balance:{
       vol:function(){
         corps("sine",145,72,0.16,0.09);
@@ -2580,8 +2620,7 @@ function volAimant(){
       arr.parentElement.appendChild(prise);
       if(manche.bonusAccord)animerAccord(manche.bonusAccord);
       if(manche.bonusCouleur){
-        animerCouleur(manche.bonusCouleur);
-        VOIX.speciale('couleur-'+CLE[manche.bonusCouleur.pilier],'Couleur '+manche.bonusCouleur.pilier+' !');
+        annoncerCouleur(manche);
       }else if(manche.bonusAccord){
         VOIX.speciale('accord','Accord des piliers !');
       }
@@ -2617,41 +2656,97 @@ function animerAccord(bonus){
   });
 }
 
+var spectacleCouleur=null, mancheCouleurAnimee=null;
+function annoncerCouleur(manche){
+  if(!manche?.bonusCouleur || mancheCouleurAnimee===manche)return;
+  mancheCouleurAnimee=manche;
+  var bonus=manche.bonusCouleur;
+  animerCouleur(bonus);
+  AUDIO.fanfareCouleur();
+  VOIX.speciale('couleur-'+CLE[bonus.pilier],'Couleur '+bonus.pilier+' !');
+}
 function animerCouleur(bonus){
-  if(!bonus)return;
-  var rang=bonus.joueur===1?'.rang.mienne':'.rang:not(.mienne)';
-  var cible=document.querySelector('.mat .med[data-p="'+bonus.pilier+'"] .rond');
-  if(!cible)return;
-  var but=cible.getBoundingClientRect(), teinte=TEINTE[bonus.pilier];
+  var racine=document.createElement("div"), teinte=TEINTE[bonus.pilier];
   var reduit=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var signaler=function(el){
-    el.style.setProperty('--couleur-pli',teinte);
-    el.classList.add('couleur-pli');
-    setTimeout(function(){el.classList.remove('couleur-pli');},780);
-  };
-  signaler(cible);
-  PILIERS.forEach(function(pilier){
-    var slot=document.querySelector(rang+' .slot[data-p="'+pilier+'"]');
-    if(!slot)return;
-    var cartes=slot.querySelectorAll('.pile .c');
-    var carte=slot.querySelector('.prise-arrivee') || cartes[cartes.length-1];
-    if(!carte)return;
-    signaler(carte);
-    if(reduit || !carte.animate)return;
-    var r=carte.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
-    var e=document.createElement('i');
-    e.className='couleur-etincelle';
-    e.style.setProperty('--couleur-pli',teinte);
-    e.style.left=x+'px';e.style.top=y+'px';
-    document.body.appendChild(e);
-    var dx=but.left+but.width/2-x,dy=but.top+but.height/2-y;
-    var vol=e.animate([
-      {transform:'translate(-50%,-50%) scale(.6)',opacity:0},
-      {transform:'translate(-50%,-50%) scale(1.6)',opacity:1,offset:.25},
-      {transform:'translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px)) scale(.28)',opacity:.7},
-    ],{duration:650,easing:'ease-in-out'});
-    vol.onfinish=vol.oncancel=function(){e.remove();};
+  racine.className="couleur-spectacle";
+  racine.style.setProperty("--teinte",teinte);
+  racine.innerHTML='<div class="couleur-fond"></div><div class="couleur-anneaux"></div>'
+    +'<div class="couleur-embleme" role="status"><i class="e-'+CLE[bonus.pilier]+'" aria-hidden="true"></i>'
+    +'<strong>Couleur '+bonus.pilier+' !</strong><span>'+(bonus.joueur===1?'Pour toi':'Pour elle')+' · +'+bonus.points+' sur '+bonus.pilier+'</span></div>';
+  document.body.appendChild(racine);
+  var animations=[], cartes=[], retour=null, fin=null;
+  function fermer(){
+    clearTimeout(retour);clearTimeout(fin);
+    animations.forEach(function(a){a.cancel();});
+    cartes.forEach(function(x){x.source.style.visibility=x.visibilite;});
+    racine.remove();spectacleCouleur=null;
+  }
+  spectacleCouleur={fermer:fermer};
+  fin=setTimeout(fermer,4000);
+  if(reduit || !racine.animate)return;
+
+  var cote=bonus.joueur===1?".rang.mienne":".rang:not(.mienne)";
+  var centreX=window.innerWidth*.5, centreY=window.innerHeight*.43;
+  var rayon=Math.min(window.innerWidth,window.innerHeight)*.19;
+  for(var i=0;i<36;i++){
+    var rayonEclat=rayon*(1.4+(i%7)*.29), angle=i*2.39996;
+    var e=document.createElement("i");
+    e.className="couleur-eclat";
+    e.style.setProperty("--x",Math.cos(angle)*rayonEclat+"px");
+    e.style.setProperty("--y",Math.sin(angle)*rayonEclat+"px");
+    e.style.setProperty("--retard",(.77+(i%8)*.15)+"s");
+    racine.appendChild(e);
+  }
+  PILIERS.forEach(function(pilier,i){
+    var slot=document.querySelector(cote+' .slot[data-p="'+pilier+'"]');
+    var pile=slot?.querySelectorAll(".pile .c");
+    var source=slot?.querySelector(".prise-arrivee")||pile?.[pile.length-1];
+    var pli=P.plis[pilier].filter(function(c){return c.gagnePar===bonus.joueur;});
+    var carte=pli[pli.length-1];
+    if(!source||!carte)return;
+    var r=source.getBoundingClientRect();
+    if(!r.width||!r.height)return;
+    var clone=document.createElement("div");
+    clone.className="couleur-carte-vol";
+    clone.setAttribute("aria-hidden","true");
+    clone.style.cssText="left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px";
+    clone.innerHTML=carteHTML(carte);
+    racine.appendChild(clone);
+    cartes.push({source:source,visibilite:source.style.visibility,clone:clone});
+    source.style.visibility="hidden";
+    var dx=centreX-r.left-r.width/2,dy=centreY-r.top-r.height/2;
+    function position(x,y,a,taille){return "translate("+x+"px,"+y+"px) rotate("+a+"deg) scale("+taille+")";}
+    var a=i*Math.PI*.5;
+    animations.push(clone.animate([
+      {transform:"none",opacity:1},
+      {offset:.21,transform:position(dx*.23,dy*.25-23,(i-1.5)*15,1.1),opacity:1},
+      {offset:.52,transform:position(dx+Math.cos(a+1)*rayon,dy+Math.sin(a+1)*rayon,80+i*9,.75),opacity:1},
+      {offset:.77,transform:position(dx+Math.cos(a+3.2)*rayon*.43,dy+Math.sin(a+3.2)*rayon*.43,222+i*12,.52),opacity:1},
+      {transform:position(dx,dy,360,.28),opacity:0}
+    ],{duration:850,easing:"ease-in-out",fill:"both"}));
   });
+  var sommet=cartes.find(function(x){return x.source.closest(".slot")?.dataset.p===bonus.pilier;})?.clone;
+  if(sommet){
+    var fusion=sommet.cloneNode(true), largeur=Math.min(window.innerWidth*.21,115);
+    fusion.style.cssText="left:"+(centreX-largeur/2)+"px;top:"+(centreY-largeur*156/220)+"px;width:"+largeur+"px;aspect-ratio:110/156";
+    racine.appendChild(fusion);
+    animations.push(fusion.animate([
+      {transform:"scale(.55)",opacity:0},{offset:.34,transform:"scale(1)",opacity:1},{transform:"scale(1.9)",opacity:0}
+    ],{delay:640,duration:410,fill:"both"}));
+  }
+  retour=setTimeout(function(){
+    cartes.forEach(function(x){
+      var s=x.source.getBoundingClientRect();
+      var gauche=parseFloat(x.clone.style.left),haut=parseFloat(x.clone.style.top);
+      var dx=centreX-gauche-parseFloat(x.clone.style.width)/2;
+      var dy=centreY-haut-parseFloat(x.clone.style.height)/2;
+      animations.push(x.clone.animate([
+        {transform:"translate("+dx+"px,"+dy+"px) rotate(-130deg) scale(.32)",opacity:0},
+        {offset:.32,transform:"translate("+dx*.68+"px,"+dy*.74+"px) rotate(-44deg) scale(.7)",opacity:1},
+        {transform:"translate("+(s.left-gauche)+"px,"+(s.top-haut)+"px)",opacity:1}
+      ],{duration:550,easing:"ease-out",fill:"both"}));
+    });
+  },3450);
 }
 
 function poser(id){
@@ -2947,7 +3042,7 @@ function dimensionsJeu(){
 var resizeJeu;
 function adapterEcran(){
   clearTimeout(resizeJeu);
-  resizeJeu=setTimeout(function(){if(P&&!drag&&etape!=='balance'&&etape!=='fin'){rendre();}},120);
+  resizeJeu=setTimeout(function(){if(P&&!drag&&!spectacleCouleur&&etape!=='balance'&&etape!=='fin'){rendre();}},120);
 }
 window.addEventListener('resize',adapterEcran);
 window.addEventListener('orientationchange',adapterEcran);
@@ -3006,7 +3101,12 @@ function enchainer(){
     if(reglagesOuverts || aideOuverte || tableauOuvert || statsOuvertes || palmaresOuvert || guideOuvert || document.hidden || !document.getElementById('accesPrive').hidden){
       minuterie=setTimeout(avancer,500);return;
     }
-    if(etape==="verdict") suivante();
+    if(etape!=="verdict")return;
+    if(dernier.bonusCouleur){
+      annoncerCouleur(dernier);
+      if(spectacleCouleur){minuterie=setTimeout(avancer,80);return;}
+    }
+    suivante();
   },(dernier.bonusCouleur||dernier.bonusAccord)?4100:2200);
 }
 
