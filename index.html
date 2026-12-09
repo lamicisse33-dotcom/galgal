@@ -1245,10 +1245,10 @@ function confirmerDernierDefi(){
   pilJ=d.pilier;
   terminerCoup(d.carte,true);
 }
-function neuf(opts){ clearTimeout(minuterieBalance);libererBalance3D();dernierDefiUI=null; clearInterval(cielTimer); if(!AUDIO.estMuet()) MUSIQUE.demarre();
+function neuf(opts){ clearTimeout(minuterieBalance);clearTimeout(minuterieResultatBalance);libererBalance3D();dernierDefiUI=null; clearInterval(cielTimer);
   var o=Object.assign({verdict:verdictJeu},opts||{manches:manchesSuivantes});
   P=(opts&&opts.reprise)||((o.mode||modeJeu)==='table4'?nouvelleTable4(o):nouvellePartie(o)); planIA=null; aideOuverte=false; reglagesOuverts=false; etape="ouvrir"; pilJ=pilIA=cJ=cIA=dernier=null; sel=null; dejaVole=null; aimantFait=null; retourneFait=null; tableauOuvert=false; fantomeArme=false;
-  clearTimeout(minuterie); enchaine=null; jokerArme=null; tour(); }
+  clearTimeout(minuterie); enchaine=null; jokerArme=null; tour(); MUSIQUE.demarre(); }
 
 /* L'ordinateur décide avant de connaître la carte ou le joker du joueur.
    Il utilise sa main, ses piliers gagnés et le pilier annoncé. */
@@ -2274,6 +2274,30 @@ var AUDIO = (function(){
     },
     /* La carte vaincue glisse vers la pile du vainqueur. */
     glisse: function(){ souffle(0.55, 700, 2200, 0.08); },
+    balance:{
+      vol:function(){
+        corps("sine",145,72,0.16,0.09);
+        souffle(0.44,750,4400,0.15);
+      },
+      pose:function(){
+        souffle(0.11,4800,1600,0.17);
+        corps("triangle",205,98,0.22,0.13);
+        corps("sine",640,520,0.25,0.045);
+      },
+      revelation:function(){
+        souffle(0.22,1700,7200,0.17);
+        corps("triangle",330,210,0.31,0.12);
+      },
+      pesage:function(){
+        corps("sine",132,56,0.42,0.11);
+        corps("triangle",510,320,0.29,0.065);
+      },
+      verdict:function(){
+        souffle(0.38,2050,440,0.14);
+        corps("sine",155,49,0.58,0.19);
+        corps("triangle",440,294,0.45,0.075);
+      }
+    },
     /* Sa carte se retourne au verdict. */
     retourne:function(){ souffle(0.13, 4200, 2000, 0.06); },
     refus:  function(){ corps("square",240,190,0.08,0.045); setTimeout(function(){ corps("square",200,160,0.10,0.045); },95); },
@@ -2333,31 +2357,49 @@ var AUDIO = (function(){
 /* Musique de partie identique à Équilibre des choix. Les effets de cartes
    restent indépendants. Lecture après un geste, pause immédiate en arrière-plan. */
 var MUSIQUE = (function(){
-  var piste=null, volume=0.18, souhaite=false;
-  function obtenir(){
-    if(!piste){
-      if(typeof Audio==='undefined') return null;
-      piste=new Audio('https://equilibredeschoix.khalam.app/assets/audio/equilibre-heritage-theme-v2.mp3');
-      piste.loop=true; piste.preload='none'; piste.volume=volume;
+  var pistes={}, courante=null, volume=0.18;
+  var urls={
+    jeu:"https://equilibredeschoix.khalam.app/assets/audio/equilibre-heritage-theme-v2.mp3",
+    balance:"/sons-combinaisons/balance-tension.mp3"
+  };
+  function niveau(mode){return Math.min(1,volume*(mode==="balance"?1.6:1));}
+  function obtenir(mode){
+    if(!pistes[mode] && typeof Audio!=="undefined"){
+      var piste=new Audio(urls[mode]);
+      piste.loop=true;
+      piste.preload="none";
+      piste.volume=niveau(mode);
+      pistes[mode]=piste;
     }
-    return piste;
+    return pistes[mode];
   }
   return {
     demarre:function(){
-      if(AUDIO.estMuet() || document.hidden) return;
-      souhaite=true;
-      var a=obtenir();
-      if(!a) return;
-      if(!a.paused) return;
-      var debut=a.play();
-      if(debut && debut.catch) debut.catch(function(){ souhaite=false; });
+      if(AUDIO.estMuet() || document.hidden || !volume || etape==="fin" ||
+         (etape==="balance" && P?.balance?.jouee))return;
+      var mode=etape==="balance"?"balance":"jeu";
+      if(courante && courante!==mode)pistes[courante].pause();
+      courante=mode;
+      var piste=obtenir(mode);
+      if(!piste || !piste.paused)return;
+      var debut=piste.play();
+      if(debut?.catch)debut.catch(function(){});
     },
-    arrete:function(){ souhaite=false; if(piste) piste.pause(); },
+    arrete:function(reinitialiser){
+      if(courante && pistes[courante]){
+        var piste=pistes[courante];
+        piste.pause();
+        if(reinitialiser)piste.currentTime=0;
+      }
+    },
     volume:function(v){
-      if(v!==undefined){ volume=Math.max(0,Math.min(1,Number(v)||0)); if(piste) piste.volume=volume; }
+      if(v!==undefined){
+        volume=Math.max(0,Math.min(1,Number(v)||0));
+        Object.keys(pistes).forEach(function(mode){pistes[mode].volume=niveau(mode);});
+      }
       return volume;
     },
-    tourne:function(){ return !!(souhaite && piste && !piste.paused); }
+    tourne:function(){return !!(courante && pistes[courante] && !pistes[courante].paused);}
   };
 })();
 
@@ -3777,9 +3819,11 @@ window.addEventListener("atout-balance-3d",function(){
 });
 function ouvrirBalance(){
   etape="balance"; clearTimeout(minuterie);clearTimeout(minuterie4);
+  if(P.balance?.jouee)return rendreFin();
   if(!P.balance){
     preparerBalance(P);sauverPartie();VOIX.speciale("balance","La Balance finale !");
   }
+  MUSIQUE.demarre();
   rendreBalance();
   programmerBalance(P);
 }
@@ -3827,8 +3871,7 @@ function rendreBalance(animer){
   });
   h+='</div></div><div class="bal-totaux" role="status"><span>Toi <b>'+b.totaux[1]+'</b></span><span>Elle <b>'+b.totaux[2]+'</b></span></div>';
   if(b.jouee){
-    h+='<p><strong>'+(b.gagnant===1?'Tu remportes la Balance !':'Elle remporte la Balance !')+'</strong></p>'
-      +'<button type="button" class="act" onclick="rendreFin()">Voir le résultat</button>';
+    h+='<p role="status"><strong>'+(b.gagnant===1?'Tu remportes la Balance !':'Elle remporte la Balance !')+'</strong></p>';
   }else if(b.poses.length===4){
     h+='<p>Les deux plateaux ont le même poids.</p><button type="button" class="act" onclick="repeser()">Rejouer la pesée</button>';
   }else{
@@ -3848,8 +3891,9 @@ function rendreBalance(animer){
 }
 async function animerCarteBalance(source,camp){
   var arrivee=document.querySelector('[data-balance-plateau="'+camp+'"]');
+  AUDIO.balance.vol();
   if(!source || !arrivee || !source.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches){ 
-    if(arrivee)arrivee.innerHTML=dosHTML();
+    if(arrivee){arrivee.innerHTML=dosHTML();AUDIO.balance.pose();}
     return;
   }
   var a=source.getBoundingClientRect(), b=arrivee.getBoundingClientRect();
@@ -3859,9 +3903,8 @@ async function animerCarteBalance(source,camp){
   var dx=b.left+b.width/2-a.left-a.width/2,dy=b.top+b.height/2-a.top-a.height/2;
   var position="translate("+dx+"px,"+dy+"px) scale("+b.width/a.width+"," +b.height/a.height+")";
   try{
-    AUDIO.vol();
     await v.animate([{transform:"none"},{transform:"translate("+dx*.53+"px,"+(dy*.53-34)+"px) rotateZ("+((camp===1?-1:1)*11)+"deg)",offset:.52},{transform:position}],{duration:540,easing:"ease-out",fill:"forwards"}).finished;
-    arrivee.innerHTML=dosHTML();v.remove();AUDIO.pose();
+    arrivee.innerHTML=dosHTML();v.remove();AUDIO.balance.pose();
   }finally{v.remove();}
 }
 async function revelerBalance(camp,carte){
@@ -3878,7 +3921,7 @@ async function revelerBalance(camp,carte){
     arrivee.innerHTML=carteHTML(carte);
   }
 }
-var minuterieBalance=null;
+var minuterieBalance=null, minuterieResultatBalance=null;
 function programmerBalance(partie,delai=420){
   clearTimeout(minuterieBalance);
   var b=partie.balance;
@@ -3921,12 +3964,16 @@ async function jouerBalance(camp,index){
 async function retournerCartesBalance(partie){
   var b=partie.balance, pose=b.enCours;
   volBalance=true;
-  AUDIO.retourne();
+  AUDIO.balance.revelation();
   try{
     await Promise.allSettled([revelerBalance(1,pose[1]),revelerBalance(2,pose[2])]);
   }finally{volBalance=false;}
   if(P!==partie || partie.balance!==b || etape!=="balance")return;
   peserBalance(b);sauverPartie();
+  if(b.jouee){
+    MUSIQUE.arrete(true);
+    AUDIO.balance.verdict();
+  }else AUDIO.balance.pesage();
   var angle0=document.querySelector(".bal-fleau")?.style.getPropertyValue("--penche");
   var en3D=rendreBalance();
   var fleau=document.querySelector(".bal-fleau");
@@ -3938,8 +3985,13 @@ async function retournerCartesBalance(partie){
     });
   }
   document.querySelector("[data-balance-carte]:not(:disabled), .balance-finale .act")?.focus({preventScroll:true});
-  if(b.jouee)VOIX.dire(b.gagnant===1?"Tu remportes la Balance !":"Elle remporte la Balance !");
-  else programmerBalance(partie,950);
+  if(b.jouee){
+    // Laisser le dernier mouvement du fléau se lire avant la célébration.
+    var delai=window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:900;
+    minuterieResultatBalance=setTimeout(function(){
+      if(P===partie && etape==="balance" && partie.balance===b)rendreFin();
+    },delai);
+  }else programmerBalance(partie,950);
 }
 
 function ouvrirDecisive(){
@@ -4012,23 +4064,22 @@ function spectacleEquilibreHTML(gagnant){
 }
 
 function rendreFin(){
-  clearTimeout(minuterieBalance);libererBalance3D();etape='fin';
+  clearTimeout(minuterieBalance);clearTimeout(minuterieResultatBalance);libererBalance3D();etape='fin';
   if(P.mode==='table4')return rendreFin4();
   var B=bilanPartie(P), s1=B.principal[1], s2=B.principal[2], gagne=B.gagnant===1, nul=B.gagnant===null;
   var equilibreQuatre=P.equilibreQuatre===B.gagnant && B.razzia;
   if(!P._compte){ P._compte=true; STATS.finPartie(P.s1,P.s2,P.plis,nul?0:(gagne?1:-1),{razzia:B.razzia&&gagne,decisive:B.niveau==='decisive'||B.niveau==='balance',decisiveGagnee:(B.niveau==='decisive'||B.niveau==='balance')&&gagne});
-    if(!equilibreQuatre)VOIX.dire(B.niveau==='balance'&&B.verdict!=='piliers'
-      ? 'La Balance finale est '+aQui(B.gagnant)+'. La partie est '+aQui(B.gagnant)+'.'
-      : B.verdict!=='classique'?phraseVerdict(B):(nul?'Partie nulle, '+s1+' partout.':(gagne?'Tu as gagné la partie, '+s1+' à '+s2+'.':'Elle a gagné la partie, '+s2+' à '+s1+'.')));
+    if(!equilibreQuatre && B.niveau!=='balance')VOIX.dire(B.verdict!=='classique'?phraseVerdict(B):(nul?'Partie nulle, '+s1+' partout.':(gagne?'Tu as gagné la partie, '+s1+' à '+s2+'.':'Elle a gagné la partie, '+s2+' à '+s1+'.')));
     // la première tentative du jour est gardée ; les suivantes sont de l'entraînement
     if(P.donne&&!resultatDuJour()){P._premiere=true;try{localStorage.setItem('atoutvie_donne',JSON.stringify({jour:P.donne,s1:s1,s2:s2,gagne:gagne,verdict:B.verdict}));}catch(e){}} }
   var gardee=P.donne&&resultatDuJour();
   oublierPartie();
   MUSIQUE.arrete();
+  if(B.niveau==='balance')VOIX.dire(gagne?'Tu remportes la Balance finale !':'Elle remporte la Balance finale !');
   if(equilibreQuatre){
     var partieAnnonce=P;
     VOIX.speciale('equilibre','Équilibre !').then(function(){if(P===partieAnnonce)AUDIO.fanfare();});
-  }else if(gagne||nul){ AUDIO.fanfare(); }
+  }else if(gagne||nul||B.niveau==='balance'){ AUDIO.fanfare(); }
   document.getElementById("app").innerHTML=
     '<div id="ciel"></div>'
     +'<div class="fin'+(equilibreQuatre?' eq4-fin':'')+'"><div class="titre">'
@@ -4053,7 +4104,7 @@ function rendreFin(){
     +'<div class="actions"><button class="act" onclick="neuf()">Rejouer</button>'
     +'<button class="act" onclick="partager()">Partager</button>'
     +(P.donne?'':'<button class="act" onclick="donneDuJour()">☀️ Donne du jour</button>')+'</div></div>';
-  if((gagne||nul||equilibreQuatre) && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) lancerFeux();
+  if((gagne||nul||equilibreQuatre||B.niveau==='balance') && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) lancerFeux();
 }
 function toast(t){var e=document.getElementById('toast');if(e)e.remove();e=document.createElement('div');e.id='toast';e.textContent=t;document.body.appendChild(e);setTimeout(function(){e.remove();},2700);}
 function textePartage(){
