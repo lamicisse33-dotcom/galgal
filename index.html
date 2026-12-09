@@ -552,6 +552,10 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
 .couleur-pli{outline:2px solid var(--couleur-pli);outline-offset:2px;box-shadow:0 0 20px var(--couleur-pli)}
 .couleur-etincelle{position:fixed;z-index:110;pointer-events:none;width:16px;height:16px;border-radius:50%;background:#fff2ce;box-shadow:0 0 18px 7px var(--couleur-pli)}
 .msg .couleur-annonce{color:#ffe197}
+.accord-gain{position:absolute;left:50%;bottom:68%;z-index:12;pointer-events:none;transform:translateX(-50%);font:700 16px Cinzel,serif;color:#fff1b0;text-shadow:0 0 12px var(--couleur-pli);animation:accord-gain 1.35s ease-out both}
+.med:has(.accord-gain){position:relative}
+@keyframes accord-gain{0%{opacity:0;transform:translate(-50%,8px)}20%,75%{opacity:1;transform:translate(-50%,-4px)}100%{opacity:0;transform:translate(-50%,-18px)}}
+@media(prefers-reduced-motion:reduce){.accord-gain{animation:none}}
 </style></head><body>
 <div id="accesPrive" class="voile" hidden><form class="tableau" onsubmit="validerAccesPrive(event)">
 <h3>ACCÈS PRIVÉ</h3><input id="codePrive" type="password" placeholder="Code maître" aria-label="Code maître" autocomplete="off">
@@ -772,18 +776,13 @@ function ciblesDernierDefi(p,pilierOuvert){
     ? piliers[2].filter(function(pilier){return pilier!==pilierOuvert;}) : [];
 }
 
-/* Chaque pilier doit montrer sa carte la plus récente pour ce joueur. */
-function couleurAuSommet(p,joueur){
-  var couleur=null;
-  for(var pilier of PILIERS){
-    var pli=p.plis[pilier], sommet=null;
-    for(var i=pli.length-1;i>=0;i--){
-      if(pli[i].gagnePar===joueur){sommet=pli[i];break;}
-    }
-    if(!sommet || (couleur && sommet.pilier!==couleur)) return null;
-    couleur=sommet.pilier;
-  }
-  return PILIERS.includes(couleur)?couleur:null;
+/* La dernière carte remportée par ce joueur est celle qu'on voit en haut du pli. */
+function sommetsDesPlis(p,joueur){
+  return PILIERS.map(function(pilier){
+    var pli=p.plis[pilier];
+    for(var i=pli.length-1;i>=0;i--) if(pli[i].gagnePar===joueur) return pli[i].pilier;
+    return null;
+  });
 }
 
 function resoudreManche(p, coup) {
@@ -886,17 +885,24 @@ function resoudreManche(p, coup) {
   }
 
   if (defi) p.dernierDefiUtilise = true;
-  var bonusCouleur=null;
-  if(!p.donne && !p.historique.some(function(h){return h.bonusCouleur?.joueur===gagnant;})){
-    var couleur=couleurAuSommet(p,gagnant);
-    if(couleur){
+  var bonusCouleur=null, bonusAccord=null;
+  if(!p.donne){
+    var sommets=sommetsDesPlis(p,gagnant);
+    var couleur=sommets[0];
+    if(couleur && sommets.every(function(pilier){return pilier===couleur;}) &&
+       !p.historique.some(function(h){return h.bonusCouleur?.joueur===gagnant;})){
       bonusCouleur={joueur:gagnant,pilier:couleur,points:20};
-      if(gagnant===1)p.s1+=bonusCouleur.points;
-      else p.s2+=bonusCouleur.points;
     }
+    if(sommets.every(function(pilier,i){return pilier===PILIERS[i];}) &&
+       !p.historique.some(function(h){return h.bonusAccord?.joueur===gagnant;})){
+      bonusAccord={joueur:gagnant,points:5};
+    }
+    var pointsSpeciaux=(bonusCouleur?bonusCouleur.points:0)+(bonusAccord?bonusAccord.points*PILIERS.length:0);
+    if(gagnant===1)p.s1+=pointsSpeciaux;
+    else p.s2+=pointsSpeciaux;
   }
   p.historique.push({
-    bonusCouleur,
+    bonusCouleur, bonusAccord,
     dernierDefi: defi,
     manche: p.manche, ouvreur, gagnant, butin, bonus, pilierGagnant, joker, jokers: jok, protege, bloque, perdu,
     [`p${ouvreur}`]: pilO, [`p${second}`]: pilS,
@@ -1048,6 +1054,7 @@ function totauxParPilier(p,camp,n){
     var qui=p.mode==="table4"?h.equipe:h.gagnant;
     if(qui===camp)t[h.pilierGagnant]+=h.butin;
     if(h.bonusCouleur?.joueur===camp)t[h.bonusCouleur.pilier]+=h.bonusCouleur.points;
+    if(h.bonusAccord?.joueur===camp)PILIERS.forEach(function(pilier){t[pilier]+=h.bonusAccord.points;});
     (h.primes||[]).forEach(function(pr){if(pr.equipe===camp)t[pr.pilier]+=pr.montant;});
   });
   return t;
@@ -1374,7 +1381,7 @@ var VOIX=(function(){
   var active=true;
   try{active=localStorage.getItem('atoutvie_voix')!=='non';}catch(e){}
   var dispo=typeof speechSynthesis!=='undefined' && typeof SpeechSynthesisUtterance!=='undefined';
-  var voixFr=null,file=[];
+  var voixFr=null,file=[],annonceEnCours=null;
   function choisirVoix(){
     if(!dispo)return;
     var liste=speechSynthesis.getVoices();
@@ -1387,7 +1394,7 @@ var VOIX=(function(){
     active:function(){return active&&dispo;},
     regler:function(v){active=!!v;try{localStorage.setItem('atoutvie_voix',active?'oui':'non');}catch(e){}},
     dire:function(texte){
-      if(!active||!dispo||AUDIO.estMuet()||!texte)return;
+      if(!active||!dispo||AUDIO.estMuet()||!texte||annonceEnCours)return;
       try{
         if(file.indexOf(texte)>=0)return;
         file.push(texte);if(file.length>4)file.shift();
@@ -1398,7 +1405,22 @@ var VOIX=(function(){
         speechSynthesis.speak(u);
       }catch(e){}
     },
-    taire:function(){file.length=0;try{if(dispo)speechSynthesis.cancel();}catch(e){}}
+    speciale:function(nom,repli){
+      if(!active || AUDIO.estMuet()) return Promise.resolve();
+      this.taire();
+      var v=this;
+      var annonce=AUDIO.jouerAnnonce(nom);
+      annonceEnCours=annonce;
+      return annonce.then(function(jouee){
+        if(annonceEnCours!==annonce)return;
+        annonceEnCours=null;
+        if(!jouee)v.dire(repli);
+      });
+    },
+    taire:function(){
+      annonceEnCours=null;AUDIO.arreterAnnonce();
+      file.length=0;try{if(dispo)speechSynthesis.cancel();}catch(e){}
+    }
   };
 })();
 function basculerVoix(){VOIX.regler(!VOIX.active());if(VOIX.active())VOIX.dire('Voix activée');else VOIX.taire();rendre();}
@@ -1482,7 +1504,7 @@ function annoncerVerdict(d){
   if(brakeurDecide)phrases.push((d.gagnant===1?'Ton':'Son')+' Brakeur emporte la manche, quelle que soit la carte.');
   else if(d.egalite)phrases.push('Égalité. '+(d.ouvreur===1?'Tu avais ouvert, la manche est à toi.':'Elle avait ouvert, la manche est à elle.'));
   else phrases.push(d.gagnant===1?'La manche est à toi.':'La manche est à elle.');
-  if(d.bonusCouleur)phrases.push('Couleur '+d.bonusCouleur.pilier+' ! Vingt points supplémentaires.');
+  if(d.bonusCouleur||d.bonusAccord)return; // L’annonce spéciale part lorsque les cartes sont visibles.
   if(conquis)phrases.push(conquis);
   if(phrases.length)VOIX.dire(phrases.join(' '));
 }
@@ -2125,7 +2147,8 @@ function reglerMode(m){if(!MODES[m])return;modeJeu=m;try{localStorage.setItem('a
    Ces fonctions n'appellent AUCUNE animation : le mouvement des cartes
    n'est pas touché. */
 var AUDIO = (function(){
-  var ctx=null, coupe=false;
+  var ctx=null, coupe=false, annonceSource=null, numeroAnnonce=0;
+  var prisesAnnonce={};
   // Deux potentiomètres séparés : les effets du jeu, et l'ambiance.
   var volEffets=1;                    // les cartes passent devant l'ambiance
   var presenceCartes=1.6;             // renforce le geste sans changer son timbre
@@ -2192,6 +2215,34 @@ var AUDIO = (function(){
     /* Un joker part. */
     joker:  function(){ corps("square",700,1400,0.09,0.06); corps("sine",300,900,0.22,0.09); },
     /* La fanfare de victoire : un arpège qui monte, puis un éclat. */
+    jouerAnnonce:async function(nom){
+      var c=reveil(), numero=++numeroAnnonce;
+      if(!c)return false;
+      try{
+        var url="/sons-combinaisons/"+nom+".mp3";
+        if(!prisesAnnonce[nom])prisesAnnonce[nom]=fetch(url).then(function(r){
+          if(!r.ok)throw new Error("Annonce audio indisponible");
+          return r.arrayBuffer();
+        }).then(function(b){return c.decodeAudioData(b);}).catch(function(e){
+          delete prisesAnnonce[nom];throw e;
+        });
+        var tampon=await prisesAnnonce[nom];
+        if(coupe || numero!==numeroAnnonce)return true;
+        if(c.state!=="running")return false;
+        return await new Promise(function(ok){
+          var source=c.createBufferSource(), niveau=c.createGain();
+          source.buffer=tampon;source.connect(niveau);
+          niveau.gain.value=.92;niveau.connect(c.destination);
+          annonceSource=source;
+          source.onended=function(){if(annonceSource===source)annonceSource=null;ok(true);};
+          source.start();
+        });
+      }catch(e){return false;}
+    },
+    arreterAnnonce:function(){
+      numeroAnnonce++;
+      if(annonceSource){try{annonceSource.stop();}catch(e){}annonceSource=null;}
+    },
     fanfare:function(){
       var c=reveil(); if(!c) return;
       var t=c.currentTime, gamme=[261.63,329.63,392.00,523.25,659.25,783.99];
@@ -2384,7 +2435,13 @@ function volAimant(){
       prise.className="prise-arrivee";
       prise.innerHTML=carteHTML(carte);
       arr.parentElement.appendChild(prise);
-      animerCouleur(manche.bonusCouleur);
+      if(manche.bonusAccord)animerAccord(manche.bonusAccord);
+      if(manche.bonusCouleur){
+        animerCouleur(manche.bonusCouleur);
+        VOIX.speciale('couleur-'+CLE[manche.bonusCouleur.pilier],'Couleur '+manche.bonusCouleur.pilier+' !');
+      }else if(manche.bonusAccord){
+        VOIX.speciale('accord','Accord des piliers !');
+      }
       AUDIO.pose();
       poussiere(r2.left+r2.width/2, r2.top+r2.height/2);
     };
@@ -2395,6 +2452,26 @@ function volAimant(){
       {transform:"translate("+dx+"px,"+dy+"px)"}
     ],{duration:820,easing:"cubic-bezier(.3,.05,.3,1)"}).onfinish=fini;
   },520);
+}
+
+function animerAccord(bonus){
+  var rang=bonus.joueur===1?'.rang.mienne':'.rang:not(.mienne)';
+  PILIERS.forEach(function(pilier){
+    var slot=document.querySelector(rang+' .slot[data-p="'+pilier+'"]');
+    var med=document.querySelector('.mat .med[data-p="'+pilier+'"]');
+    if(!slot||!med)return;
+    var cartes=slot.querySelectorAll('.pile .c');
+    var carte=slot.querySelector('.prise-arrivee') || cartes[cartes.length-1];
+    if(!carte)return;
+    var gain=document.createElement('b');
+    gain.className='accord-gain';
+    gain.style.setProperty('--couleur-pli',TEINTE[pilier]);
+    gain.textContent='+'+bonus.points;
+    med.appendChild(gain);
+    carte.style.setProperty('--couleur-pli',TEINTE[pilier]);
+    carte.classList.add('couleur-pli');
+    setTimeout(function(){gain.remove();carte.classList.remove('couleur-pli');},1350);
+  });
 }
 
 function animerCouleur(bonus){
@@ -2786,7 +2863,7 @@ function enchainer(){
       minuterie=setTimeout(avancer,500);return;
     }
     if(etape==="verdict") suivante();
-  },2200);
+  },(dernier.bonusCouleur||dernier.bonusAccord)?4100:2200);
 }
 
 /* La donne du jour : la même main pour tout le monde, et la Sage en face.
@@ -3003,6 +3080,7 @@ function rendre(){
     msg='<b style="font-size:15px">'+(gagne?"Tu remportes la manche":"Elle remporte la manche")+'</b>'
       +'<br><span style="white-space:nowrap">'+dernier["c1"].pts+' contre '+dernier["c2"].pts
       +' &nbsp;·&nbsp; <b>+'+dernier.butin+' pts</b></span>'
+      +(dernier.bonusAccord?'<br><b class="couleur-annonce">Accord des piliers ! +5 sur chaque pilier</b>':'')
       +(dernier.bonusCouleur?'<br><b class="couleur-annonce">Couleur '+dernier.bonusCouleur.pilier+' ! +'+dernier.bonusCouleur.points+'</b>':'')
       +(dernier.bonus?'<br><b style="color:#F0D060">Équilibre des 4 piliers : +40 points !</b>':'')
       +(dernier.egalite?'<br><i style="font-size:11px">égalité — avantage à celui qui a ouvert</i>':'')
@@ -3420,13 +3498,16 @@ function rendreFin(){
   var B=bilanPartie(P), s1=B.principal[1], s2=B.principal[2], gagne=B.gagnant===1, nul=B.gagnant===null;
   var equilibreQuatre=P.equilibreQuatre===B.gagnant && B.razzia;
   if(!P._compte){ P._compte=true; STATS.finPartie(P.s1,P.s2,P.plis,nul?0:(gagne?1:-1),{razzia:B.razzia&&gagne,decisive:B.niveau==='decisive',decisiveGagnee:B.niveau==='decisive'&&gagne});
-    VOIX.dire(equilibreQuatre?(gagne?'Équilibre ! Tu remportes les quatre piliers. La partie est à toi.':'Équilibre ! Elle remporte les quatre piliers. La partie est à elle.'):B.verdict!=='classique'?phraseVerdict(B):(nul?'Partie nulle, '+s1+' partout.':(gagne?'Tu as gagné la partie, '+s1+' à '+s2+'.':'Elle a gagné la partie, '+s2+' à '+s1+'.')));
+    if(!equilibreQuatre)VOIX.dire(B.verdict!=='classique'?phraseVerdict(B):(nul?'Partie nulle, '+s1+' partout.':(gagne?'Tu as gagné la partie, '+s1+' à '+s2+'.':'Elle a gagné la partie, '+s2+' à '+s1+'.')));
     // la première tentative du jour est gardée ; les suivantes sont de l'entraînement
     if(P.donne&&!resultatDuJour()){P._premiere=true;try{localStorage.setItem('atoutvie_donne',JSON.stringify({jour:P.donne,s1:s1,s2:s2,gagne:gagne,verdict:B.verdict}));}catch(e){}} }
   var gardee=P.donne&&resultatDuJour();
   oublierPartie();
   MUSIQUE.arrete();
-  if(gagne||nul||equilibreQuatre){ AUDIO.fanfare(); }
+  if(equilibreQuatre){
+    var partieAnnonce=P;
+    VOIX.speciale('equilibre','Équilibre !').then(function(){if(P===partieAnnonce)AUDIO.fanfare();});
+  }else if(gagne||nul){ AUDIO.fanfare(); }
   document.getElementById("app").innerHTML=
     '<div id="ciel"></div>'
     +'<div class="fin'+(equilibreQuatre?' eq4-fin':'')+'"><div class="titre">'
