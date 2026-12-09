@@ -621,6 +621,32 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
 .bal-detail tfoot {color:#ffe0a0}
 .balance-finale .bal-revelations {min-height:1.12em;color:#fbdf9f;font-size:clamp(13px,3.5vw,17px)}
 
+.fiche-joueur{max-width:460px;margin:clamp(26px,9dvh,100px) auto 20px;padding:23px;border:1px solid #a9844670;border-radius:18px;background:#111e30;color:#faedd0}
+.fiche-joueur h1{font-family:Cinzel,Georgia,serif;color:#f9d982;margin:0 0 14px;font-size:clamp(22px,6vw,33px)}
+.fiche-joueur form{display:grid;gap:9px}.fiche-joueur input{width:100%;padding:10px 12px;border-radius:9px;background:#091321;border:1px solid #7c8499;color:#fff3d7;font:inherit}
+.fiche-joueur .act{justify-self:start}.fiche-joueur input:focus-visible,.av-historique summary:focus-visible{outline:2px solid #ffe096;outline-offset:2px}
+#app:has(>.fiche-joueur){display:block;overflow:auto}
+.av-historique{width:min(100%,550px);margin:12px auto;text-align:left}
+.av-historique summary{color:#f4d583;cursor:pointer;padding:5px 0;text-align:center}
+.av-historique table{width:100%;border-collapse:collapse;color:#f4e5c9;font-size:clamp(12px,3.2vw,16px)}
+.av-historique th,.av-historique td{padding:6px;border-bottom:1px solid #ad9b713b;text-align:left;vertical-align:top}
+.av-historique small{display:block;color:#d6c9ae}
+.av-joueur{color:#ecd49b;font-size:clamp(15px,4vw,20px)}
+.balance-finale{position:relative;background:radial-gradient(ellipse at 50% 39%,#294653,#111e34 43%,#060a15 83%);overflow:hidden}
+.bal-scene::after{content:"";position:absolute;inset:6% 1%;z-index:0;pointer-events:none;opacity:.62;background:radial-gradient(ellipse at 50% 52%,#ffe09d24,transparent 55%),conic-gradient(from 180deg at 50% 86%,transparent 35%,#f7b95635 43%,transparent 48% 52%,#e7ab5338 57%,transparent 65%);filter:blur(7px)}
+.balance-finale.bal-nouvelle .bal-scene{animation:bal-entree .78s cubic-bezier(.2,.7,.3,1) both}
+@keyframes bal-entree{from{opacity:0;transform:translateY(15px) scale(.91)}to{opacity:1;transform:none}}
+.bal-poids.bal-impact::after{content:"";position:absolute;inset:4% -34%;border:2px solid #fff4c1;border-radius:50%;pointer-events:none;animation:bal-impact .48s ease-out both}
+@keyframes bal-impact{from{opacity:.9;transform:scale(.48)}to{opacity:0;transform:scale(1.8)}}
+.bal-totaux.bal-compte b{animation:bal-compte .54s ease-out both}
+@keyframes bal-compte{35%{transform:scale(1.23);text-shadow:0 0 17px #ffd574}}
+.bal-verdict{display:grid;gap:3px;color:#fff0ba;padding:10px 18px;border:1px solid #eec7689c;border-radius:12px;background:radial-gradient(ellipse,#46371add,#121727);text-shadow:0 0 12px #ffe28b;animation:bal-entree .69s ease-out both}
+.bal-verdict strong{font-family:Cinzel,Georgia,serif;font-size:clamp(19px,5vw,31px)}
+.bal-verdict small{color:#ffedbc}
+.balance-finale[data-gagnant="1"] .bal-pan-a .bal-poids,.balance-finale[data-gagnant="2"] .bal-pan-b .bal-poids{filter:drop-shadow(0 0 11px #ffdc7a) drop-shadow(0 0 24px #ffac45)}
+.balance-finale[data-gagnant] .bal-etoile{width:5px;height:5px;box-shadow:0 0 11px 4px #ffbf5c;animation-duration:.9s}
+.balance-finale[data-gagnant] .bal-scene::after{opacity:.97}
+@media(prefers-reduced-motion:reduce){.balance-finale *,.bal-scene::after,.bal-poids.bal-impact::after{animation:none!important}}
 </style></head><body>
 <div id="accesPrive" class="voile" hidden><form class="tableau" onsubmit="validerAccesPrive(event)">
 <h3>ACCÈS PRIVÉ</h3><input id="codePrive" type="password" placeholder="Code maître" aria-label="Code maître" autocomplete="off">
@@ -1245,9 +1271,11 @@ function confirmerDernierDefi(){
   pilJ=d.pilier;
   terminerCoup(d.carte,true);
 }
-function neuf(opts){ clearTimeout(minuterieBalance);clearTimeout(minuterieResultatBalance);libererBalance3D();dernierDefiUI=null; clearInterval(cielTimer);
+function neuf(opts){ if(!essaiBalance && !PROFIL_ATOUT.nom())return choisirNomJoueur(opts?.reprise); clearTimeout(minuterieBalance);clearTimeout(minuterieResultatBalance);libererBalance3D();dernierDefiUI=null; clearInterval(cielTimer);
   var o=Object.assign({verdict:verdictJeu},opts||{manches:manchesSuivantes});
-  P=(opts&&opts.reprise)||((o.mode||modeJeu)==='table4'?nouvelleTable4(o):nouvellePartie(o)); planIA=null; aideOuverte=false; reglagesOuverts=false; etape="ouvrir"; pilJ=pilIA=cJ=cIA=dernier=null; sel=null; dejaVole=null; aimantFait=null; retourneFait=null; tableauOuvert=false; fantomeArme=false;
+  P=(opts&&opts.reprise)||((o.mode||modeJeu)==='table4'?nouvelleTable4(o):nouvellePartie(o)); if(essaiBalance)P._essaiBalance=true;
+  if(!P.idScore)P.idScore=window.crypto?.randomUUID?.() || Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+  planIA=null; aideOuverte=false; reglagesOuverts=false; etape="ouvrir"; pilJ=pilIA=cJ=cIA=dernier=null; sel=null; dejaVole=null; aimantFait=null; retourneFait=null; tableauOuvert=false; fantomeArme=false;
   clearTimeout(minuterie); enchaine=null; jokerArme=null; tour(); MUSIQUE.demarre(); }
 
 /* L'ordinateur décide avant de connaître la carte ou le joker du joueur.
@@ -2178,12 +2206,14 @@ function plisVisibles4(p){
 }
 function rendreFin4(){
   var B=bilanPartie(P),nous=B.principal.nous,eux=B.principal.eux,gagne=B.gagnant==="nous",nul=B.gagnant===null;
+  PROFIL_ATOUT.inscrire(P,B);
   if(!P._compte){P._compte=true;STATS.finPartie(B.total.nous,B.total.eux,P.plis,nul?0:(gagne?1:-1),{razzia:B.razzia&&gagne,decisive:B.niveau==='decisive',decisiveGagnee:B.niveau==='decisive'&&gagne});
     VOIX.dire(B.verdict!=='classique'?phraseVerdict(B):(nul?'Partie nulle, '+nous+' partout.':(gagne?'Votre équipe a gagné la partie, '+nous+' à '+eux+'.':'Leur équipe a gagné la partie, '+eux+' à '+nous+'.')));
     if(P.donne){try{localStorage.setItem('atoutvie_donne',JSON.stringify({jour:P.donne,s1:nous,s2:eux,gagne:gagne,mode:'table4'}));}catch(e){}}}
   oublierPartie();MUSIQUE.arrete();
   if(gagne||nul)AUDIO.fanfare();
   document.getElementById("app").innerHTML='<div id="ciel"></div><div class="fin"><div class="titre">'+(nul?"ÉGALITÉ":(gagne?"VICTOIRE":"DÉFAITE"))+'</div>'
+    +(PROFIL_ATOUT.nom() && !P._essaiBalance?'<div class="av-joueur">'+texteProfil(PROFIL_ATOUT.nom())+'</div>':'')
     +'<div class="score">'+nous+' <span style="opacity:.4">—</span> '+eux+'</div>'
     +'<div class="donne">'+(P.donne?'☀️ DONNE DU '+libelleJour(P.donne).toUpperCase()+' · ':'')+'TABLE À 4 · TOI & NORD CONTRE EST & OUEST</div>'
     +(B.verdict==='equilibre'?tableauPiliersHTML(B,{nous:'Nous',eux:'Eux'})+'<p class="verdict-fin">'+phraseVerdict(B)+'</p>':'')
@@ -2195,6 +2225,7 @@ function rendreFin4(){
         return '<div class="col"><div class="tit">'+p+' — nous '+n1+' · eux '+n2+'</div><div class="lot">'+P.plis[p].map(function(c){return '<div class="mini">'+carteHTML(c)+'</div>';}).join("")+'</div></div>';
       }).join("")+'</div>'
     +(B.verdict!=='classique'?'':'<p>Bonus Équilibre : nous '+(P.bonusEquilibre.nous?'+40':'0')+' · eux '+(P.bonusEquilibre.eux?'+40':'0')+'</p>')
+    +(P._essaiBalance?'':historiqueScoresHTML(false))
     +'<div class="actions"><button class="act" onclick="neuf()">Rejouer</button><button class="act" onclick="partager()">Partager</button>'
     +(P.donne?'':'<button class="act" onclick="donneDuJour()">☀️ Donne du jour</button>')+'</div></div>';
   if(gagne||nul)lancerFeux();
@@ -2362,7 +2393,10 @@ var MUSIQUE = (function(){
     jeu:"https://equilibredeschoix.khalam.app/assets/audio/equilibre-heritage-theme-v2.mp3",
     balance:"/sons-combinaisons/balance-tension.mp3"
   };
-  function niveau(mode){return Math.min(1,volume*(mode==="balance"?1.6:1));}
+  function niveau(mode){
+    var intensite=mode==="balance"?1.55+0.15*Math.min(P?.balance?.poses.length||0,3):1;
+    return Math.min(1,volume*intensite);
+  }
   function obtenir(mode){
     if(!pistes[mode] && typeof Audio!=="undefined"){
       var piste=new Audio(urls[mode]);
@@ -2375,13 +2409,15 @@ var MUSIQUE = (function(){
   }
   return {
     demarre:function(){
-      if(AUDIO.estMuet() || document.hidden || !volume || etape==="fin" ||
+      if(AUDIO.estMuet() || document.hidden || !volume || etape==="fin" || etape==="accueil" ||
          (etape==="balance" && P?.balance?.jouee))return;
       var mode=etape==="balance"?"balance":"jeu";
       if(courante && courante!==mode)pistes[courante].pause();
       courante=mode;
       var piste=obtenir(mode);
-      if(!piste || !piste.paused)return;
+      if(!piste)return;
+      piste.volume=niveau(mode);
+      if(!piste.paused)return;
       var debut=piste.play();
       if(debut?.catch)debut.catch(function(){});
     },
@@ -3385,6 +3421,79 @@ function lancerFeux(){
    Les mêmes indicateurs que l'écran Statistiques du jeu : parties, taux de
    victoire, meilleur score, série en cours et meilleure série, répartition
    par pilier. Conservé d'une session à l'autre. */
+/* Le nom et l’historique sont conservés localement sur le navigateur. */
+var PROFIL_ATOUT=(function(){
+  var cleNom="atoutvie_nom_joueur",cleScores="atoutvie_historique_scores";
+  function lire(cle,defaut){
+    try{return JSON.parse(localStorage.getItem(cle))??defaut;}catch(e){return defaut;}
+  }
+  var nom=lire(cleNom,"");
+  if(typeof nom!=="string")nom="";
+  var scores=lire(cleScores,[]);
+  if(!Array.isArray(scores))scores=[];
+  var erreur=false;
+  function conserver(cle,valeur){
+    try{localStorage.setItem(cle,JSON.stringify(valeur));}
+    catch(e){erreur=true;}
+  }
+  return {
+    nom:function(){return nom;},
+    nommer:function(s){nom=s;conserver(cleNom,nom);},
+    scores:function(){return scores;},
+    erreur:function(){return erreur;},
+    inscrire:function(p,verdict){
+      if(!nom || p._essaiBalance || scores.some(function(s){return s.id===p.idScore;}))return;
+      var toi=verdict.camps[0],elle=verdict.camps[1];
+      scores.unshift({
+        id:p.idScore, date:Date.now(),
+        mode:p.donne?"Donne du jour":p.mode==="table4"?"Table à 4":"Duel",
+        verdict:VERDICTS[verdict.verdict]||"Piliers",
+        issue:verdict.gagnant===toi?"Victoire":verdict.gagnant===elle?"Défaite":"Égalité",
+        toi:verdict.principal[toi],elle:verdict.principal[elle],points:verdict.total[toi],
+        balance:p.balance?.jouee?[p.balance.totaux[1],p.balance.totaux[2]]:null
+      });
+      conserver(cleScores,scores);
+    }
+  };
+})();
+
+function texteProfil(texte){
+  var marques={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};
+  return String(texte).replace(/[&<>"']/g,function(c){return marques[c];});
+}
+function choisirNomJoueur(reprise){
+  etape="accueil";
+  var app=document.getElementById("app");
+  app.innerHTML='<section class="fiche-joueur"><h1>Atout Vie</h1><p>Entre ton nom pour retrouver les scores de tes parties sur cet appareil.</p>'
+    +'<form><label for="nom-atout">Ton nom de joueur</label><input required id="nom-atout" maxlength="32" autocomplete="nickname">'
+    +'<button class="act">'+(reprise?"Reprendre ma partie":"Jouer")+'</button></form></section>';
+  var formulaire=app.querySelector("form"),champ=app.querySelector("input");
+  champ.addEventListener("input",function(){champ.setCustomValidity("");});
+  formulaire.addEventListener("submit",function(e){
+    e.preventDefault();
+    var nom=champ.value.trim().replace(/\s+/g," ");
+    if(!nom){champ.setCustomValidity("Entre ton nom de joueur.");champ.reportValidity();return;}
+    PROFIL_ATOUT.nommer(nom);
+    if(PROFIL_ATOUT.erreur())toast("Le navigateur ne permet pas de conserver tes scores.");
+    neuf(reprise?{reprise:reprise}:null);
+  });
+}
+function historiqueScoresHTML(ouvert){
+  var scores=PROFIL_ATOUT.scores();
+  var alerte=PROFIL_ATOUT.erreur()?'<p class="note">Le navigateur a refusé l’enregistrement local de données.</p>':"";
+  var date=new Intl.DateTimeFormat("fr-FR",{dateStyle:"short",timeStyle:"short",timeZone:"Africa/Dakar"});
+  var lignes=scores.map(function(s){
+    var d=Number.isFinite(s.date)?date.format(s.date):"";
+    return '<tr><th scope="row">'+texteProfil(s.issue)+'<small>'+texteProfil(d)+'</small></th><td>'
+      +texteProfil(s.toi)+' – '+texteProfil(s.elle)
+      +(s.balance?'<small>Balance '+texteProfil(s.balance[0])+' – '+texteProfil(s.balance[1])+'</small>':'')
+      +'<small>'+texteProfil(s.points)+' pts marqués</small></td><td>'+texteProfil(s.mode)+'<small>'+texteProfil(s.verdict)+'</small></td></tr>';
+  }).join("");
+  return '<details class="av-historique"'+(ouvert?" open":"")+'><summary>Historique des scores · '+scores.length+'</summary>'
+    +alerte+(lignes?'<table aria-label="Historique des scores"><thead><tr><th scope="col">Résultat</th><th scope="col">Score toi – adversaire</th><th scope="col">Partie</th></tr></thead><tbody>'
+      +lignes+'</tbody></table>':'<p class="note">Les parties terminées apparaissent ici.</p>')+'</details>';
+}
+
 var STATS = (function(){
   var vide={parties:0,victoires:0,defaites:0,egalites:0,meilleurScore:0,
             serie:0,meilleureSerie:0,piliers:{},cinquante:0,recordCinquante:0,razzias:0,decisives:0,decisivesGagnees:0};
@@ -3465,6 +3574,8 @@ function palmaresHTML(){
   var maxP=0,favoris=[];PILIERS.forEach(function(p){var v=st.piliers[p]||0;if(v>maxP){maxP=v;favoris=[p];}else if(v===maxP&&v>0)favoris.push(p);});
   function ligne(l,v){return '<div class="stl"><span>'+l+'</span><b>'+v+'</b></div>';}
   return '<div class="voile"><div class="tableau"><h3>MON PALMARÈS</h3>'
+    +'<p class="av-joueur">'+texteProfil(PROFIL_ATOUT.nom())+'</p>'
+    +historiqueScoresHTML(true)
     +(n===0?'<div class="note">Termine une partie et elle s’inscrit ici.</div>':'')
     +ligne("Parties jouées",n)+ligne("Victoires",(st.victoires||0)+" · "+taux+" %")
     +ligne("Meilleur score",st.meilleurScore||0)+ligne("Série en cours",st.serie||0)+ligne("Meilleure série",st.meilleureSerie||0)
@@ -3825,7 +3936,7 @@ function ouvrirBalance(){
     preparerBalance(P);sauverPartie();VOIX.speciale("balance","La Balance finale !");
   }
   MUSIQUE.demarre();
-  rendreBalance();
+  rendreBalance(false,"ouverture");
   programmerBalance(P);
 }
 function repeser(){
@@ -3846,11 +3957,13 @@ function detailBalanceHTML(pesee, ouvert){
     +'<tbody>'+lignes+'</tbody><tfoot><tr><th scope="row">Total</th><td>'+pesee.totaux[1]
     +'</td><td>'+pesee.totaux[2]+'</td></tr></tfoot></table></details>';
 }
-function rendreBalance(animer){
+function rendreBalance(animer, moment){
   var b=P.balance, derniere=b.poses[b.poses.length-1], ecart=b.totaux[1]-b.totaux[2];
   var campActif=tourDeBalance(b);
   var inclinaison=Math.max(-14,Math.min(14,-ecart/4));
-  var h='<section class="balance-finale" aria-labelledby="titre-balance"><h1 id="titre-balance">La Balance finale</h1>'
+  var classe=moment==="ouverture"?" bal-nouvelle":"";
+  var gagnant=b.jouee?' data-gagnant="'+b.gagnant+'"':'';
+  var h='<section class="balance-finale'+classe+'"'+gagnant+' aria-labelledby="titre-balance"><h1 id="titre-balance">La Balance finale</h1>'
     +'<p>Égalité après la partie · Pesée '+b.pesee+' · '+b.poses.length+'/4</p>';
   function main(camp){
     return '<div class="bal-cartes" aria-label="'+(camp===1?'Tes cartes':'Cartes adverses')+'">'
@@ -3870,9 +3983,10 @@ function rendreBalance(animer){
     h+='<div class="bal-pan bal-pan-'+(camp===1?'a':'b')+'"><i class="bal-fil"></i><i class="bal-fil"></i>'
       +'<div class="bal-plateau"></div><div class="bal-poids" data-balance-plateau="'+camp+'">'+(b.enCours?(b.enCours[camp]?dosHTML():''):(derniere?carteHTML(derniere[camp]):''))+'</div></div>';
   });
-  h+='</div></div><div class="bal-totaux" role="status"><span>Toi <b>'+b.totaux[1]+'</b></span><span>Elle <b>'+b.totaux[2]+'</b></span></div>';
+  h+='</div></div><div class="bal-totaux'+(moment==="pesage"?' bal-compte':'')+'" role="status"><span>Toi <b>'+b.totaux[1]+'</b></span><span>Elle <b>'+b.totaux[2]+'</b></span></div>';
   if(b.jouee){
-    h+='<p role="status"><strong>'+(b.gagnant===1?'Tu remportes la Balance !':'Elle remporte la Balance !')+'</strong></p>';
+    h+='<p class="bal-verdict" role="status"><strong>'+(b.gagnant===1?'Tu remportes la Balance !':'Elle remporte la Balance !')
+      +'</strong><small>Le tableau des résultats va s’afficher</small></p>';
   }else if(b.poses.length===4){
     h+='<p>Les deux plateaux ont le même poids.</p><button type="button" class="act" onclick="repeser()">Rejouer la pesée</button>';
   }else{
@@ -3906,6 +4020,7 @@ async function animerCarteBalance(source,camp){
   try{
     await v.animate([{transform:"none"},{transform:"translate("+dx*.53+"px,"+(dy*.53-34)+"px) rotateZ("+((camp===1?-1:1)*11)+"deg)",offset:.52},{transform:position}],{duration:540,easing:"ease-out",fill:"forwards"}).finished;
     arrivee.innerHTML=dosHTML();v.remove();AUDIO.balance.pose();
+    arrivee.classList.add("bal-impact");
   }finally{v.remove();}
 }
 async function revelerBalance(camp,carte){
@@ -3974,9 +4089,12 @@ async function retournerCartesBalance(partie){
   if(b.jouee){
     MUSIQUE.arrete(true);
     AUDIO.balance.verdict();
-  }else AUDIO.balance.pesage();
+  }else{
+    MUSIQUE.demarre();
+    AUDIO.balance.pesage();
+  }
   var angle0=document.querySelector(".bal-fleau")?.style.getPropertyValue("--penche");
-  var en3D=rendreBalance();
+  var en3D=rendreBalance(true,"pesage");
   var fleau=document.querySelector(".bal-fleau");
   if(!en3D && angle0 && fleau.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
     var angle1=fleau.style.getPropertyValue("--penche");
@@ -3988,7 +4106,7 @@ async function retournerCartesBalance(partie){
   document.querySelector("[data-balance-carte]:not(:disabled), .balance-finale .act")?.focus({preventScroll:true});
   if(b.jouee){
     // Laisser le dernier mouvement du fléau se lire avant la célébration.
-    var delai=window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:900;
+    var delai=window.matchMedia("(prefers-reduced-motion: reduce)").matches?700:2400;
     minuterieResultatBalance=setTimeout(function(){
       if(P===partie && etape==="balance" && partie.balance===b)rendreFin();
     },delai);
@@ -4069,6 +4187,7 @@ function rendreFin(){
   if(P.mode==='table4')return rendreFin4();
   var B=bilanPartie(P), s1=B.principal[1], s2=B.principal[2], gagne=B.gagnant===1, nul=B.gagnant===null;
   var equilibreQuatre=P.equilibreQuatre===B.gagnant && B.razzia;
+  PROFIL_ATOUT.inscrire(P,B);
   if(!P._compte){ P._compte=true; STATS.finPartie(P.s1,P.s2,P.plis,nul?0:(gagne?1:-1),{razzia:B.razzia&&gagne,decisive:B.niveau==='decisive'||B.niveau==='balance',decisiveGagnee:(B.niveau==='decisive'||B.niveau==='balance')&&gagne});
     if(!equilibreQuatre && B.niveau!=='balance')VOIX.dire(B.verdict!=='classique'?phraseVerdict(B):(nul?'Partie nulle, '+s1+' partout.':(gagne?'Tu as gagné la partie, '+s1+' à '+s2+'.':'Elle a gagné la partie, '+s2+' à '+s1+'.')));
     // la première tentative du jour est gardée ; les suivantes sont de l'entraînement
@@ -4085,6 +4204,7 @@ function rendreFin(){
     '<div id="ciel"></div>'
     +'<div class="fin'+(equilibreQuatre?' eq4-fin':'')+'"><div class="titre">'
       +(equilibreQuatre?'ÉQUILIBRE !':nul?"ÉGALITÉ":(gagne?"VICTOIRE":"DÉFAITE"))+'</div>'
+    +(PROFIL_ATOUT.nom() && !P._essaiBalance?'<div class="av-joueur">'+texteProfil(PROFIL_ATOUT.nom())+'</div>':'')
     +'<div class="score">'+s1+' <span style="opacity:.4">—</span> '+s2+'</div>'
     +(equilibreQuatre?'<p class="eq4-verdict" role="status">'+(gagne?'Tu gagnes':'Elle gagne')+' avec les quatre piliers et quatre cartes en main.</p>'+spectacleEquilibreHTML(B.gagnant):'')
     +(P.donne?'<div class="donne">☀️ DONNE DU '+libelleJour(P.donne).toUpperCase()+(P._premiere?' · PREMIÈRE TENTATIVE':(gardee?' · ENTRAÎNEMENT — ta première tentative : '+gardee.s1+'–'+gardee.s2:''))+'</div>':'')
@@ -4102,6 +4222,7 @@ function rendreFin(){
           +'</div></div>';
       }).join("")+'</div>'
     +(B.verdict!=='classique'?'':'<p>Bonus Équilibre : toi '+(P.bonusEquilibre[1]?'+40':'0')+' · elle '+(P.bonusEquilibre[2]?'+40':'0')+'</p>')
+    +(P._essaiBalance?'':historiqueScoresHTML(false))
     +'<div class="actions"><button class="act" onclick="neuf()">Rejouer</button>'
     +'<button class="act" onclick="partager()">Partager</button>'
     +(P.donne?'':'<button class="act" onclick="donneDuJour()">☀️ Donne du jour</button>')+'</div></div>';
@@ -4235,7 +4356,7 @@ function lancerEssaiBalance(){
   var p=nouvellePartie({manches:16,mode:"duel",verdict:"piliers"});
   p.manche=p.total+1;
   p.historique=PILIERS.map(function(pilier,i){return {pilierGagnant:pilier,gagnant:i<2?1:2,butin:100};});
-  p._compte=true;
+  p._compte=true;p._essaiBalance=true;
   neuf({reprise:p});
 }
 
@@ -4243,10 +4364,11 @@ try{
   var essaiBalance=new URLSearchParams(location.search).get("essai")==="balance";
   if(essaiBalance)CLE_PARTIE+="_demo";
   var reprise=reprendrePartie();
-  if(reprise)neuf({reprise:reprise});
+  if(!essaiBalance && !PROFIL_ATOUT.nom())choisirNomJoueur(reprise);
+  else if(reprise)neuf({reprise:reprise});
   else if(essaiBalance)lancerEssaiBalance();
   else neuf();
-  if(reprise && reprise.historique.length && !reprise.balance)toast('Partie reprise — manche '+Math.min(reprise.manche,reprise.total)+'/'+reprise.total);
+  if(P && reprise && reprise.historique.length && !reprise.balance)toast('Partie reprise — manche '+Math.min(reprise.manche,reprise.total)+'/'+reprise.total);
 }
 catch(err){
   document.getElementById("app").innerHTML=
