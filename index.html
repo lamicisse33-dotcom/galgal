@@ -549,6 +549,9 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
  .eq4-carte{transform:translate(calc(-50% + var(--place)*35px),18%) rotate(calc(var(--place)*12deg))}
  .eq4-lumiere{display:none}
 }
+.couleur-pli{outline:2px solid var(--couleur-pli);outline-offset:2px;box-shadow:0 0 20px var(--couleur-pli)}
+.couleur-etincelle{position:fixed;z-index:110;pointer-events:none;width:16px;height:16px;border-radius:50%;background:#fff2ce;box-shadow:0 0 18px 7px var(--couleur-pli)}
+.msg .couleur-annonce{color:#ffe197}
 </style></head><body>
 <div id="accesPrive" class="voile" hidden><form class="tableau" onsubmit="validerAccesPrive(event)">
 <h3>ACCÈS PRIVÉ</h3><input id="codePrive" type="password" placeholder="Code maître" aria-label="Code maître" autocomplete="off">
@@ -769,6 +772,20 @@ function ciblesDernierDefi(p,pilierOuvert){
     ? piliers[2].filter(function(pilier){return pilier!==pilierOuvert;}) : [];
 }
 
+/* Chaque pilier doit montrer sa carte la plus récente pour ce joueur. */
+function couleurAuSommet(p,joueur){
+  var couleur=null;
+  for(var pilier of PILIERS){
+    var pli=p.plis[pilier], sommet=null;
+    for(var i=pli.length-1;i>=0;i--){
+      if(pli[i].gagnePar===joueur){sommet=pli[i];break;}
+    }
+    if(!sommet || (couleur && sommet.pilier!==couleur)) return null;
+    couleur=sommet.pilier;
+  }
+  return PILIERS.includes(couleur)?couleur:null;
+}
+
 function resoudreManche(p, coup) {
   // coup : { pilier1, carte1, pilier2, carte2 } — carteX = id, ou "fantome"
   const ouvreur = p.initiative;
@@ -869,7 +886,17 @@ function resoudreManche(p, coup) {
   }
 
   if (defi) p.dernierDefiUtilise = true;
+  var bonusCouleur=null;
+  if(!p.donne && !p.historique.some(function(h){return h.bonusCouleur?.joueur===gagnant;})){
+    var couleur=couleurAuSommet(p,gagnant);
+    if(couleur){
+      bonusCouleur={joueur:gagnant,pilier:couleur,points:20};
+      if(gagnant===1)p.s1+=bonusCouleur.points;
+      else p.s2+=bonusCouleur.points;
+    }
+  }
   p.historique.push({
+    bonusCouleur,
     dernierDefi: defi,
     manche: p.manche, ouvreur, gagnant, butin, bonus, pilierGagnant, joker, jokers: jok, protege, bloque, perdu,
     [`p${ouvreur}`]: pilO, [`p${second}`]: pilS,
@@ -1020,6 +1047,7 @@ function totauxParPilier(p,camp,n){
   p.historique.slice(0,n==null?p.historique.length:n).forEach(function(h){
     var qui=p.mode==="table4"?h.equipe:h.gagnant;
     if(qui===camp)t[h.pilierGagnant]+=h.butin;
+    if(h.bonusCouleur?.joueur===camp)t[h.bonusCouleur.pilier]+=h.bonusCouleur.points;
     (h.primes||[]).forEach(function(pr){if(pr.equipe===camp)t[pr.pilier]+=pr.montant;});
   });
   return t;
@@ -1454,6 +1482,7 @@ function annoncerVerdict(d){
   if(brakeurDecide)phrases.push((d.gagnant===1?'Ton':'Son')+' Brakeur emporte la manche, quelle que soit la carte.');
   else if(d.egalite)phrases.push('Égalité. '+(d.ouvreur===1?'Tu avais ouvert, la manche est à toi.':'Elle avait ouvert, la manche est à elle.'));
   else phrases.push(d.gagnant===1?'La manche est à toi.':'La manche est à elle.');
+  if(d.bonusCouleur)phrases.push('Couleur '+d.bonusCouleur.pilier+' ! Vingt points supplémentaires.');
   if(conquis)phrases.push(conquis);
   if(phrases.length)VOIX.dire(phrases.join(' '));
 }
@@ -2355,6 +2384,7 @@ function volAimant(){
       prise.className="prise-arrivee";
       prise.innerHTML=carteHTML(carte);
       arr.parentElement.appendChild(prise);
+      animerCouleur(manche.bonusCouleur);
       AUDIO.pose();
       poussiere(r2.left+r2.width/2, r2.top+r2.height/2);
     };
@@ -2365,6 +2395,43 @@ function volAimant(){
       {transform:"translate("+dx+"px,"+dy+"px)"}
     ],{duration:820,easing:"cubic-bezier(.3,.05,.3,1)"}).onfinish=fini;
   },520);
+}
+
+function animerCouleur(bonus){
+  if(!bonus)return;
+  var rang=bonus.joueur===1?'.rang.mienne':'.rang:not(.mienne)';
+  var cible=document.querySelector('.mat .med[data-p="'+bonus.pilier+'"] .rond');
+  if(!cible)return;
+  var but=cible.getBoundingClientRect(), teinte=TEINTE[bonus.pilier];
+  var reduit=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var signaler=function(el){
+    el.style.setProperty('--couleur-pli',teinte);
+    el.classList.add('couleur-pli');
+    setTimeout(function(){el.classList.remove('couleur-pli');},780);
+  };
+  signaler(cible);
+  PILIERS.forEach(function(pilier){
+    var slot=document.querySelector(rang+' .slot[data-p="'+pilier+'"]');
+    if(!slot)return;
+    var cartes=slot.querySelectorAll('.pile .c');
+    var carte=slot.querySelector('.prise-arrivee') || cartes[cartes.length-1];
+    if(!carte)return;
+    signaler(carte);
+    if(reduit || !carte.animate)return;
+    var r=carte.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
+    var e=document.createElement('i');
+    e.className='couleur-etincelle';
+    e.style.setProperty('--couleur-pli',teinte);
+    e.style.left=x+'px';e.style.top=y+'px';
+    document.body.appendChild(e);
+    var dx=but.left+but.width/2-x,dy=but.top+but.height/2-y;
+    var vol=e.animate([
+      {transform:'translate(-50%,-50%) scale(.6)',opacity:0},
+      {transform:'translate(-50%,-50%) scale(1.6)',opacity:1,offset:.25},
+      {transform:'translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px)) scale(.28)',opacity:.7},
+    ],{duration:650,easing:'ease-in-out'});
+    vol.onfinish=vol.oncancel=function(){e.remove();};
+  });
 }
 
 function poser(id){
@@ -2936,6 +3003,7 @@ function rendre(){
     msg='<b style="font-size:15px">'+(gagne?"Tu remportes la manche":"Elle remporte la manche")+'</b>'
       +'<br><span style="white-space:nowrap">'+dernier["c1"].pts+' contre '+dernier["c2"].pts
       +' &nbsp;·&nbsp; <b>+'+dernier.butin+' pts</b></span>'
+      +(dernier.bonusCouleur?'<br><b class="couleur-annonce">Couleur '+dernier.bonusCouleur.pilier+' ! +'+dernier.bonusCouleur.points+'</b>':'')
       +(dernier.bonus?'<br><b style="color:#F0D060">Équilibre des 4 piliers : +40 points !</b>':'')
       +(dernier.egalite?'<br><i style="font-size:11px">égalité — avantage à celui qui a ouvert</i>':'')
       +(function(){var g=dernier.gagnant===dernier.ouvreur?dernier['c'+dernier.ouvreur]:dernier['c'+(dernier.ouvreur===1?2:1)];
