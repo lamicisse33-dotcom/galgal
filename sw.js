@@ -13,10 +13,13 @@
      Il n'y a plus à y toucher : la page vient du réseau quand il y en a,
      et les fichiers gardés se rafraîchissent tout seuls derrière.
    ═══════════════════════════════════════════════════════════════════════ */
-const VERSION = "atout-vie-v25";
+const VERSION = "atout-vie-v26";
 const COQUILLE = [
   "./",
   "./index.html",
+  "./online.html",
+  "./online/client.js",
+  "./online/cards.css",
   "./qr-atoutvie.svg",
   "./manifest.json",
   "./icon-192.png",
@@ -63,11 +66,10 @@ self.addEventListener("fetch", function(e){
   if (estHTML){
     e.respondWith(
       fetch(req).then(function(res){
-        var copie = res.clone();
-        caches.open(VERSION).then(function(c){ c.put("./index.html", copie); });
+        if(res.ok){var copie = res.clone();var cle = url.pathname === "/" ? "./index.html" : url.pathname; caches.open(VERSION).then(function(c){ c.put(cle, copie); });}
         return res;
       }).catch(function(){
-        return caches.match(req).then(function(m){ return m || caches.match("./index.html"); });
+        return caches.match(req).then(function(m){ return m || caches.match(url.pathname === "/" ? "./index.html" : url.pathname).then(function(c){return c || new Response("Connexion nécessaire.",{status:503});}); });
       })
     );
     return;

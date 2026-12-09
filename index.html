@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#071323">
+<script>try{if(!new URLSearchParams(location.search).has('solo')){var invitation=localStorage.getItem('av_online_install_invite');if(invitation&&/^[A-Za-z0-9_-]{12}$/.test(invitation)){localStorage.removeItem('av_online_install_invite');location.replace('online.html?room='+encodeURIComponent(invitation));}}}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ATOUT VIE">
@@ -3067,6 +3068,7 @@ function reglagesHTML(){
     +'<div class="regle"><label>🎵 Musique</label>'
       +'<input type="range" min="0" max="100" value="'+Math.round(MUSIQUE.volume()*100)+'"'
       +' oninput="reglerMusique(this.value)"></div>'
+    +'<a class="fermer or" style="display:block;text-align:center;text-decoration:none" href="online.html">🌐 Jouer en ligne · 2 ou 4 joueurs</a>'
     +'<div class="regle"><label>Mode de jeu</label><div class="niveaux" style="flex:1.4">'
       +'<button class="'+(modeJeu==='duel'?'on':'')+'" onclick="reglerMode(\'duel\')">Duel</button>'
       +'<button class="'+(modeJeu==='table4'?'on':'')+'" onclick="reglerMode(\'table4\')">Table à 4</button></div></div>'
@@ -3124,7 +3126,7 @@ function aideHTML(){
       ['j5','Fait apparaître une carte surprise de 5 à 50 points.']
     ].map(function(j){var e=JOKERS_EFFET[j[0]];return '<div class="av-aide-joker"><span aria-hidden="true">'+e.icone+'</span>'+item(e.nom,j[1])+'</div>';}).join('')+'<p class="note">Un joker par joueur et par pli.</p>')
     +bloc('5. Les moments décisifs',item('Razzia','Remporte les quatre piliers.')+item('Équilibre','Domine les quatre piliers avec exactement quatre cartes en main et une pioche vide : victoire immédiate.')+item('Dernier Défi','Si tu es mené, défie un pilier adverse une fois pendant les deux derniers plis, même avec une autre couleur.')+item('Balance finale','À égalité en duel, quatre confrontations départagent les joueurs. Nouvelle pesée si nécessaire.')+'<p class="note">Équilibre et Dernier Défi : duel Piliers, hors Donne du jour. En Classique : +40 pour un pli gagné dans chaque pilier.</p>')
-    +bloc('6. Les modes de jeu',item('♟ Contre l’IA','Affronte l’Apprentie ou la Sage en duel.')+item('♣ Table à quatre','Toi et Nord contre Est et Ouest : deux équipes, huit plis. Conteste un pilier adverse ; une carte hors couleur vaut zéro.')+item('☀ Donne du jour','Même défi pour tous : seule la première tentative compte.')+item('🌐 Jeu à distance · prévu','Duel en ligne à deux et table en ligne à quatre joueurs.'))
+    +bloc('6. Les modes de jeu',item('♟ Contre l’IA','Affronte l’Apprentie ou la Sage en duel.')+item('♣ Table à quatre','Toi et Nord contre Est et Ouest : deux équipes, huit plis. Conteste un pilier adverse ; une carte hors couleur vaut zéro.')+item('☀ Donne du jour','Même défi pour tous : seule la première tentative compte.')+item('🌐 Jeu à distance','Duel en ligne à deux ou table en ligne à quatre : crée et partage une invitation. <a href="online.html">Jouer en ligne</a>.'))
     +bloc('7. Analyse ta partie','<div class="av-aide-replay" aria-hidden="true"><span>◀</span><i></i><span>▶</span></div><p>Reviens sur les plis, comprends tes erreurs et retrouve tes scores.</p>')
     +'<section class="av-aide-qr"><h4>Joue sur ton téléphone</h4><a href="https://atoutvie.khalam.app/" target="_blank" rel="noopener"><img src="qr-atoutvie.svg" width="132" height="132" alt="QR code vers atoutvie.khalam.app"></a><p>Scanne pour ouvrir ATOUT VIE.</p></section>'
     +'<p class="note">© 2026 KHALAM — Tous droits réservés. Invention originale conçue et développée de bout en bout par KHALAM. Toute reproduction non autorisée du jeu ou de ses éléments protégés est formellement interdite, sous réserve des exceptions légales. <a href="a-propos.html" target="_blank" rel="noopener">En savoir plus</a></p>'
@@ -3693,7 +3695,7 @@ function texteProfil(texte){
 function choisirNomJoueur(reprise){
   etape="accueil";
   var app=document.getElementById("app");
-  app.innerHTML='<section class="fiche-joueur"><h1>Atout Vie</h1><p>Entre ton nom pour retrouver les scores de tes parties sur cet appareil.</p>'
+  app.innerHTML='<section class="fiche-joueur"><h1>Atout Vie</h1><a class="act" href="online.html">🌐 Jouer en ligne</a><p>Entre ton nom pour retrouver les scores de tes parties sur cet appareil.</p>'
     +'<form><label for="nom-atout">Ton nom de joueur</label><input required id="nom-atout" maxlength="32" autocomplete="nickname">'
     +'<button class="act">'+(reprise?"Reprendre ma partie":"Jouer")+'</button></form><p class="note">Création originale de KHALAM · © 2026 · Tous droits réservés.<br><a href="a-propos.html" target="_blank" rel="noopener" style="color:#f4d583;text-decoration:underline">Découvrir ATOUT VIE · Création et droits de KHALAM</a></p></section>';
   var formulaire=app.querySelector("form"),champ=app.querySelector("input");
