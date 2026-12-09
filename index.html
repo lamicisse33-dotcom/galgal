@@ -526,6 +526,29 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
 @media(max-height:540px){#app .rond{width:26px;height:26px}#app .entete .sonbtn{height:34px;width:40px}#app .msg-content{font-size:11px}}
 .dernier-defi-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:7px}
 .dernier-defi-actions .act{padding:6px 10px;font-size:11px}
+.eq4-fin .titre{font-size:clamp(28px,7vw,76px);text-shadow:0 0 32px #f0d06088}
+.eq4-verdict{color:#ffe8aa;margin:5px 0 12px}
+.eq4-scene{--rayon:clamp(36px,11vw,96px);position:relative;isolation:isolate;overflow:hidden;width:min(100%,760px);height:clamp(220px,43vw,370px);margin:0 auto 18px;border:1px solid #ac8249;border-radius:20px;background:radial-gradient(ellipse at 50% 45%,#38315a,#14223c 45%,#090e1a 80%);box-shadow:0 0 38px #d9a85436}
+.eq4-aura,.eq4-anneau,.eq4-lumiere,.eq4-sceau,.eq4-pilier,.eq4-carte{position:absolute;left:50%;top:50%}
+.eq4-aura{width:75%;aspect-ratio:1;transform:translate(-50%,-50%);background:conic-gradient(#9460d066,#e65b5155,#48b87d55,#edaf4e66,#9460d066);mask-image:radial-gradient(circle,#000,transparent 68%);animation:eq4-aura 3s ease-out both}
+.eq4-anneau{width:calc(var(--rayon)*2.5);aspect-ratio:1;border-radius:50%;border:1px solid #f8d67b90;box-shadow:0 0 32px #d9a85455,inset 0 0 28px #eddba733;animation:eq4-anneau 2.5s ease-out both}
+.eq4-pilier{width:clamp(34px,8vw,65px);aspect-ratio:1;border-radius:50%;background-size:contain;background-position:center;background-repeat:no-repeat;box-shadow:0 0 24px var(--teinte);animation:eq4-pilier 2.7s cubic-bezier(.28,.65,.33,1) both;animation-delay:calc(var(--i)*65ms)}
+.eq4-sceau{color:#fff1a7;font-size:clamp(35px,8vw,80px);text-shadow:0 0 26px #edb14d;animation:eq4-sceau 2.7s ease-out both}
+.eq4-carte{z-index:2;width:clamp(38px,11vw,83px);aspect-ratio:110/156;container-type:inline-size;box-shadow:0 10px 24px #05070b88;animation:eq4-carte 2s cubic-bezier(.22,.8,.3,1) both;animation-delay:calc(var(--i)*105ms)}
+.eq4-lumiere{z-index:3;width:100%;height:100%;pointer-events:none;background:radial-gradient(ellipse,#ffe6a766,transparent 57%);animation:eq4-lumiere 2.7s ease-out both}
+@keyframes eq4-aura{0%{opacity:0;transform:translate(-50%,-50%) rotate(-65deg) scale(.7)}75%,100%{opacity:.9;transform:translate(-50%,-50%) rotate(60deg) scale(1.2)}}
+@keyframes eq4-anneau{0%{opacity:0;transform:translate(-50%,-50%) scale(.55)}70%{opacity:.9}100%{opacity:.55;transform:translate(-50%,-50%) scale(1)}}
+@keyframes eq4-pilier{0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--angle)) translateX(calc(var(--rayon)*1.6)) rotate(calc(-1 * var(--angle))) scale(.55)}54%{opacity:1;transform:translate(-50%,-50%) rotate(calc(var(--angle) + 220deg)) translateX(calc(var(--rayon)*.4)) scale(1.15)}100%{opacity:1;transform:translate(-50%,-50%) rotate(calc(var(--angle) + 360deg)) translateX(var(--rayon)) rotate(calc(-1 * var(--angle)))}}
+@keyframes eq4-sceau{0%,35%{opacity:0;transform:translate(-50%,-50%) scale(.35)}70%{opacity:1;transform:translate(-50%,-50%) scale(1.35)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes eq4-carte{0%{opacity:0;transform:translate(calc(-50% + var(--place)*125px),135%) rotate(calc(var(--place)*52deg)) scale(.5)}58%{opacity:1;transform:translate(calc(-50% + var(--place)*31px),-120%) rotate(calc(var(--place)*20deg)) scale(1.1)}100%{opacity:1;transform:translate(calc(-50% + var(--place)*35px),18%) rotate(calc(var(--place)*12deg))}}
+@keyframes eq4-lumiere{0%,55%,100%{opacity:0;transform:translate(-50%,-50%) scale(.65)}70%{opacity:.68;transform:translate(-50%,-50%) scale(1)}}
+@media(prefers-reduced-motion:reduce){
+ .eq4-scene *{animation:none!important}
+ .eq4-aura,.eq4-anneau,.eq4-sceau{transform:translate(-50%,-50%)}
+ .eq4-pilier{transform:translate(-50%,-50%) rotate(var(--angle)) translateX(var(--rayon)) rotate(calc(-1 * var(--angle)))}
+ .eq4-carte{transform:translate(calc(-50% + var(--place)*35px),18%) rotate(calc(var(--place)*12deg))}
+ .eq4-lumiere{display:none}
+}
 </style></head><body>
 <div id="accesPrive" class="voile" hidden><form class="tableau" onsubmit="validerAccesPrive(event)">
 <h3>ACCÈS PRIVÉ</h3><input id="codePrive" type="password" placeholder="Code maître" aria-label="Code maître" autocomplete="off">
@@ -1475,7 +1498,17 @@ function reprendrePartie(){
 }
 function oublierPartie(){try{localStorage.removeItem(CLE_PARTIE);}catch(e){}}
 
+function gagnantEquilibreQuatre(p){
+  if(p.mode==="table4" || p.donne || verdictDe(p)!=="piliers" ||
+     manchesJouees(p) || p.pioche.length!==0) return null;
+  var verdict=verdictPiliers({1:totauxParPilier(p,1),2:totauxParPilier(p,2)});
+  var gagnant=verdict.gagnant;
+  return verdict.razzia && p.mains[gagnant].length===4 ? gagnant : null;
+}
+
 function tour(){
+  P.equilibreQuatre=gagnantEquilibreQuatre(P);
+  if(P.equilibreQuatre) return rendreFin();
   if(besoinDecisive(P))return ouvrirDecisive();
   if(finie(P))return rendreFin();
   if(P.mode==='table4')return tour4();
@@ -3301,26 +3334,41 @@ function rendreDecisive(){
   var vols=document.querySelectorAll("#vol");for(var q=0;q<vols.length;q++)vols[q].parentNode.removeChild(vols[q]);
 }
 
+function spectacleEquilibreHTML(gagnant){
+  var cartes=P.mains[gagnant];
+  return '<div class="eq4-scene" aria-hidden="true"><div class="eq4-aura"></div><div class="eq4-anneau"></div>'
+    +'<div class="eq4-sceau">✦</div>'
+    +PILIERS.map(function(p,i){
+      return '<i class="eq4-pilier e-'+CLE[p]+'" style="--i:'+i+';--angle:'+(i*90-135)+'deg;--teinte:'+TEINTE[p]+'"></i>';
+    }).join('')
+    +cartes.map(function(c,i){
+      return '<div class="eq4-carte" style="--i:'+i+';--place:'+(i-1.5)+'">'+carteHTML(c)+'</div>';
+    }).join('')
+    +'<div class="eq4-lumiere"></div></div>';
+}
+
 function rendreFin(){
   if(P.mode==='table4')return rendreFin4();
   var B=bilanPartie(P), s1=B.principal[1], s2=B.principal[2], gagne=B.gagnant===1, nul=B.gagnant===null;
+  var equilibreQuatre=P.equilibreQuatre===B.gagnant && B.razzia;
   if(!P._compte){ P._compte=true; STATS.finPartie(P.s1,P.s2,P.plis,nul?0:(gagne?1:-1),{razzia:B.razzia&&gagne,decisive:B.niveau==='decisive',decisiveGagnee:B.niveau==='decisive'&&gagne});
-    VOIX.dire(B.verdict!=='classique'?phraseVerdict(B):(nul?'Partie nulle, '+s1+' partout.':(gagne?'Tu as gagné la partie, '+s1+' à '+s2+'.':'Elle a gagné la partie, '+s2+' à '+s1+'.')));
+    VOIX.dire(equilibreQuatre?(gagne?'Équilibre ! Tu remportes les quatre piliers. La partie est à toi.':'Équilibre ! Elle remporte les quatre piliers. La partie est à elle.'):B.verdict!=='classique'?phraseVerdict(B):(nul?'Partie nulle, '+s1+' partout.':(gagne?'Tu as gagné la partie, '+s1+' à '+s2+'.':'Elle a gagné la partie, '+s2+' à '+s1+'.')));
     // la première tentative du jour est gardée ; les suivantes sont de l'entraînement
     if(P.donne&&!resultatDuJour()){P._premiere=true;try{localStorage.setItem('atoutvie_donne',JSON.stringify({jour:P.donne,s1:s1,s2:s2,gagne:gagne,verdict:B.verdict}));}catch(e){}} }
   var gardee=P.donne&&resultatDuJour();
   oublierPartie();
   MUSIQUE.arrete();
-  if(gagne||nul){ AUDIO.fanfare(); }
+  if(gagne||nul||equilibreQuatre){ AUDIO.fanfare(); }
   document.getElementById("app").innerHTML=
     '<div id="ciel"></div>'
-    +'<div class="fin"><div class="titre">'
-      +(nul?"ÉGALITÉ":(gagne?"VICTOIRE":"DÉFAITE"))+'</div>'
+    +'<div class="fin'+(equilibreQuatre?' eq4-fin':'')+'"><div class="titre">'
+      +(equilibreQuatre?'ÉQUILIBRE !':nul?"ÉGALITÉ":(gagne?"VICTOIRE":"DÉFAITE"))+'</div>'
     +'<div class="score">'+s1+' <span style="opacity:.4">—</span> '+s2+'</div>'
+    +(equilibreQuatre?'<p class="eq4-verdict" role="status">'+(gagne?'Tu gagnes':'Elle gagne')+' avec les quatre piliers et quatre cartes en main.</p>'+spectacleEquilibreHTML(B.gagnant):'')
     +(P.donne?'<div class="donne">☀️ DONNE DU '+libelleJour(P.donne).toUpperCase()+(P._premiere?' · PREMIÈRE TENTATIVE':(gardee?' · ENTRAÎNEMENT — ta première tentative : '+gardee.s1+'–'+gardee.s2:''))+'</div>':'')
     +(B.verdict==='equilibre'?tableauPiliersHTML(B,{1:'Toi',2:'Elle'})+'<p class="verdict-fin">'+phraseVerdict(B)+'</p>':'')
-    +(B.verdict==='piliers'?(B.razzia?'<div class="razzia">RAZZIA</div>':'')+tableauFrontsHTML(B,{1:'Toi',2:'Elle'})+decisiveFinHTML()+'<p class="verdict-fin">'+phraseVerdict(B)+'</p>':'')
-    +'<p style="color:#8b8397;font-size:12px">'+P.total+' manches · '
+    +(B.verdict==='piliers'?(B.razzia&&!equilibreQuatre?'<div class="razzia">RAZZIA</div>':'')+tableauFrontsHTML(B,{1:'Toi',2:'Elle'})+decisiveFinHTML()+(equilibreQuatre?'':'<p class="verdict-fin">'+phraseVerdict(B)+'</p>'):'')
+    +'<p style="color:#8b8397;font-size:12px">'+(equilibreQuatre?(P.manche-1)+'/'+P.total+' manches jouées':P.total+' manches')+' · '
     +Object.keys(P.plis).map(function(p){return p+" "+P.plis[p].length;}).join(" · ")+'</p>'
     +'<div class="bilan">'+Object.keys(P.plis).map(function(p){
         if(!P.plis[p].length) return "";
@@ -3334,7 +3382,7 @@ function rendreFin(){
     +'<div class="actions"><button class="act" onclick="neuf()">Rejouer</button>'
     +'<button class="act" onclick="partager()">Partager</button>'
     +(P.donne?'':'<button class="act" onclick="donneDuJour()">☀️ Donne du jour</button>')+'</div></div>';
-  if(gagne||nul) lancerFeux();
+  if((gagne||nul||equilibreQuatre) && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) lancerFeux();
 }
 function toast(t){var e=document.getElementById('toast');if(e)e.remove();e=document.createElement('div');e.id='toast';e.textContent=t;document.body.appendChild(e);setTimeout(function(){e.remove();},2700);}
 function textePartage(){
