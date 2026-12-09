@@ -556,6 +556,71 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
 .med:has(.accord-gain){position:relative}
 @keyframes accord-gain{0%{opacity:0;transform:translate(-50%,8px)}20%,75%{opacity:1;transform:translate(-50%,-4px)}100%{opacity:0;transform:translate(-50%,-18px)}}
 @media(prefers-reduced-motion:reduce){.accord-gain{animation:none}}
+#app:has(>.balance-finale){display:block;overflow-y:auto;padding:0;width:100%;max-width:none}
+.balance-finale {
+  --or-balance:#f4d076; position:relative; isolation:isolate;
+  min-height:100dvh; padding:max(22px,env(safe-area-inset-top)) 12px 24px;
+  display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;
+  background:radial-gradient(ellipse at 50% 36%,#23394b,#0b1a2a 44%,#040a13 82%);
+  color:#fff4d9; font-family:"Crimson Text",Georgia,serif;
+}
+.balance-finale h1 {font:700 clamp(22px,5vw,44px) Cinzel,Georgia,serif;color:#ffe49b;margin:0;text-shadow:0 0 26px #ffc65980}
+.balance-finale p {margin:0;font-size:clamp(15px,3.8vw,20px)}
+.bal-scene {position:relative;width:min(100%,650px);height:clamp(228px,46dvh,365px);perspective:850px;isolation:isolate}
+.bal-scene::before {content:"";position:absolute;inset:3% 8% 0;border-radius:50%;background:radial-gradient(ellipse,#f7be4c37,transparent 66%);animation:bal-lueur 4s ease-in-out infinite alternate;pointer-events:none}
+.bal-etoile {position:absolute;width:3px;height:3px;border-radius:50%;background:#fff5c0;box-shadow:0 0 9px 3px #ffc957;animation:bal-lueur 2.7s ease-in-out infinite alternate;pointer-events:none}
+@keyframes bal-lueur {from{opacity:.38}to{opacity:1}}
+.bal-socle,.bal-colonne,.bal-axe,.bal-bras,.bal-plateau {position:absolute;background:linear-gradient(180deg,#fff2b6,#d99f3c 38%,#743b14 72%,#ffd975 94%);box-shadow:0 0 17px #ffc4574d}
+.bal-socle {left:35%;right:35%;height:12%;bottom:6%;border-radius:50%;transform:rotateX(44deg);border:2px solid #ffc862}
+.bal-colonne {width:6%;left:47%;top:22%;height:65%;border-radius:46%;background:linear-gradient(90deg,#6d3b16,#ffe898 39%,#bf7c2b 69%,#643514);transform:translateZ(12px)}
+.bal-axe {width:clamp(22px,6vw,38px);aspect-ratio:1;left:50%;top:24%;transform:translate(-50%,-50%) translateZ(22px);border-radius:50%;z-index:2;border:2px solid #fff0a4}
+.bal-fleau {position:absolute;inset:0;transform-origin:50% 24%;transform:rotateZ(var(--penche,0deg));transition:transform .85s cubic-bezier(.17,.78,.31,1.25);transform-style:preserve-3d}
+.bal-bras {left:14%;right:14%;top:24%;height:8px;border-radius:50%;transform:translateY(-50%)}
+.bal-pan {position:absolute;top:24%;height:52%;width:28%;transform-origin:50% 0;transform:rotateZ(var(--contre,0deg));transition:transform .85s cubic-bezier(.17,.78,.31,1.25);transform-style:preserve-3d}
+.bal-pan-a {left:4%}.bal-pan-b {right:4%}
+.bal-fil {position:absolute;top:0;left:50%;height:100%;width:1.5px;background:linear-gradient(#ffeeb0,#a66a27);transform-origin:50% 0;transform:rotate(18deg)}
+.bal-fil + .bal-fil {transform:rotate(-18deg)}
+.bal-plateau {left:3%;right:3%;height:22%;bottom:-7%;border-radius:50%;transform:rotateX(42deg);border:2px solid #ffe18b;box-shadow:0 8px #7e481c,0 0 22px #ffd26588;background:radial-gradient(ellipse,#824918,#e8ab48 60%,#fff0a0 72%,#af6b25)}
+.bal-poids {position:absolute;bottom:4%;left:50%;width:clamp(38px,10vw,64px);aspect-ratio:.72;transform:translateX(-50%) translateZ(24px);z-index:3}
+.bal-cartes {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:min(100%,380px);margin:0 auto}
+.bal-cartes button,.bal-cartes .bal-dos {padding:0;position:relative;width:100%;aspect-ratio:.72;max-height:min(90px,14dvh);border:0;background:none;color:inherit;border-radius:8px}
+.bal-cartes button {cursor:pointer}.bal-cartes button:focus-visible {outline:3px solid #fff0a4;outline-offset:2px}
+.bal-cartes .bal-vide {opacity:.20;border:1px dashed #ffe49b70}
+.bal-cartes button:not(:disabled):hover {box-shadow:0 0 13px #ffd26588}
+.bal-poids .carte,.bal-poids .dos,.bal-vol .carte,.bal-vol .dos,.bal-cartes .dos {width:100%;height:100%}
+.bal-vol {position:fixed;z-index:999;pointer-events:none;perspective:420px}
+.bal-totaux {display:flex;justify-content:space-around;width:min(100%,480px);gap:16px;font:700 clamp(14px,4vw,20px) Cinzel,Georgia,serif;color:#ffdf89}
+.bal-totaux b {display:block;font-size:1.45em;margin-top:2px}
+@media(prefers-reduced-motion:reduce){.balance-finale *, .balance-finale::before, .bal-scene::before{animation:none!important;transition:none!important}}
+
+/* The balance uses the same card proportions and container units as the table. */
+.bal-cartes {width:min(100%,374px);gap:clamp(6px,2.8vw,14px)}
+.bal-cartes button,.bal-cartes .bal-dos {
+  width:100%;max-width:clamp(43px,17vw,78px);max-height:none;
+  justify-self:center;aspect-ratio:110/156;
+}
+.bal-cartes button,.bal-cartes .bal-dos,.bal-poids,.bal-vol {container-type:inline-size}
+.bal-poids {width:clamp(45px,14.4vw,72px);aspect-ratio:110/156}
+.bal-scene {height:clamp(245px,min(48dvh,88vw),415px)}
+.bal-3d-canvas {position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+.bal-scene.is-3d .bal-socle,.bal-scene.is-3d .bal-colonne,.bal-scene.is-3d .bal-axe,
+.bal-scene.is-3d .bal-bras,.bal-scene.is-3d .bal-fil,.bal-scene.is-3d .bal-plateau {display:none}
+.bal-scene.is-3d .bal-fleau,.bal-scene.is-3d .bal-pan {
+  inset:0;width:auto;height:auto;transform:none;transition:none;transform-style:flat;pointer-events:none;
+}
+.bal-scene.is-3d .bal-fleau {z-index:2}
+.bal-scene.is-3d .bal-poids {bottom:auto;transform:translate(-50%,-90%) translateZ(0)}
+.bal-scene.is-3d .bal-poids:not(:empty) {filter:drop-shadow(3px 8px 5px #0008)}
+.bal-detail {width:min(100%,440px);margin:4px auto 8px;text-align:left;border:1px solid #aa86464d;border-radius:12px;background:#0b1824}
+.bal-detail summary {cursor:pointer;padding:10px 14px;color:#ffe0a0;text-align:center;list-style-position:inside}
+.bal-detail summary:focus-visible {outline:2px solid #ffdfa0;outline-offset:3px}
+.bal-detail table {width:100%;border-collapse:collapse;table-layout:fixed;font-size:clamp(14px,3.5vw,18px);color:#f5e6c8}
+.bal-detail th,.bal-detail td {padding:6px 10px;text-align:center;border-top:1px solid #aa86464d;overflow-wrap:anywhere}
+.bal-detail tbody td {vertical-align:top}
+.bal-detail tbody small {display:block;color:#e2d1ae}
+.bal-detail tfoot {color:#ffe0a0}
+.balance-finale .bal-revelations {min-height:1.12em;color:#fbdf9f;font-size:clamp(13px,3.5vw,17px)}
+
 </style></head><body>
 <div id="accesPrive" class="voile" hidden><form class="tableau" onsubmit="validerAccesPrive(event)">
 <h3>ACCÈS PRIVÉ</h3><input id="codePrive" type="password" placeholder="Code maître" aria-label="Code maître" autocomplete="off">
@@ -823,12 +888,8 @@ function resoudreManche(p, coup) {
   let gagnant = cS.pts > cO.pts ? second : ouvreur;
   let butin = cO.pts + cS.pts;
 
-  /* LES JOKERS
-       Brakeur (j1)        — remporte TOUT le pot, quelle que soit la carte
-       Multiplicateur (j2) — double le total des deux cartes
-       Bouclier (j4)       — DÉFENSIF : celui qui l'active ne peut être ni
-                             braqué, ni frappé par un multiplicateur.
-     Chacun peut en jouer un ; le bouclier annule l'offensive adverse. */
+  /* Le Brakeur choisit le vainqueur avant le calcul du pot. Le Multiplicateur
+     double le pot, sauf si son joueur gagne face à un Bouclier adverse. */
   const jok = { 1: coup.joker || null, 2: coup.joker2 || null };
   const carteJoker = { 1: null, 2: null };
   [1, 2].forEach(c => {
@@ -842,25 +903,17 @@ function resoudreManche(p, coup) {
   [1, 2].forEach(c => { if (jok[c] === "j4") p.bouclier[c] = tirerBouclier(p.rnd); });
   const protege = { 1: consommerBouclier(p, 1), 2: consommerBouclier(p, 2) };
 
-  /* Le bouclier ne neutralise QUE le Brakeur et le Multiplicateur.
-     Et quand il les bloque, l'attaque n'a pas eu lieu : le joker bloqué
-     N'EST PAS PERDU, il retourne dans la main de son propriétaire. */
   const bloque = { 1: false, 2: false };
-  const perdu  = { 1: null, 2: null };   // brisé au second blocage
+  const perdu  = { 1: null, 2: null };
   [1, 2].forEach(c => {
-    const adv = c === 1 ? 2 : 1;
-    if (jok[c] !== "j1" && jok[c] !== "j2") return;
-    if (protege[adv]) {
-      bloque[c] = true;
-      /* Première tentative bloquée : il le récupère.
-         Deuxième : le joker est brisé, il disparaît définitivement. */
-      carteJoker[c].bloques = (carteJoker[c].bloques || 0) + 1;
-      if (carteJoker[c].bloques < 2) p.jokers[c].push(carteJoker[c]);
-      else perdu[c] = jok[c];
-      return;
-    }
-    if (jok[c] === "j1") gagnant = c;           // le Brakeur rafle le pot
-    if (jok[c] === "j2") butin = butin * 2;     // le Multiplicateur double
+    if (jok[c] !== "j1") return;
+    if (protege[3-c]) bloquerJoker(p, c, carteJoker[c], bloque, perdu);
+    else gagnant = c;
+  });
+  [1, 2].forEach(c => {
+    if (jok[c] !== "j2") return;
+    if (gagnant === c && protege[3-c]) bloquerJoker(p, c, carteJoker[c], bloque, perdu);
+    else butin *= 2;
   });
   const joker = jok[1];
 
@@ -918,6 +971,14 @@ function resoudreManche(p, coup) {
   return p.historique[p.historique.length - 1];
 }
 
+/* Le joker bloqué revient au premier blocage et se brise au deuxième. */
+function bloquerJoker(p,joueur,carte,bloque,perdu){
+  bloque[joueur]=true;
+  carte.bloques=(carte.bloques||0)+1;
+  if(carte.bloques<2)p.jokers[joueur].push(carte);
+  else perdu[joueur]=carte.id;
+}
+
 /* Deux protections consécutives : la manche d'activation et la suivante. */
 function tirerBouclier(){ return {restantes:2}; }
 function consommerBouclier(p,c){
@@ -933,9 +994,10 @@ function manchesJouees(p) {
   if (p.manche > p.total) return true;
   return p.mode !== "table4" && !p.mains[1].length && !p.mains[2].length;
 }
-/* La partie est finie quand les manches sont jouées — et, au verdict Piliers
-   sans vainqueur, quand la manche décisive l'est aussi. */
-function finie(p) { return manchesJouees(p) && !besoinDecisive(p); }
+/* On attend la fin des manches et du départage éventuel. */
+function finie(p) {
+  return manchesJouees(p) && (p.mode==="table4"? !besoinDecisive(p) : !besoinBalance(p));
+}
 
 /* ═══ LA MANCHE DÉCISIVE (verdict Piliers) ══════════════════════════════
    Sans vainqueur après la dernière manche (2-2, 1-1, 0-0), une manche en
@@ -1077,6 +1139,7 @@ function bilanPartie(p){
     r.principal[a]=r.piliers.piliers[a].length;r.principal[b]=r.piliers.piliers[b].length;
     r.razzia=r.piliers.razzia;
     if(r.piliers.gagnant!==null){r.gagnant=r.piliers.gagnant;r.niveau=r.razzia?"razzia":"piliers";}
+    else if(p.balance?.jouee){r.gagnant=p.balance.gagnant;r.niveau="balance";}
     else if(p.decisive&&p.decisive.joue){r.gagnant=p.decisive.gagnant;r.niveau="decisive";}
     else r.niveau="decisive_a_jouer";
     return r;
@@ -1085,6 +1148,7 @@ function bilanPartie(p){
   for(var i=0;i<niveaux.length;i++){
     if(niveaux[i][1]!==niveaux[i][2]){r.gagnant=niveaux[i][1]>niveaux[i][2]?a:b;r.niveau=niveaux[i][0];break;}
   }
+  if(r.gagnant===null && p.balance?.jouee){r.gagnant=p.balance.gagnant;r.niveau="balance";}
   return r;
 }
 /* ═══ LE VERDICT « PILIERS » — Lamine, 10 novembre 2026 ══════════════════
@@ -1093,7 +1157,7 @@ function bilanPartie(p){
    contestation va au pilier contesté). Un pilier va à qui y a le plus de
    points ; à égalité — 0-0 compris — il n'est à personne : il est disputé.
    Le plus de piliers gagne ; 4-0, c'est une « Razzia ». Pas de bonus.
-   Sans vainqueur (2-2, 1-1, 0-0) : la manche décisive, en mort subite.
+   Sans vainqueur (2-2, 1-1, 0-0) : Balance finale en duel, manche décisive à quatre.
 
    Fonction pure : `totaux` = {campA:{pilier:points}, campB:{…}}. */
 function verdictPiliers(totaux){
@@ -1181,7 +1245,7 @@ function confirmerDernierDefi(){
   pilJ=d.pilier;
   terminerCoup(d.carte,true);
 }
-function neuf(opts){ dernierDefiUI=null; clearInterval(cielTimer); if(!AUDIO.estMuet()) MUSIQUE.demarre();
+function neuf(opts){ clearTimeout(minuterieBalance);libererBalance3D();dernierDefiUI=null; clearInterval(cielTimer); if(!AUDIO.estMuet()) MUSIQUE.demarre();
   var o=Object.assign({verdict:verdictJeu},opts||{manches:manchesSuivantes});
   P=(opts&&opts.reprise)||((o.mode||modeJeu)==='table4'?nouvelleTable4(o):nouvellePartie(o)); planIA=null; aideOuverte=false; reglagesOuverts=false; etape="ouvrir"; pilJ=pilIA=cJ=cIA=dernier=null; sel=null; dejaVole=null; aimantFait=null; retourneFait=null; tableauOuvert=false; fantomeArme=false;
   clearTimeout(minuterie); enchaine=null; jokerArme=null; tour(); }
@@ -1531,7 +1595,7 @@ function preparerIA(interdit){
 var CLE_PARTIE='atoutvie_partie';
 function sauverPartie(){
   try{
-    if(!P || finie(P)){localStorage.removeItem(CLE_PARTIE);return;}
+    if(!P || (finie(P) && !P.balance)){localStorage.removeItem(CLE_PARTIE);return;}
     var copie={};Object.keys(P).forEach(function(k){if(k!=='rnd')copie[k]=P[k];});
     copie.tirage=P.rnd.etat?P.rnd.etat():null;
     localStorage.setItem(CLE_PARTIE,JSON.stringify(copie));
@@ -1541,7 +1605,7 @@ function reprendrePartie(){
   try{
     var brut=localStorage.getItem(CLE_PARTIE);if(!brut)return null;
     var p=JSON.parse(brut);
-    if(!p || !p.mains || !p.plis || typeof p.manche!=='number' || p.manche>p.total)return null;
+    if(!p || !p.mains || !p.plis || typeof p.manche!=='number' || (p.manche>p.total && !p.balance))return null;
     p.rnd=p.tirage?tirage(p.tirage.graine,p.tirage.tirages):tirage(Math.floor(Math.random()*4294967296));
     delete p.tirage;
     return p;
@@ -1560,7 +1624,8 @@ function gagnantEquilibreQuatre(p){
 function tour(){
   P.equilibreQuatre=gagnantEquilibreQuatre(P);
   if(P.equilibreQuatre) return rendreFin();
-  if(besoinDecisive(P))return ouvrirDecisive();
+  if(P.balance || besoinBalance(P))return ouvrirBalance();
+  if(P.mode==='table4' && besoinDecisive(P))return ouvrirDecisive();
   if(finie(P))return rendreFin();
   if(P.mode==='table4')return tour4();
   sauverPartie();
@@ -1659,10 +1724,10 @@ function jouerFantomeSur(p){
        prix du bluff, et la seule sortie quand on n'a aucune carte d'un
        pilier libre : on pose alors n'importe quelle carte sur un pilier
        libre, elle vaut 0.
-     · Jokers : Brakeur → son équipe rafle le pot ; Multiplicateur → le pot
-       double ; Bouclier → deux manches de protection pour SON ÉQUIPE
-       contre ces deux-là (un joker bloqué revient, brisé au second
-       blocage) ; Fantôme → n'importe quel pilier, 5 à 50 à la pose.
+     · Jokers : le Brakeur fait gagner son équipe. Le Multiplicateur double
+       le pot. Pendant deux manches, le Bouclier bloque le Brakeur adverse
+       et empêche l'équipe adverse de doubler son propre gain. Un joker
+       bloqué revient une fois puis se brise. Le Fantôme vaut 5 à 50.
      · Bonus Équilibre : une manche gagnée dans chacun des quatre piliers
        → +40 pour l'équipe, une fois par partie.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -1754,18 +1819,18 @@ function resoudreManche4(p,coups){
 
   var bloque={},perdu={};
   poses.forEach(function(x){
-    if(x.joker!=="j1"&&x.joker!=="j2")return;
+    if(x.joker!=="j1")return;
     var adv=EQUIPE[x.joueur]==="nous"?"eux":"nous";
-    if(equipeProtegee[adv]){
-      bloque[x.joueur]=true;
-      jokerCarte[x.joueur].bloques=(jokerCarte[x.joueur].bloques||0)+1;
-      if(jokerCarte[x.joueur].bloques<2)p.jokers[x.joueur].push(jokerCarte[x.joueur]);else perdu[x.joueur]=x.joker;
-      return;
-    }
-    if(x.joker==="j1")gagnant=x;
-    if(x.joker==="j2")butin*=2;
+    if(equipeProtegee[adv])bloquerJoker(p,x.joueur,jokerCarte[x.joueur],bloque,perdu);
+    else gagnant=x;
   });
   var equipe=EQUIPE[gagnant.joueur];
+  poses.forEach(function(x){
+    if(x.joker!=="j2")return;
+    var camp=EQUIPE[x.joueur],adv=camp==="nous"?"eux":"nous";
+    if(equipe===camp && equipeProtegee[adv])bloquerJoker(p,x.joueur,jokerCarte[x.joueur],bloque,perdu);
+    else butin*=2;
+  });
   p.scores[equipe]+=butin;
 
   // Les contestations : à part, en fin de manche.
@@ -2219,7 +2284,7 @@ var AUDIO = (function(){
       var c=reveil(), numero=++numeroAnnonce;
       if(!c)return false;
       try{
-        var url="/sons-combinaisons/"+nom+".mp3";
+        var url=nom==="balance"?"data:audio/mpeg;base64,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":"/sons-combinaisons/"+nom+".mp3";
         if(!prisesAnnonce[nom])prisesAnnonce[nom]=fetch(url).then(function(r){
           if(!r.ok)throw new Error("Annonce audio indisponible");
           return r.arrayBuffer();
@@ -2672,11 +2737,11 @@ var JOKERS_EFFET={
       jouable:function(){ return etape==="poser"; },
       quand:"au moment de poser ta carte"},
   j2:{pret:true, icone:"✖️", nom:"Multiplicateur",
-      eff:"Double le total des deux cartes. Attention : si tu perds la manche, tu doubles les points de l'adversaire.",
+      eff:"Double le pot du vainqueur du pli. Le Bouclier adverse peut annuler ton double si tu gagnes. Si ton adversaire gagne, il reçoit le double.",
       jouable:function(){ return etape==="poser"; },
       quand:"au moment de poser ta carte"},
   j4:{pret:true, icone:"🛡️", nom:"Bouclier",
-      eff:"Protège cette manche et la suivante contre le Brakeur et le Multiplicateur adverses.",
+      eff:"Cette manche et la suivante, bloque le Brakeur adverse. Si l’adversaire a joué un Multiplicateur, le double est annulé quand il gagne et s’applique quand tu gagnes.",
       jouable:function(){ return etape==="poser"; },
       quand:"au moment de poser ta carte"}
 };
@@ -2752,11 +2817,11 @@ function aideHTML(){
     +'<p><b>Les points :</b> la plus forte carte gagne la somme des deux valeurs. À égalité, celui qui ouvre gagne. L’ouverture alterne à chaque manche. Exemple : Santé 40 bat Argent 25 et rapporte 65 points.</p>'
     +'<p>Les deux cartes sont rangées dans le pilier du vainqueur et ne se rejouent plus. Chacun repioche automatiquement tant que la pioche contient des cartes.</p>'
     +'<p><b>Le verdict Piliers :</b> une manche gagnée met tout le pot sur le pilier de ta carte gagnante. À la fin, chaque pilier va à qui y a gagné le plus de points — à égalité, 0-0 compris, il n’est à personne. Le plus de piliers gagne la partie ; quatre à zéro, c’est une <b>Razzia</b>.</p>'
-    +'<p><b>La manche décisive :</b> à deux piliers partout (ou un partout, ou aucun), une manche de plus, en mort subite, sur un pilier tiré au sort parmi ceux à égalité — sinon parmi les quatre. Chacun pose une carte de ce pilier s’il en a, sinon n’importe laquelle : elle compte quand même. Pas de joker ; si une main est vide, elle reçoit deux cartes tirées des plis, face connue. La plus forte gagne ; à égalité, celui qui n’avait pas l’initiative à la dernière manche.</p>'
+    +'<p><b>La Balance finale en duel :</b> si la partie se termine à égalité, chacun reçoit quatre cartes face cachée. Vous posez chacun une carte à tour de rôle, puis les deux cartes se révèlent ensemble. Le total le plus élevé après quatre duels remporte la partie. Si les totaux sont encore égaux, une nouvelle pesée commence.</p>'
     +'<p><b>Une fin de partie à cartes connues :</b> la partie dure 16 manches et le paquet entier se joue. Quand la pioche est vide, tu as vu passer toutes les autres cartes : tu sais exactement ce qui reste dans la main adverse. Compte, et garde de quoi reprendre le pilier qui te manque.</p>'
     +'<p><b>Le mode Classique</b> (paramètres → Verdict) : le plus gros total gagne, en 10 manches par défaut.</p>'
     +'<p><b>Bonus Équilibre (Classique) :</b> remporte au moins une manche dans chacun des quatre piliers pour gagner <b>40 points supplémentaires, une seule fois par partie et par joueur</b>. Capturer une carte d’un autre pilier ne valide pas ce pilier. Ce bonus n’est pas doublé par le Multiplicateur.</p>'
-    +'<p><b>Brakeur :</b> remporte le pot même avec une carte plus faible ; le pot va sur ton pilier, et si l’adversaire avait joué un Multiplicateur non bloqué, tu emportes le pot doublé.<br><b>Multiplicateur :</b> double le pot pour celui qui gagne la manche, même si c’est l’adversaire — joue-le quand tu tiens la manche.<br><b>Bouclier :</b> neutralise les jokers offensifs adverses (Brakeur, Multiplicateur) pendant la manche où tu le poses et la suivante — même si leur effet aurait pu te profiter. Un joker bloqué revient en main de son propriétaire la première fois ; au deuxième blocage, il est détruit.<br><b>Fantôme :</b> remplace ta carte, sur le pilier choisi, avec une valeur surprise de 5 à 50, tirée au moment de la pose ; tu ne pioches pas pour ce coup. Il se choisit avant les cartes ; les autres jokers se choisissent après les piliers. Un seul joker peut être joué par joueur et par manche.</p>'
+    +'<p><b>Brakeur :</b> remporte le pot même avec une carte plus faible ; le pot va sur ton pilier, et si l’adversaire avait joué un Multiplicateur non bloqué, tu emportes le pot doublé.<br><b>Multiplicateur :</b> double le pot pour celui qui gagne la manche, même si c’est l’adversaire — joue-le quand tu tiens la manche.<br><b>Bouclier :</b> bloque le Brakeur adverse cette manche et la suivante. Si l’adversaire joue un Multiplicateur et gagne le pli, le Bouclier annule son double. Si le joueur protégé gagne le pli, il reçoit le double. À quatre, la protection s’applique à l’équipe. Un joker bloqué revient en main la première fois. Au deuxième blocage, il est détruit.<br><b>Fantôme :</b> remplace ta carte, sur le pilier choisi, avec une valeur surprise de 5 à 50, tirée au moment de la pose ; tu ne pioches pas pour ce coup. Il se choisit avant les cartes ; les autres jokers se choisissent après les piliers. Un seul joker peut être joué par joueur et par manche.</p>'
     +'<p><b>Deux adversaires :</b> l’Apprentie joue ses grosses cartes, revient sur les piliers où elle est derrière de peu et jette ses petites cartes là où elle est trop loin (en Classique : elle vise les piliers qu’elle n’a pas encore gagnés). La Sage compte les cartes posées, devine ce qui te reste, prend la tête des piliers disputés et sacrifie le pilier perdu d’avance quand elle en tient deux. Compte toi aussi : 32 cartes, tu en vois une sur deux.</p>'
     +'<p><b>La donne du jour :</b> chaque jour (jour de Dakar), la même main pour tout le monde — toujours en duel, contre la Sage, au verdict Piliers en 16 manches, quels que soient tes réglages. Ta première tentative est celle qui compte ; les suivantes sont de l’entraînement. Compare ton score avec tes amis.</p>'
     +'<p><b>La table à 4 :</b> toi et Nord contre Est et Ouest. 8 cartes chacun, pas de pioche, 8 manches, un joker chacun. L’ouvreur pose face cachée, puis chacun prend un pilier <b>encore libre</b> — quatre joueurs, quatre piliers. La plus forte des quatre gagne la somme des quatre pour son équipe. Tu peux <b style="color:#ff8a8a">contester</b> le pilier d’un adversaire : tu poses ta carte dessus, rien n’est vérifié ; en fin de manche, la plus forte des deux cartes de ce pilier gagne leur somme en plus. Une carte posée sur un pilier qui n’est pas le sien vaut 0 — dans la manche comme dans la contestation ; c’est aussi la seule issue quand tu n’as aucune carte d’un pilier libre. Un pilier ne se conteste qu’une fois ; à égalité sur un pilier contesté, le premier posé gagne. À égalité entre les quatre cartes, le premier posé gagne aussi. En Piliers, chaque pilier va à l’équipe qui y a le plus de points ; la prime d’une contestation va au pilier contesté ; la manche décisive se joue à quatre, une carte chacun, et l’équipe de la plus forte gagne. En Classique, le bonus Équilibre de 40 est collectif : il tombe quand ton équipe a gagné une manche sur chacun des quatre piliers. Le Bouclier protège les deux coéquipiers.</p>'
@@ -2803,7 +2868,7 @@ function dimensionsJeu(){
 var resizeJeu;
 function adapterEcran(){
   clearTimeout(resizeJeu);
-  resizeJeu=setTimeout(function(){if(P&&!drag){rendre();}},120);
+  resizeJeu=setTimeout(function(){if(P&&!drag&&etape!=='balance'&&etape!=='fin'){rendre();}},120);
 }
 window.addEventListener('resize',adapterEcran);
 window.addEventListener('orientationchange',adapterEcran);
@@ -2998,6 +3063,8 @@ function tableauFrontsHTML(B,noms){
     }).join('')+'</table>';
 }
 function decisiveFinHTML(){
+  if(P.balance?.jouee)return '<p class="note">Balance finale · Toi '+P.balance.totaux[1]+' · Elle '+P.balance.totaux[2]+'</p>'
+    +detailBalanceHTML(P.balance,true);
   var d=P.decisive;if(!d||!d.joue)return '';
   return '<p class="note">Manche décisive sur '+(d.pilier==='Santé'||d.pilier==='Spiritualité'?'la ':'l’')+d.pilier+' : '
     +d.poses.map(function(x){return nomJoueur(x.joueur)+' '+x.valeur+(x.morte?' (hors pilier)':'');}).join(' · ')+'.</p>';
@@ -3022,6 +3089,7 @@ function phrasePiliers(B){
   if(B.razzia)return 'Razzia ! Les quatre piliers sont '+aQui(B.gagnant)+'.';
   if(n0===n1){
     var egal=n0?NOMBRES[n0].charAt(0).toUpperCase()+NOMBRES[n0].slice(1)+' partout':'Aucun pilier pris';
+    if(P?.balance?.jouee)return egal+' ; la Balance finale est '+aQui(B.gagnant)+'. La partie est '+aQui(B.gagnant)+'.';
     var d=P&&P.decisive;
     if(d&&d.joue)return egal+' ; la manche décisive est '+aQui(B.gagnant)+'. La partie est '+aQui(B.gagnant)+'.';
     return egal+'.'+(d?' Manche décisive sur '+(d.pilier==='Santé'||d.pilier==='Spiritualité'?'la ':'l’')+d.pilier+'.':'');
@@ -3424,6 +3492,456 @@ function statsHTML(){
 /* ═══ LA MANCHE DÉCISIVE À L'ÉCRAN ═════════════════════════════════════
    Un écran à elle : « Manche décisive — pilier Amour » d'abord, puis ta
    carte, puis le résultat, puis la fin de partie. */
+/* Départage du duel. Une pesée distribue huit cartes d’un paquet frais. */
+function besoinBalance(p){
+  if(p.mode==="table4" || !manchesJouees(p) || p.balance?.jouee)return false;
+  if(p.balance)return true;
+  if(verdictDe(p)==="piliers")return besoinDecisive(p);
+  return bilanPartie(p).gagnant===null;
+}
+function preparerBalance(p){
+  var paquet=melanger(construirePaquet(),p.rnd);
+  p.balance={
+    pesee:(p.balance?.pesee||0)+1, mains:{1:paquet.slice(0,4),2:paquet.slice(4,8)},
+    poses:[], totaux:{1:0,2:0}, jouee:false, gagnant:null
+  };
+  return p.balance;
+}
+function tourDeBalance(b){
+  if(b.jouee || b.poses.length>=4 || (b.enCours?.[1] && b.enCours?.[2]))return null;
+  var premier=b.poses.length%2===0?1:2;
+  return b.enCours?.[premier]?3-premier:premier;
+}
+function poserBalance(p,camp,index){
+  var b=p.balance;
+  if(tourDeBalance(b)!==camp || !b.mains[camp][index])return false;
+  var pose=b.enCours||(b.enCours={});
+  pose[camp]=b.mains[camp][index];
+  b.mains[camp][index]=null;
+  return true;
+}
+function peserBalance(b){
+  var pose=b.enCours;
+  if(!pose?.[1] || !pose?.[2])return;
+  b.poses.push(pose);
+  b.enCours=null;
+  b.totaux[1]+=pose[1].pts;b.totaux[2]+=pose[2].pts;
+  if(b.poses.length===4 && b.totaux[1]!==b.totaux[2]){
+    b.jouee=true;b.gagnant=b.totaux[1]>b.totaux[2]?1:2;
+  }
+}
+
+/** The game owns the face-down cards. This scene only renders the scale and
+ * projects the two card landing positions onto the game interface. */
+function creerBalance3D(canvas) {
+  const T = window.AtoutTrois;
+  const renderer = new T.WebGLRenderer({canvas, alpha:true, antialias:true, powerPreference:"low-power"});
+  renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  const scene = new T.Scene();
+  const camera = new T.PerspectiveCamera(33, 1, 0.1, 35);
+
+  // Window-shaped lights and dark surroundings give the metal broad highlights.
+  const studio = document.createElement("canvas");
+  studio.width = 512;
+  studio.height = 256;
+  const ctx = studio.getContext("2d");
+  ctx.fillStyle = "#171e2c";
+  ctx.fillRect(0, 0, 512, 256);
+  function reflet(x,y,w,h,centre,bord) {
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(w,h);
+    const g=ctx.createRadialGradient(0,0,0,0,0,1);
+    g.addColorStop(0,centre);g.addColorStop(.45,bord);g.addColorStop(1,"transparent");
+    ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  }
+  reflet(108,102,130,94,"#fff6e4","#c3a073");
+  reflet(298,99,65,84,"#fffaf0","#b69b7d");
+  reflet(431,130,93,80,"#d4e5ff","#577aa3");
+  const environ = new T.CanvasTexture(studio);
+  environ.mapping = T.EquirectangularReflectionMapping;
+  environ.colorSpace = T.SRGBColorSpace;
+  scene.environment = environ;
+  scene.environmentIntensity = 1.3;
+
+  const clef = new T.DirectionalLight(0xffe0a1, 2.9);
+  clef.position.set(-3,5,4);
+  scene.add(clef);
+  const contre = new T.DirectionalLight(0x94bfff, 1.9);
+  contre.position.set(4,3,-3);
+  scene.add(contre);
+
+  const laiton = new T.MeshStandardMaterial({color:0xc58a42, metalness:.84, roughness:.26});
+  const dore = new T.MeshStandardMaterial({color:0xf7c86a, metalness:.76, roughness:.19});
+  const bronze = new T.MeshStandardMaterial({color:0x825029, metalness:.72, roughness:.37});
+  const noir = new T.MeshStandardMaterial({color:0x171821, metalness:.38, roughness:.27});
+  const pierre = new T.MeshStandardMaterial({color:0x142333, metalness:.18, roughness:.46});
+  function piece(geometrie, matiere, parent, x=0,y=0,z=0) {
+    const objet = new T.Mesh(geometrie, matiere);
+    objet.position.set(x,y,z);
+    parent.add(objet);
+    return objet;
+  }
+  function tourne(profil, matiere, parent, x=0,y=0,z=0) {
+    return piece(new T.LatheGeometry(profil.map(([r,h])=>new T.Vector2(r,h)),64),matiere,parent,x,y,z);
+  }
+  function anneau(r,t,m,parent,x,y,z) {
+    return piece(new T.TorusGeometry(r,t,10,36),m,parent,x,y,z);
+  }
+  const meuble = new T.Group();
+  meuble.scale.y=1.26;
+  scene.add(meuble);
+  tourne([[0,0],[.82,0],[.9,.035],[.9,.12],[.86,.16],[.78,.18],[0,.18]],noir,meuble);
+  tourne([[0,.16],[.78,.16],[.8,.175],[.8,.195],[.73,.227],[.7,.24],[0,.24]],laiton,meuble);
+  tourne([[0,.24],[.66,.24],[.66,.284],[.58,.307],[.51,.36],[.33,.37],[0,.37]],pierre,meuble);
+  tourne([[0,.35],[.37,.35],[.37,.41],[.32,.45],[.24,.48],[.22,.56],[.17,.62],[.14,.7],
+    [.123,.89],[.115,1.78],[.14,2.04],[.2,2.13],[.19,2.26],[.14,2.34],[0,2.34]],laiton,meuble);
+  for(const [r,h] of [[.784,.194],[.333,.422],[.235,.541],[.166,.708],[.15,1.95],[.183,2.12]]) {
+    anneau(r,.014,dore,meuble,0,h,0).rotation.x=Math.PI/2;
+  }
+  const pivot = new T.Group();
+  pivot.position.set(0,2.27,.19);
+  meuble.add(pivot);
+  const profil = new T.Shape();
+  profil.moveTo(-1.99,-.034);
+  profil.bezierCurveTo(-1.55,-.13,-.88,-.145,-.35,-.08);
+  profil.quadraticCurveTo(0,-.39,.35,-.08);
+  profil.bezierCurveTo(.88,-.145,1.55,-.13,1.99,-.034);
+  profil.quadraticCurveTo(2.13,.06,1.99,.095);
+  profil.bezierCurveTo(1.43,.048,.7,.035,.31,.13);
+  profil.quadraticCurveTo(0,.28,-.31,.13);
+  profil.bezierCurveTo(-.7,.035,-1.43,.048,-1.99,.095);
+  profil.quadraticCurveTo(-2.13,.06,-1.99,-.034);
+  piece(new T.ExtrudeGeometry(profil,{depth:.075,bevelEnabled:true,bevelSize:.032,bevelThickness:.021,bevelSegments:3,curveSegments:32}),laiton,pivot,0,0,-.035);
+  anneau(.22,.027,dore,meuble,0,2.27,.31);
+  piece(new T.SphereGeometry(.192,32,20),bronze,meuble,0,2.27,.309).scale.z=.26;
+  piece(new T.SphereGeometry(.104,24,16),dore,meuble,0,2.27,.355).scale.z=.34;
+  piece(new T.SphereGeometry(.11,24,16),dore,meuble,0,2.49,.03);
+
+  const maillon = new T.TorusGeometry(.043,.0075,6,12);
+  const plateaux = [-1,1].map(sens=>{
+    anneau(.069,.018,dore,pivot,sens*1.96,-.064,.016);
+    const suspendu = new T.Group();
+    meuble.add(suspendu);
+    const profilPlateau=[[0,0],[.23,0],[.29,.026],[.5,.055],[.64,.13],[.73,.235],[.746,.252],
+      [.737,.273],[.715,.273],[.69,.239],[.58,.133],[.43,.086],[.26,.072],[0,.067]];
+    tourne(profilPlateau,laiton,suspendu,0,-1.51);
+    anneau(.732,.017,dore,suspendu,0,-1.244,0).rotation.x=Math.PI/2;
+    anneau(.266,.017,bronze,suspendu,0,-1.48,0).rotation.x=Math.PI/2;
+    for(const a of [Math.PI/2, Math.PI/2+2*Math.PI/3, Math.PI/2-2*Math.PI/3]){
+      const attache = new T.Vector3(Math.cos(a)*.695,-1.235,Math.sin(a)*.695);
+      const depart = new T.Vector3(0,-.075,0);
+      const corde = new T.Group();
+      corde.position.copy(depart);
+      corde.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),attache.clone().sub(depart).normalize());
+      suspendu.add(corde);
+      for(let j=0;j<15;j++){
+        const lien=piece(maillon,j%2?dore:bronze,corde,0,j*depart.distanceTo(attache)/14,0);
+        lien.scale.y=1.38;
+        lien.rotation.y=j%2?Math.PI/2:0;
+      }
+      anneau(.056,.012,dore,suspendu,attache.x,attache.y,attache.z);
+    }
+    return {sens, suspendu, cible:new T.Vector3()};
+  });
+
+  const penombre = document.createElement("canvas");
+  penombre.width=128;penombre.height=128;
+  const pctx=penombre.getContext("2d"), ombre=pctx.createRadialGradient(64,64,2,64,64,64);
+  ombre.addColorStop(0,"rgba(0,0,0,0.8)");ombre.addColorStop(.53,"rgba(0,0,0,0.37)");ombre.addColorStop(1,"transparent");
+  pctx.fillStyle=ombre;pctx.fillRect(0,0,128,128);
+  const textureOmbre=new T.CanvasTexture(penombre);
+  const ombreSol=piece(new T.PlaneGeometry(6.4,3.7),new T.MeshBasicMaterial({map:textureOmbre,transparent:true,depthWrite:false}),scene,0,-.008,0);
+  ombreSol.rotation.x=-Math.PI/2;
+
+  let angle=0, animation=0, ancres=[], largeur=0, hauteur=0;
+  const mouvementLimite = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const position = new T.Vector3();
+  function tracer(inclinaison, oscillation=0) {
+    angle=inclinaison;
+    const rad=T.MathUtils.degToRad(-angle);
+    pivot.rotation.z=rad;
+    for (const [index, plateau] of plateaux.entries()){
+      const x=plateau.sens*1.96;
+      plateau.suspendu.position.set(x*Math.cos(rad),2.27+x*Math.sin(rad)-.1,.21);
+      plateau.suspendu.rotation.z=oscillation;
+      plateau.suspendu.updateWorldMatrix(true,false);
+      position.copy(plateau.cible.set(0,-1.31,.16));
+      plateau.suspendu.localToWorld(position);
+      position.project(camera);
+      const ancre=ancres[index];
+      if(ancre){
+        ancre.style.left=((position.x+1)*50)+"%";
+        ancre.style.top=((1-position.y)*50)+"%";
+      }
+    }
+    renderer.render(scene,camera);
+  }
+  function adapter() {
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    if (!w || !h) return;
+    if(w!==largeur || h!==hauteur){
+      largeur=w;hauteur=h;
+      renderer.setSize(w,h,false);
+      camera.aspect=w/h;
+      const distance=Math.max(7.25,10.2/camera.aspect);
+      camera.position.set(.61,3.2,distance);
+      camera.lookAt(0,1.54,0);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+    }
+    tracer(angle);
+  }
+  const observateur=new ResizeObserver(adapter);
+  observateur.observe(canvas);
+  return {
+    canvas,
+    presenter(nouvellesAncres, inclinaison, animer=true) {
+      cancelAnimationFrame(animation);
+      ancres=nouvellesAncres;
+      adapter();
+      if(!animer || mouvementLimite.matches || Math.abs(inclinaison-angle)<.01){
+        tracer(inclinaison);
+        return;
+      }
+      const depart=angle, delta=inclinaison-depart, debut=performance.now();
+      function image(instant){
+        const t=Math.min(1,(instant-debut)/1050);
+        const amorti=t===1?0:Math.exp(-5.5*t)*Math.cos(10*t);
+        tracer(inclinaison-delta*amorti, Math.sin(11*t)*(1-t)*delta*.0017);
+        if(t<1)animation=requestAnimationFrame(image);
+      }
+      animation=requestAnimationFrame(image);
+    },
+    detruire(){
+      cancelAnimationFrame(animation);
+      observateur.disconnect();
+      const ressources=new Set([environ,textureOmbre]);
+      scene.traverse(o=>{
+        if(o.geometry)ressources.add(o.geometry);
+        if(o.material)ressources.add(o.material);
+      });
+      ressources.forEach(r=>r.dispose());
+      renderer.dispose();
+      renderer.forceContextLoss();
+    }
+  };
+}
+
+var volBalance=false, sceneBalance=null, chargementBalance3D=false, indisponibleBalance3D=false;
+function libererBalance3D(){
+  if(!sceneBalance)return;
+  sceneBalance.detruire();
+  sceneBalance=null;
+}
+function monterBalance3D(inclinaison, animer){
+  var emplacement=document.querySelector(".bal-scene");
+  if(!emplacement || indisponibleBalance3D)return false;
+  if(!window.AtoutTrois){
+    if(!chargementBalance3D){
+      chargementBalance3D=true;
+      var script=document.createElement("script");
+      script.src="./balance-finale-3d.js?v=1";
+      script.addEventListener("error",function(){indisponibleBalance3D=true;},{once:true});
+      document.head.appendChild(script);
+    }
+    return false;
+  }
+  if(!sceneBalance){
+    var canvas=document.createElement("canvas");
+    canvas.className="bal-3d-canvas";
+    try{sceneBalance=creerBalance3D(canvas);}
+    catch(e){indisponibleBalance3D=true;return false;}
+    canvas.addEventListener("webglcontextlost",function(e){
+      if(!sceneBalance || sceneBalance.canvas!==canvas)return;
+      e.preventDefault();
+      indisponibleBalance3D=true;
+      libererBalance3D();
+      canvas.remove();
+      emplacement=document.querySelector(".bal-scene");
+      if(emplacement)emplacement.classList.remove("is-3d");
+      var cartes=emplacement?.querySelectorAll("[data-balance-plateau]")||[];
+      cartes.forEach(function(carte){carte.style.removeProperty("top");carte.style.removeProperty("left");});
+    });
+  }
+  emplacement.classList.add("is-3d");
+  emplacement.prepend(sceneBalance.canvas);
+  sceneBalance.presenter(emplacement.querySelectorAll("[data-balance-plateau]"),inclinaison,animer);
+  return true;
+}
+window.addEventListener("atout-balance-3d",function(){
+  if(etape==="balance" && !volBalance && P?.balance)rendreBalance(false);
+});
+function ouvrirBalance(){
+  etape="balance"; clearTimeout(minuterie);clearTimeout(minuterie4);
+  if(!P.balance){
+    preparerBalance(P);sauverPartie();VOIX.speciale("balance","La Balance finale !");
+  }
+  rendreBalance();
+  programmerBalance(P);
+}
+function repeser(){
+  if(!P.balance || P.balance.jouee || P.balance.poses.length!==4 || volBalance)return;
+  preparerBalance(P);sauverPartie();rendreBalance();programmerBalance(P);
+}
+function detailBalanceHTML(pesee, ouvert){
+  if(!pesee.poses.length)return "";
+  var lignes=pesee.poses.map(function(pose,i){
+    var cellules=[1,2].map(function(camp){
+      var carte=pose[camp];
+      return '<td><strong>'+carte.pts+'</strong><small>'+carte.nom+'</small></td>';
+    }).join("");
+    return '<tr><th scope="row">'+(i+1)+'</th>'+cellules+'</tr>';
+  }).join("");
+  return '<details class="bal-detail"'+(ouvert?' open':'')+'><summary>Détail des points</summary>'
+    +'<table><thead><tr><th scope="col">Duel</th><th scope="col">Toi</th><th scope="col">Elle</th></tr></thead>'
+    +'<tbody>'+lignes+'</tbody><tfoot><tr><th scope="row">Total</th><td>'+pesee.totaux[1]
+    +'</td><td>'+pesee.totaux[2]+'</td></tr></tfoot></table></details>';
+}
+function rendreBalance(animer){
+  var b=P.balance, derniere=b.poses[b.poses.length-1], ecart=b.totaux[1]-b.totaux[2];
+  var campActif=tourDeBalance(b);
+  var inclinaison=Math.max(-14,Math.min(14,-ecart/4));
+  var h='<section class="balance-finale" aria-labelledby="titre-balance"><h1 id="titre-balance">La Balance finale</h1>'
+    +'<p>Égalité après la partie · Pesée '+b.pesee+' · '+b.poses.length+'/4</p>';
+  function main(camp){
+    return '<div class="bal-cartes" aria-label="'+(camp===1?'Tes cartes':'Cartes adverses')+'">'
+      +b.mains[camp].map(function(c,i){
+        if(!c)return '<span class="bal-dos bal-vide" aria-hidden="true"></span>';
+        if(camp===2)return '<span class="bal-dos" data-balance-adverse="'+i+'" aria-hidden="true">'+dosHTML()+'</span>';
+        return '<button type="button" data-balance-carte="'+i+'" onclick="jouerBalance(1,'+i+')"'+(campActif===1&&!volBalance?'':' disabled')+' aria-label="Jouer la carte '+(i+1)+'">'+dosHTML()+'</button>';
+      }).join('')+'</div>';
+  }
+  h+=main(2)+'<div class="bal-scene" aria-hidden="true">';
+  for(var i=0;i<30;i++){
+    h+='<i class="bal-etoile" style="left:'+(5+(i*31)%91)+'%;top:'+(8+(i*23)%85)+'%;animation-delay:-'+(i*.23)+'s"></i>';
+  }
+  h+='<div class="bal-socle"></div><div class="bal-colonne"></div><div class="bal-axe"></div>'
+    +'<div class="bal-fleau" style="--penche:'+inclinaison+'deg;--contre:'+(-inclinaison)+'deg"><div class="bal-bras"></div>';
+  [1,2].forEach(function(camp){
+    h+='<div class="bal-pan bal-pan-'+(camp===1?'a':'b')+'"><i class="bal-fil"></i><i class="bal-fil"></i>'
+      +'<div class="bal-plateau"></div><div class="bal-poids" data-balance-plateau="'+camp+'">'+(b.enCours?(b.enCours[camp]?dosHTML():''):(derniere?carteHTML(derniere[camp]):''))+'</div></div>';
+  });
+  h+='</div></div><div class="bal-totaux" role="status"><span>Toi <b>'+b.totaux[1]+'</b></span><span>Elle <b>'+b.totaux[2]+'</b></span></div>';
+  if(b.jouee){
+    h+='<p><strong>'+(b.gagnant===1?'Tu remportes la Balance !':'Elle remporte la Balance !')+'</strong></p>'
+      +'<button type="button" class="act" onclick="rendreFin()">Voir le résultat</button>';
+  }else if(b.poses.length===4){
+    h+='<p>Les deux plateaux ont le même poids.</p><button type="button" class="act" onclick="repeser()">Rejouer la pesée</button>';
+  }else{
+    var consigne=campActif===1
+      ? (b.enCours?.[2]?'Elle a posé sa carte. À toi de répondre.':'Tu ouvres. Touche une carte.')
+      : campActif===2
+        ? (b.enCours?.[1]?'Ta carte est posée. Elle va répondre.':'Elle ouvre ce duel.')
+        : 'Les deux cartes sont posées.';
+    h+='<p class="bal-tour" role="status">'+consigne+'</p>'+main(1);
+  }
+  h+='<p class="bal-revelations" aria-live="polite">'
+    +(derniere&&!b.enCours?'Toi '+derniere[1].pts+' '+derniere[1].nom+' · Elle '+derniere[2].pts+' '+derniere[2].nom:'')+'</p>';
+  var detailOuvert=document.querySelector(".balance-finale .bal-detail")?.open;
+  h+=detailBalanceHTML(b,detailOuvert);
+  document.getElementById("app").innerHTML=h+'</section>';
+  return monterBalance3D(inclinaison,animer);
+}
+async function animerCarteBalance(source,camp){
+  var arrivee=document.querySelector('[data-balance-plateau="'+camp+'"]');
+  if(!source || !arrivee || !source.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches){ 
+    if(arrivee)arrivee.innerHTML=dosHTML();
+    return;
+  }
+  var a=source.getBoundingClientRect(), b=arrivee.getBoundingClientRect();
+  var v=document.createElement("div");
+  v.className="bal-vol";v.style.cssText="left:"+a.left+"px;top:"+a.top+"px;width:"+a.width+"px;height:"+a.height+"px";
+  v.innerHTML=dosHTML();document.body.appendChild(v);source.style.visibility="hidden";
+  var dx=b.left+b.width/2-a.left-a.width/2,dy=b.top+b.height/2-a.top-a.height/2;
+  var position="translate("+dx+"px,"+dy+"px) scale("+b.width/a.width+"," +b.height/a.height+")";
+  try{
+    AUDIO.vol();
+    await v.animate([{transform:"none"},{transform:"translate("+dx*.53+"px,"+(dy*.53-34)+"px) rotateZ("+((camp===1?-1:1)*11)+"deg)",offset:.52},{transform:position}],{duration:540,easing:"ease-out",fill:"forwards"}).finished;
+    arrivee.innerHTML=dosHTML();v.remove();AUDIO.pose();
+  }finally{v.remove();}
+}
+async function revelerBalance(camp,carte){
+  var arrivee=document.querySelector('[data-balance-plateau="'+camp+'"]');
+  if(!arrivee)return;
+  if(arrivee.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    var axe=arrivee.closest(".is-3d")?"translate(-50%,-90%)":"translateX(-50%)";
+    var demi=arrivee.animate([{transform:axe+" rotateY(0deg)"},{transform:axe+" rotateY(90deg)"}],{duration:140,easing:"ease-in",fill:"forwards"});
+    await demi.finished;
+    arrivee.innerHTML=carteHTML(carte);
+    demi.cancel();
+    await arrivee.animate([{transform:axe+" rotateY(-90deg)"},{transform:axe+" rotateY(0deg)"}],{duration:150,easing:"ease-out"}).finished;
+  }else{
+    arrivee.innerHTML=carteHTML(carte);
+  }
+}
+var minuterieBalance=null;
+function programmerBalance(partie,delai=420){
+  clearTimeout(minuterieBalance);
+  var b=partie.balance;
+  if(tourDeBalance(b)===1 || b.jouee || b.poses.length>=4)return;
+  minuterieBalance=setTimeout(function(){
+    if(P!==partie || partie.balance!==b || etape!=="balance")return;
+    if(document.hidden){programmerBalance(partie);return;}
+    if(b.enCours?.[1] && b.enCours?.[2]){
+      retournerCartesBalance(partie);
+    }else if(tourDeBalance(b)===2){
+      var cases=b.mains[2].flatMap(function(c,i){return c?[i]:[];});
+      jouerBalance(2,cases[Math.floor(partie.rnd()*cases.length)]);
+    }
+  },delai);
+}
+async function jouerBalance(camp,index){
+  if(volBalance || etape!=="balance")return;
+  var partie=P, b=partie.balance;
+  var ouvre=!b.enCours;
+  if(!poserBalance(partie,camp,index))return;
+  volBalance=true;sauverPartie();
+  document.querySelectorAll("[data-balance-carte]").forEach(function(bouton){bouton.disabled=true;});
+  if(ouvre)document.querySelectorAll(".bal-poids").forEach(function(plateau){plateau.innerHTML="";});
+  var consigne=document.querySelector(".bal-tour");
+  if(consigne)consigne.textContent=camp===1?"Tu poses ta carte…":"Elle pose sa carte…";
+  var attribut=camp===1?"data-balance-carte":"data-balance-adverse";
+  try{
+    var source=document.querySelector('['+attribut+'="'+index+'"]');
+    await animerCarteBalance(source,camp);
+  }catch(e){
+    // La pose est déjà enregistrée et l’écran suivant montre son dos.
+  }finally{
+    volBalance=false;
+  }
+  if(P!==partie || partie.balance!==b || etape!=="balance")return;
+  rendreBalance(false);
+  if(tourDeBalance(b)===1)document.querySelector("[data-balance-carte]:not(:disabled)")?.focus({preventScroll:true});
+  programmerBalance(partie);
+}
+async function retournerCartesBalance(partie){
+  var b=partie.balance, pose=b.enCours;
+  volBalance=true;
+  AUDIO.retourne();
+  try{
+    await Promise.allSettled([revelerBalance(1,pose[1]),revelerBalance(2,pose[2])]);
+  }finally{volBalance=false;}
+  if(P!==partie || partie.balance!==b || etape!=="balance")return;
+  peserBalance(b);sauverPartie();
+  var angle0=document.querySelector(".bal-fleau")?.style.getPropertyValue("--penche");
+  var en3D=rendreBalance();
+  var fleau=document.querySelector(".bal-fleau");
+  if(!en3D && angle0 && fleau.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    var angle1=fleau.style.getPropertyValue("--penche");
+    fleau.animate([{transform:"rotateZ("+angle0+")"},{transform:"rotateZ("+angle1+")"}],{duration:850,easing:"ease-out"});
+    fleau.querySelectorAll(".bal-pan").forEach(function(pan){
+      pan.animate([{transform:"rotateZ("+(-parseFloat(angle0))+"deg)"},{transform:"rotateZ("+(-parseFloat(angle1))+"deg)"}],{duration:850,easing:"ease-out"});
+    });
+  }
+  document.querySelector("[data-balance-carte]:not(:disabled), .balance-finale .act")?.focus({preventScroll:true});
+  if(b.jouee)VOIX.dire(b.gagnant===1?"Tu remportes la Balance !":"Elle remporte la Balance !");
+  else programmerBalance(partie,950);
+}
+
 function ouvrirDecisive(){
   var neuve=!P.decisive;
   preparerDecisive(P);sauverPartie();clearTimeout(minuterie4);
@@ -3494,11 +4012,14 @@ function spectacleEquilibreHTML(gagnant){
 }
 
 function rendreFin(){
+  clearTimeout(minuterieBalance);libererBalance3D();etape='fin';
   if(P.mode==='table4')return rendreFin4();
   var B=bilanPartie(P), s1=B.principal[1], s2=B.principal[2], gagne=B.gagnant===1, nul=B.gagnant===null;
   var equilibreQuatre=P.equilibreQuatre===B.gagnant && B.razzia;
-  if(!P._compte){ P._compte=true; STATS.finPartie(P.s1,P.s2,P.plis,nul?0:(gagne?1:-1),{razzia:B.razzia&&gagne,decisive:B.niveau==='decisive',decisiveGagnee:B.niveau==='decisive'&&gagne});
-    if(!equilibreQuatre)VOIX.dire(B.verdict!=='classique'?phraseVerdict(B):(nul?'Partie nulle, '+s1+' partout.':(gagne?'Tu as gagné la partie, '+s1+' à '+s2+'.':'Elle a gagné la partie, '+s2+' à '+s1+'.')));
+  if(!P._compte){ P._compte=true; STATS.finPartie(P.s1,P.s2,P.plis,nul?0:(gagne?1:-1),{razzia:B.razzia&&gagne,decisive:B.niveau==='decisive'||B.niveau==='balance',decisiveGagnee:(B.niveau==='decisive'||B.niveau==='balance')&&gagne});
+    if(!equilibreQuatre)VOIX.dire(B.niveau==='balance'&&B.verdict!=='piliers'
+      ? 'La Balance finale est '+aQui(B.gagnant)+'. La partie est '+aQui(B.gagnant)+'.'
+      : B.verdict!=='classique'?phraseVerdict(B):(nul?'Partie nulle, '+s1+' partout.':(gagne?'Tu as gagné la partie, '+s1+' à '+s2+'.':'Elle a gagné la partie, '+s2+' à '+s1+'.')));
     // la première tentative du jour est gardée ; les suivantes sont de l'entraînement
     if(P.donne&&!resultatDuJour()){P._premiere=true;try{localStorage.setItem('atoutvie_donne',JSON.stringify({jour:P.donne,s1:s1,s2:s2,gagne:gagne,verdict:B.verdict}));}catch(e){}} }
   var gardee=P.donne&&resultatDuJour();
@@ -3516,6 +4037,7 @@ function rendreFin(){
     +(equilibreQuatre?'<p class="eq4-verdict" role="status">'+(gagne?'Tu gagnes':'Elle gagne')+' avec les quatre piliers et quatre cartes en main.</p>'+spectacleEquilibreHTML(B.gagnant):'')
     +(P.donne?'<div class="donne">☀️ DONNE DU '+libelleJour(P.donne).toUpperCase()+(P._premiere?' · PREMIÈRE TENTATIVE':(gardee?' · ENTRAÎNEMENT — ta première tentative : '+gardee.s1+'–'+gardee.s2:''))+'</div>':'')
     +(B.verdict==='equilibre'?tableauPiliersHTML(B,{1:'Toi',2:'Elle'})+'<p class="verdict-fin">'+phraseVerdict(B)+'</p>':'')
+    +(B.verdict!=='piliers'&&P.balance?.jouee?decisiveFinHTML():'')
     +(B.verdict==='piliers'?(B.razzia&&!equilibreQuatre?'<div class="razzia">RAZZIA</div>':'')+tableauFrontsHTML(B,{1:'Toi',2:'Elle'})+decisiveFinHTML()+(equilibreQuatre?'':'<p class="verdict-fin">'+phraseVerdict(B)+'</p>'):'')
     +'<p style="color:#8b8397;font-size:12px">'+(equilibreQuatre?(P.manche-1)+'/'+P.total+' manches jouées':P.total+' manches')+' · '
     +Object.keys(P.plis).map(function(p){return p+" "+P.plis[p].length;}).join(" · ")+'</p>'
@@ -3538,7 +4060,8 @@ function textePartage(){
   var B=bilanPartie(P),c=B.camps, a=B.principal[c[0]], b=B.principal[c[1]];
   var issue=B.gagnant===c[0]?'Victoire':(B.gagnant===c[1]?'Défaite':'Égalité');
   var quoi=(P.donne?'Donne du '+libelleJour(P.donne):(P.mode==='table4'?'Table à 4':'Duel contre la '+NIVEAUX[niveau]));
-  return 'ATOUT VIE — '+quoi+' : '+issue+' '+a+' – '+b+'. Et toi ?';
+  var pesage=P.balance?.jouee?' · Balance '+P.balance.totaux[1]+'–'+P.balance.totaux[2]:'';
+  return 'ATOUT VIE — '+quoi+' : '+issue+' '+a+' – '+b+pesage+'. Et toi ?';
 }
 function partager(){
   var texte=textePartage(), url='https://atoutvie.khalam.app/';
@@ -3656,7 +4179,23 @@ if("serviceWorker" in navigator && location.protocol.indexOf("http")===0){
   });
 }
 
-try{ var reprise=reprendrePartie(); neuf(reprise?{reprise:reprise}:null); if(reprise && reprise.historique.length) toast('Partie reprise — manche '+Math.min(reprise.manche,reprise.total)+'/'+reprise.total); }
+function lancerEssaiBalance(){
+  var p=nouvellePartie({manches:16,mode:"duel",verdict:"piliers"});
+  p.manche=p.total+1;
+  p.historique=PILIERS.map(function(pilier,i){return {pilierGagnant:pilier,gagnant:i<2?1:2,butin:100};});
+  p._compte=true;
+  neuf({reprise:p});
+}
+
+try{
+  var essaiBalance=new URLSearchParams(location.search).get("essai")==="balance";
+  if(essaiBalance)CLE_PARTIE+="_demo";
+  var reprise=reprendrePartie();
+  if(reprise)neuf({reprise:reprise});
+  else if(essaiBalance)lancerEssaiBalance();
+  else neuf();
+  if(reprise && reprise.historique.length && !reprise.balance)toast('Partie reprise — manche '+Math.min(reprise.manche,reprise.total)+'/'+reprise.total);
+}
 catch(err){
   document.getElementById("app").innerHTML=
     '<div style="padding:40px 18px;text-align:center">'
