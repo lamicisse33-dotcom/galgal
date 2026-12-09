@@ -669,6 +669,20 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
   .couleur-embleme,.couleur-fond{opacity:1}
   .couleur-anneaux{display:none}
 }
+.revoir-plis{width:min(100%,560px);margin:16px auto;padding:14px;border:1px solid #b998554d;border-radius:15px;background:#132136;text-align:left;color:#f6ebd4}
+.revoir-plis h2{margin:0 0 7px;color:#f8dc92;font:700 clamp(16px,4vw,23px) Cinzel,Georgia,serif;text-align:center}
+.revoir-curseur{display:grid;grid-template-columns:minmax(36px,auto) 1fr minmax(36px,auto);align-items:center;gap:9px}
+.revoir-curseur input{width:100%;accent-color:#efc665;min-height:42px}.revoir-curseur button{min-width:42px}
+.revoir-curseur button:disabled{opacity:.45;cursor:default}.revoir-curseur :focus-visible{outline:2px solid #ffe096;outline-offset:2px}
+.revoir-numero{display:block;margin:5px 0 8px;text-align:center;color:#ffe19a}
+.revoir-cartes{display:flex;justify-content:center;align-items:flex-start;gap:clamp(7px,3vw,18px);margin:8px 0 12px}
+.revoir-carte{flex:0 1 118px;min-width:0;margin:0;text-align:center;font-size:clamp(11px,3vw,15px)}
+.revoir-face{position:relative;width:100%;aspect-ratio:110/156;container-type:inline-size;border-radius:8px}
+.revoir-carte.gagne .revoir-face{outline:2px solid #f5d37d;outline-offset:2px}
+.revoir-carte figcaption{margin-top:5px;color:#ebdec0}.revoir-carte small{display:block}
+.revoir-resultat{margin:0;text-align:center}.revoir-resultat strong{color:#ffde87}
+.revoir-bonus{margin:6px 0 0;padding-left:19px;color:#ebdec0;font-size:clamp(13px,3.5vw,17px)}
+.revoir-plis .act{min-height:42px;padding:4px 9px}
 </style></head><body>
 <div id="accesPrive" class="voile" hidden><form class="tableau" onsubmit="validerAccesPrive(event)">
 <h3>ACCÈS PRIVÉ</h3><input id="codePrive" type="password" placeholder="Code maître" aria-label="Code maître" autocomplete="off">
@@ -890,12 +904,21 @@ function ciblesDernierDefi(p,pilierOuvert){
 }
 
 /* La dernière carte remportée par ce joueur est celle qu'on voit en haut du pli. */
-function sommetsDesPlis(p,joueur){
+function cartesAuSommet(p,joueur){
   return PILIERS.map(function(pilier){
     var pli=p.plis[pilier];
-    for(var i=pli.length-1;i>=0;i--) if(pli[i].gagnePar===joueur) return pli[i].pilier;
+    for(var i=pli.length-1;i>=0;i--) if(pli[i].gagnePar===joueur) return pli[i];
     return null;
   });
+}
+function sommetsDesPlis(p,joueur){
+  return cartesAuSommet(p,joueur).map(c=>c?c.pilier:null);
+}
+function valeursSuite(cartes){
+  if(cartes.length!==4 || cartes.some(c=>!c))return null;
+  const valeurs=cartes.map(c=>c.pts).sort((a,b)=>a-b);
+  const alignement=valeurs.join(",");
+  return alignement==="10,20,30,40"||alignement==="20,30,40,50"?valeurs:null;
 }
 
 function resoudreManche(p, coup) {
@@ -1000,9 +1023,10 @@ function resoudreManche(p, coup) {
   }
 
   if (defi) p.dernierDefiUtilise = true;
-  var bonusCouleur=null, bonusAccord=null;
+  var bonusCouleur=null, bonusAccord=null, bonusSuite=null;
   if(!p.donne){
-    var sommets=sommetsDesPlis(p,gagnant);
+    var cartesDessus=cartesAuSommet(p,gagnant);
+    var sommets=cartesDessus.map(c=>c?c.pilier:null);
     var couleur=sommets[0];
     if(couleurDisponible && couleur && sommets.every(function(pilier){return pilier===couleur;})){
       bonusCouleur={joueur:gagnant,pilier:couleur,points:40};
@@ -1010,12 +1034,16 @@ function resoudreManche(p, coup) {
     if(accordDisponible && sommets.every(function(pilier,i){return pilier===PILIERS[i];})){
       bonusAccord={joueur:gagnant,points:10};
     }
-    var pointsSpeciaux=(bonusCouleur?bonusCouleur.points:0)+(bonusAccord?bonusAccord.points*PILIERS.length:0);
+    var suite=valeursSuite(cartesDessus);
+    if(suite && !p.historique.some(h=>h.bonusSuite?.joueur===gagnant)){
+      bonusSuite={joueur:gagnant,pilier:pilierGagnant,points:20,valeurs:suite};
+    }
+    var pointsSpeciaux=(bonusCouleur?bonusCouleur.points:0)+(bonusAccord?bonusAccord.points*PILIERS.length:0)+(bonusSuite?.points||0);
     if(gagnant===1)p.s1+=pointsSpeciaux;
     else p.s2+=pointsSpeciaux;
   }
   p.historique.push({
-    bonusCouleur, bonusAccord,
+    bonusCouleur, bonusAccord, bonusSuite,
     dernierDefi: defi,
     manche: p.manche, ouvreur, gagnant, butin, bonus, pilierGagnant, joker, jokers: jok, protege, bloque, perdu,
     [`p${ouvreur}`]: pilO, [`p${second}`]: pilS,
@@ -1176,6 +1204,7 @@ function totauxParPilier(p,camp,n){
     var qui=p.mode==="table4"?h.equipe:h.gagnant;
     if(qui===camp)t[h.pilierGagnant]+=h.butin;
     if(h.bonusCouleur?.joueur===camp)t[h.bonusCouleur.pilier]+=h.bonusCouleur.points;
+    if(h.bonusSuite?.joueur===camp)t[h.bonusSuite.pilier]+=h.bonusSuite.points;
     if(h.bonusAccord?.joueur===camp)PILIERS.forEach(function(pilier){t[pilier]+=h.bonusAccord.points;});
     (h.primes||[]).forEach(function(pr){if(pr.equipe===camp)t[pr.pilier]+=pr.montant;});
   });
@@ -1588,6 +1617,10 @@ function phraseFronts(p,h){
     return x+(apres[x]===null?' disputé'+(x==='Santé'||x==='Spiritualité'?'e':'')+'.':' '+aQui(apres[x])+'.');
   }).join(' ');
 }
+function phraseSuite(bonus){
+  return (bonus.joueur===1?'Tu as une Suite !':'Elle a une Suite !')+' '+bonus.points+' points sur '+bonus.pilier+'.';
+}
+
 function annoncerVerdict(d){
   if(!d)return;
   var conquis=[phraseConquetes(P,d),phraseTrophees(d),phraseFronts(P,d)].filter(Boolean).join(' ');
@@ -1631,6 +1664,7 @@ function annoncerVerdict(d){
   else if(d.egalite)phrases.push('Égalité. '+(d.ouvreur===1?'Tu avais ouvert, la manche est à toi.':'Elle avait ouvert, la manche est à elle.'));
   else phrases.push(d.gagnant===1?'La manche est à toi.':'La manche est à elle.');
   if(d.bonusCouleur||d.bonusAccord)return; // L’annonce spéciale part lorsque les cartes sont visibles.
+  if(d.bonusSuite)phrases.push(phraseSuite(d.bonusSuite));
   if(conquis)phrases.push(conquis);
   if(phrases.length)VOIX.dire(phrases.join(' '));
 }
@@ -2238,6 +2272,63 @@ function rendre4(){
 function plisVisibles4(p){
   return P.plis[p].filter(function(x){return !(etape==="verdict"&&dernier&&x.manche===dernier.manche);});
 }
+function revoirPliHTML(p,index){
+  var pli=p.historique[index];
+  if(!pli)return "";
+  var poses=pli.poses||[pli.ouvreur,3-pli.ouvreur].map(function(j){
+    return {joueur:j,pilier:pli["p"+j],carte:pli["c"+j],joker:pli.jokers?.[j]};
+  });
+  var cartes=poses.filter(x=>x.carte).map(function(x){
+    var gagne=x.joueur===pli.gagnant;
+    var joker=JOKERS.find(j=>j.id===x.joker);
+    var effet=joker?'<small>'+joker.nom+(pli.bloque?.[x.joueur]?' bloqué':"")+'</small>':"";
+    return '<figure class="revoir-carte'+(gagne?' gagne':'')+'"><div class="revoir-face">'+carteHTML(x.carte)+'</div>'
+      +'<figcaption><b>'+nomJoueur(x.joueur)+'</b> · '+x.pilier
+      +(x.joueur===pli.ouvreur?'<small>Ouvre le pli</small>':'')
+      +(x.morte?'<small>Carte morte · 0 pt</small>':'')+effet+'</figcaption></figure>';
+  }).join("");
+  var bonus=[];
+  if(pli.bonusCouleur)bonus.push('Couleur · +'+pli.bonusCouleur.points+' sur '+pli.bonusCouleur.pilier);
+  if(pli.bonusSuite)bonus.push('Suite '+pli.bonusSuite.valeurs.join(' · ')+' · +'+pli.bonusSuite.points+' sur '+pli.bonusSuite.pilier);
+  if(pli.bonusAccord)bonus.push('Accord des piliers · +'+pli.bonusAccord.points+' sur chaque pilier');
+  if(pli.bonus)bonus.push('Bonus Équilibre · +'+pli.bonus+' points au total');
+  (pli.primes||[]).forEach(function(prime){
+    bonus.push('Contestation '+prime.pilier+' · +'+prime.montant+' pour '+(prime.equipe==='nous'?'ton équipe':'leur équipe'));
+  });
+  return '<div class="revoir-cartes">'+cartes+'</div>'
+    +'<p class="revoir-resultat"><strong>'+nomJoueur(pli.gagnant)
+    +' · '+pli.butin+' pts</strong> sur '+pli.pilierGagnant+'</p>'
+    +(bonus.length?'<ul class="revoir-bonus"><li>'+bonus.join('</li><li>')+'</li></ul>':'');
+}
+function revoirPlisHTML(p){
+  var n=p.historique.length;
+  if(!n || p._essaiBalance)return "";
+  return '<section class="revoir-plis" aria-labelledby="revoir-titre"><h2 id="revoir-titre">Revoir les plis</h2>'
+    +'<output class="revoir-numero" for="revoir-curseur" aria-live="polite">Pli '+n+' sur '+n+'</output>'
+    +'<div class="revoir-curseur"><button type="button" class="act" data-revoir-pas="-1" aria-label="Pli précédent"'+(n===1?' disabled':'')+'>←</button>'
+    +'<input id="revoir-curseur" type="range" min="1" max="'+n+'" value="'+n+'" aria-label="Choisir un pli" aria-valuetext="Pli '+n+' sur '+n+'">'
+    +'<button type="button" class="act" data-revoir-pas="1" aria-label="Pli suivant" disabled>→</button></div>'
+    +'<div class="revoir-detail">'+revoirPliHTML(p,n-1)+'</div></section>';
+}
+document.addEventListener("input",function(e){
+  var curseur=e.target;
+  if(curseur.id!=="revoir-curseur" || !P)return;
+  var section=curseur.closest(".revoir-plis"), n=P.historique.length, pli=Number(curseur.value);
+  var texte="Pli "+pli+" sur "+n;
+  section.querySelector(".revoir-numero").textContent=texte;
+  curseur.setAttribute("aria-valuetext",texte);
+  section.querySelector('[data-revoir-pas="-1"]').disabled=pli===1;
+  section.querySelector('[data-revoir-pas="1"]').disabled=pli===n;
+  section.querySelector(".revoir-detail").innerHTML=revoirPliHTML(P,pli-1);
+});
+document.addEventListener("click",function(e){
+  var bouton=e.target.closest?.("[data-revoir-pas]");
+  if(!bouton)return;
+  var curseur=bouton.closest(".revoir-plis").querySelector("input");
+  curseur.value=Number(curseur.value)+Number(bouton.dataset.revoirPas);
+  curseur.dispatchEvent(new Event("input",{bubbles:true}));
+});
+
 function rendreFin4(){
   var B=bilanPartie(P),nous=B.principal.nous,eux=B.principal.eux,gagne=B.gagnant==="nous",nul=B.gagnant===null;
   PROFIL_ATOUT.inscrire(P,B);
@@ -2253,6 +2344,7 @@ function rendreFin4(){
     +(B.verdict==='equilibre'?tableauPiliersHTML(B,{nous:'Nous',eux:'Eux'})+'<p class="verdict-fin">'+phraseVerdict(B)+'</p>':'')
     +(B.verdict==='piliers'?(B.razzia?'<div class="razzia">RAZZIA</div>':'')+tableauFrontsHTML(B,{nous:'Nous',eux:'Eux'})+decisiveFinHTML()+'<p class="verdict-fin">'+phraseVerdict(B)+'</p>':'')
     +'<p style="color:#8b8397;font-size:12px">'+P.total+' manches · '+Object.keys(P.plis).map(function(p){return p+" "+P.plis[p].length;}).join(" · ")+'</p>'
+    +revoirPlisHTML(P)
     +'<div class="bilan">'+Object.keys(P.plis).map(function(p){
         if(!P.plis[p].length)return "";
         var n1=P.plis[p].filter(function(c){return c.gagnePar==="nous";}).length,n2=P.plis[p].length-n1;
@@ -2637,7 +2729,9 @@ function volAimant(){
       if(manche.bonusCouleur){
         annoncerCouleur(manche);
       }else if(manche.bonusAccord){
-        VOIX.speciale('accord','Accord des piliers !');
+        VOIX.speciale('accord','Accord des piliers !').then(function(){
+          if(dernier===manche && manche.bonusSuite)VOIX.dire(phraseSuite(manche.bonusSuite));
+        });
       }
       AUDIO.pose();
       poussiere(r2.left+r2.width/2, r2.top+r2.height/2);
@@ -2685,7 +2779,9 @@ function annoncerCouleur(manche){
   var bonus=manche.bonusCouleur;
   animerCouleur(bonus);
   AUDIO.fanfareCouleur();
-  VOIX.speciale('couleur-'+CLE[bonus.pilier],'Couleur '+bonus.pilier+' !');
+  VOIX.speciale('couleur-'+CLE[bonus.pilier],'Couleur '+bonus.pilier+' !').then(function(){
+    if(dernier===manche && manche.bonusSuite)VOIX.dire(phraseSuite(manche.bonusSuite));
+  });
 }
 function animerCouleur(bonus){
   var racine=document.createElement("div"), teinte=TEINTE[bonus.pilier];
@@ -3012,6 +3108,7 @@ function aideHTML(){
     +'<p>Les deux cartes sont rangées dans le pilier du vainqueur et ne se rejouent plus. Chacun repioche automatiquement tant que la pioche contient des cartes.</p>'
     +'<p><b>Le verdict Piliers :</b> une manche gagnée met tout le pot sur le pilier de ta carte gagnante. À la fin, chaque pilier va à qui y a gagné le plus de points — à égalité, 0-0 compris, il n’est à personne. Le plus de piliers gagne la partie ; quatre à zéro, c’est une <b>Razzia</b>.</p>'
     +'<p><b>Couleur et Accord des piliers en duel :</b> quatre cartes visibles de même couleur au sommet de tes plis donnent <b>40 points</b> au pilier de cette couleur. Si la carte de la couleur commune fait partie du pli que tu viens de gagner sur la quatrième colonne, elle reste visible au sommet pour compléter Couleur. Si chacune des quatre cartes visibles correspond à son propre pilier, l’Accord donne <b>10 points à chaque pilier</b>. Avec trois piliers déjà assortis, la carte de la bonne couleur reste visible si elle fait partie du pli que tu viens de gagner sur le quatrième pilier. Ces bonus se déclenchent une fois par joueur et par partie, hors Donne du jour.</p>'
+    +'<p><b>La Suite en duel :</b> seules les valeurs 10, 20, 30, 40 ou 20, 30, 40, 50 visibles au sommet des quatre plis comptent, dans n’importe quel ordre et avec toutes les couleurs. Elle rapporte <b>20 points au pilier du pli qui la complète</b>, une fois par joueur et par partie, hors Donne du jour. Elle se cumule avec les autres bonus.</p>'
     +'<p><b>La Balance finale en duel :</b> si la partie se termine à égalité, chacun reçoit quatre cartes face cachée. Vous posez chacun une carte à tour de rôle, puis les deux cartes se révèlent ensemble. Le total le plus élevé après quatre duels remporte la partie. Si les totaux sont encore égaux, une nouvelle pesée commence.</p>'
     +'<p><b>Une fin de partie à cartes connues :</b> la partie dure 16 manches et le paquet entier se joue. Quand la pioche est vide, tu as vu passer toutes les autres cartes : tu sais exactement ce qui reste dans la main adverse. Compte, et garde de quoi reprendre le pilier qui te manque.</p>'
     +'<p><b>Le mode Classique</b> (paramètres → Verdict) : le plus gros total gagne, en 10 manches par défaut.</p>'
@@ -3350,6 +3447,7 @@ function rendre(){
       +' &nbsp;·&nbsp; <b>+'+dernier.butin+' pts</b></span>'
       +(dernier.bonusAccord?'<br><b class="couleur-annonce">Accord des piliers ! +'+dernier.bonusAccord.points+' sur chaque pilier</b>':'')
       +(dernier.bonusCouleur?'<br><b class="couleur-annonce">Couleur '+dernier.bonusCouleur.pilier+' ! +'+dernier.bonusCouleur.points+'</b>':'')
+      +(dernier.bonusSuite?'<br><b class="couleur-annonce">Suite '+dernier.bonusSuite.valeurs.join(' · ')+' ! +'+dernier.bonusSuite.points+' sur '+dernier.bonusSuite.pilier+'</b>':'')
       +(dernier.bonus?'<br><b style="color:#F0D060">Équilibre des 4 piliers : +40 points !</b>':'')
       +(dernier.egalite?'<br><i style="font-size:11px">égalité — avantage à celui qui a ouvert</i>':'')
       +(function(){var g=dernier.gagnant===dernier.ouvreur?dernier['c'+dernier.ouvreur]:dernier['c'+(dernier.ouvreur===1?2:1)];
@@ -4334,6 +4432,7 @@ function rendreFin(){
     +(B.verdict==='piliers'?(B.razzia&&!equilibreQuatre?'<div class="razzia">RAZZIA</div>':'')+tableauFrontsHTML(B,{1:'Toi',2:'Elle'})+decisiveFinHTML()+(equilibreQuatre?'':'<p class="verdict-fin">'+phraseVerdict(B)+'</p>'):'')
     +'<p style="color:#8b8397;font-size:12px">'+(equilibreQuatre?(P.manche-1)+'/'+P.total+' manches jouées':P.total+' manches')+' · '
     +Object.keys(P.plis).map(function(p){return p+" "+P.plis[p].length;}).join(" · ")+'</p>'
+    +revoirPlisHTML(P)
     +'<div class="bilan">'+Object.keys(P.plis).map(function(p){
         if(!P.plis[p].length) return "";
         var mien=P.plis[p].filter(function(c){return c.gagnePar===1;});
