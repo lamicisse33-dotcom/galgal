@@ -13,10 +13,11 @@
      Il n'y a plus à y toucher : la page vient du réseau quand il y en a,
      et les fichiers gardés se rafraîchissent tout seuls derrière.
    ═══════════════════════════════════════════════════════════════════════ */
-const VERSION = "atout-vie-v24";
+const VERSION = "atout-vie-v25";
 const COQUILLE = [
   "./",
   "./index.html",
+  "./qr-atoutvie.svg",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",
