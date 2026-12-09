@@ -95,6 +95,7 @@ body{margin:0;background:#0a0714;color:var(--text);font-family:'Crimson Text',Ge
 .pile{position:absolute;inset:0;pointer-events:none;z-index:1}
 .slot .dessus{position:absolute;inset:0;z-index:5}
 .slot .prise-arrivee{position:absolute;inset:0;z-index:6;pointer-events:none}
+.slot .prise-arrivee.prise-dessous{z-index:4}
 .pile.elle .cpt{top:3px;bottom:auto}
 .pile .c{position:absolute;inset:0;border-radius:7px;overflow:hidden;
   box-shadow:0 2px 6px rgba(0,0,0,.65)}
@@ -972,9 +973,18 @@ function resoudreManche(p, coup) {
   // `gagnePar` dit de quel CÔTÉ la carte se range : celui du vainqueur.
   // `manche` permet à l'écran de montrer les cartes dans leur emplacement le
   // temps du verdict, avant qu'elles ne rejoignent visuellement la pile.
-  p.plis[pilierGagnant].push(
+  const prises = [
     { ...cO, par: ouvreur, gagnePar: gagnant, morte: gagnant !== ouvreur, manche: p.manche },
-    { ...cS, par: second,  gagnePar: gagnant, morte: gagnant !== second, manche: p.manche });
+    { ...cS, par: second,  gagnePar: gagnant, morte: gagnant !== second, manche: p.manche }
+  ];
+  const accordDisponible = !p.donne && !p.historique.some(h=>h.bonusAccord?.joueur===gagnant);
+  // Si trois sommets sont déjà à leur place, la carte du pilier complète
+  // l’Accord en restant visible, quel que soit l’ordre de pose.
+  if(accordDisponible && prises[0].pilier===pilierGagnant && prises[1].pilier!==pilierGagnant &&
+     sommetsDesPlis(p,gagnant).every((sommet,i)=>PILIERS[i]===pilierGagnant || sommet===PILIERS[i])){
+    prises.reverse();
+  }
+  p.plis[pilierGagnant].push(...prises);
 
   if(!p.piliersGagnes[gagnant].includes(pilierGagnant)) p.piliersGagnes[gagnant].push(pilierGagnant);
   var bonus=0;
@@ -993,8 +1003,7 @@ function resoudreManche(p, coup) {
        !p.historique.some(function(h){return h.bonusCouleur?.joueur===gagnant;})){
       bonusCouleur={joueur:gagnant,pilier:couleur,points:40};
     }
-    if(sommets.every(function(pilier,i){return pilier===PILIERS[i];}) &&
-       !p.historique.some(function(h){return h.bonusAccord?.joueur===gagnant;})){
+    if(accordDisponible && sommets.every(function(pilier,i){return pilier===PILIERS[i];})){
       bonusAccord={joueur:gagnant,points:10};
     }
     var pointsSpeciaux=(bonusCouleur?bonusCouleur.points:0)+(bonusAccord?bonusAccord.points*PILIERS.length:0);
@@ -2613,9 +2622,11 @@ function volAimant(){
       v.remove();
       if(!encoreSurTable()) return;
       aimantFait=manche.manche;
-      // Déposer la carte au-dessus du pli sans reconstruire ni déplacer le tas.
+      // Pendant l’Accord, le sommet visible suit l’ordre enregistré par le moteur.
+      var pli=P.plis[manche.pilierGagnant];
+      var priseDessous=manche.bonusAccord && !pli[pli.length-1].morte;
       var prise=document.createElement("div");
-      prise.className="prise-arrivee";
+      prise.className="prise-arrivee"+(priseDessous?" prise-dessous":"");
       prise.innerHTML=carteHTML(carte);
       arr.parentElement.appendChild(prise);
       if(manche.bonusAccord)animerAccord(manche.bonusAccord);
@@ -2643,7 +2654,8 @@ function animerAccord(bonus){
     var med=document.querySelector('.mat .med[data-p="'+pilier+'"]');
     if(!slot||!med)return;
     var cartes=slot.querySelectorAll('.pile .c');
-    var carte=slot.querySelector('.prise-arrivee') || cartes[cartes.length-1];
+    var prise=slot.querySelector('.prise-arrivee');
+    var carte=prise?.classList.contains('prise-dessous')?slot.querySelector('.dessus'):(prise||cartes[cartes.length-1]);
     if(!carte)return;
     var gain=document.createElement('b');
     gain.className='accord-gain';
@@ -2990,7 +3002,7 @@ function aideHTML(){
     +'<p><b>Les points :</b> la plus forte carte gagne la somme des deux valeurs. À égalité, celui qui ouvre gagne. L’ouverture alterne à chaque manche. Exemple : Santé 40 bat Argent 25 et rapporte 65 points.</p>'
     +'<p>Les deux cartes sont rangées dans le pilier du vainqueur et ne se rejouent plus. Chacun repioche automatiquement tant que la pioche contient des cartes.</p>'
     +'<p><b>Le verdict Piliers :</b> une manche gagnée met tout le pot sur le pilier de ta carte gagnante. À la fin, chaque pilier va à qui y a gagné le plus de points — à égalité, 0-0 compris, il n’est à personne. Le plus de piliers gagne la partie ; quatre à zéro, c’est une <b>Razzia</b>.</p>'
-    +'<p><b>Couleur et Accord des piliers en duel :</b> quatre cartes visibles de même couleur au sommet de tes plis donnent <b>40 points</b> au pilier de cette couleur. Si chacune des quatre cartes visibles correspond à son propre pilier, l’Accord donne <b>10 points à chaque pilier</b>. Ces bonus se déclenchent une fois par joueur et par partie, hors Donne du jour.</p>'
+    +'<p><b>Couleur et Accord des piliers en duel :</b> quatre cartes visibles de même couleur au sommet de tes plis donnent <b>40 points</b> au pilier de cette couleur. Si chacune des quatre cartes visibles correspond à son propre pilier, l’Accord donne <b>10 points à chaque pilier</b>. Avec trois piliers déjà assortis, la carte de la bonne couleur reste visible si elle fait partie du pli que tu viens de gagner sur le quatrième pilier. Ces bonus se déclenchent une fois par joueur et par partie, hors Donne du jour.</p>'
     +'<p><b>La Balance finale en duel :</b> si la partie se termine à égalité, chacun reçoit quatre cartes face cachée. Vous posez chacun une carte à tour de rôle, puis les deux cartes se révèlent ensemble. Le total le plus élevé après quatre duels remporte la partie. Si les totaux sont encore égaux, une nouvelle pesée commence.</p>'
     +'<p><b>Une fin de partie à cartes connues :</b> la partie dure 16 manches et le paquet entier se joue. Quand la pioche est vide, tu as vu passer toutes les autres cartes : tu sais exactement ce qui reste dans la main adverse. Compte, et garde de quoi reprendre le pilier qui te manque.</p>'
     +'<p><b>Le mode Classique</b> (paramètres → Verdict) : le plus gros total gagne, en 10 manches par défaut.</p>'
