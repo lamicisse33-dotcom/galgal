@@ -2907,7 +2907,7 @@ function dimensionsJeu(){
 var resizeJeu;
 function adapterEcran(){
   clearTimeout(resizeJeu);
-  resizeJeu=setTimeout(function(){if(P&&!drag){rendre();}},120);
+  resizeJeu=setTimeout(function(){if(P&&!drag&&etape!=="balance"&&etape!=="fin"){rendre();}},120);
 }
 window.addEventListener('resize',adapterEcran);
 window.addEventListener('orientationchange',adapterEcran);
@@ -3731,6 +3731,7 @@ function spectacleEquilibreHTML(gagnant){
 }
 
 function rendreFin(){
+  etape='fin';
   if(P.mode==='table4')return rendreFin4();
   var B=bilanPartie(P), s1=B.principal[1], s2=B.principal[2], gagne=B.gagnant===1, nul=B.gagnant===null;
   var equilibreQuatre=P.equilibreQuatre===B.gagnant && B.razzia;
