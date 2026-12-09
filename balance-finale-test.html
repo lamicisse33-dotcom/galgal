@@ -613,6 +613,14 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
 .bal-scene.is-3d .bal-fleau {z-index:2}
 .bal-scene.is-3d .bal-poids {bottom:auto;transform:translate(-50%,-90%) translateZ(0)}
 .bal-scene.is-3d .bal-poids:not(:empty) {filter:drop-shadow(3px 8px 5px #0008)}
+.bal-detail {width:min(100%,440px);margin:4px auto 8px;text-align:left;border:1px solid #aa86464d;border-radius:12px;background:#0b1824}
+.bal-detail summary {cursor:pointer;padding:10px 14px;color:#ffe0a0;text-align:center;list-style-position:inside}
+.bal-detail summary:focus-visible {outline:2px solid #ffdfa0;outline-offset:3px}
+.bal-detail table {width:100%;border-collapse:collapse;table-layout:fixed;font-size:clamp(14px,3.5vw,18px);color:#f5e6c8}
+.bal-detail th,.bal-detail td {padding:6px 10px;text-align:center;border-top:1px solid #aa86464d;overflow-wrap:anywhere}
+.bal-detail tbody td {vertical-align:top}
+.bal-detail tbody small {display:block;color:#e2d1ae}
+.bal-detail tfoot {color:#ffe0a0}
 .balance-finale .bal-revelations {min-height:1.12em;color:#fbdf9f;font-size:clamp(13px,3.5vw,17px)}
 
 </style></head><body>
@@ -3122,7 +3130,8 @@ function tableauFrontsHTML(B,noms){
     }).join('')+'</table>';
 }
 function decisiveFinHTML(){
-  if(P.balance?.jouee)return '<p class="note">Balance finale · Toi '+P.balance.totaux[1]+' · Elle '+P.balance.totaux[2]+'</p>';
+  if(P.balance?.jouee)return '<p class="note">Balance finale · Toi '+P.balance.totaux[1]+' · Elle '+P.balance.totaux[2]+'</p>'
+    +detailBalanceHTML(P.balance,true);
   var d=P.decisive;if(!d||!d.joue)return '';
   return '<p class="note">Manche décisive sur '+(d.pilier==='Santé'||d.pilier==='Spiritualité'?'la ':'l’')+d.pilier+' : '
     +d.poses.map(function(x){return nomJoueur(x.joueur)+' '+x.valeur+(x.morte?' (hors pilier)':'');}).join(' · ')+'.</p>';
@@ -3847,6 +3856,20 @@ function repeser(){
   if(!P.balance || P.balance.jouee || P.balance.poses.length!==4 || volBalance)return;
   preparerBalance(P);sauverPartie();rendreBalance();programmerBalance(P);
 }
+function detailBalanceHTML(pesee, ouvert){
+  if(!pesee.poses.length)return "";
+  var lignes=pesee.poses.map(function(pose,i){
+    var cellules=[1,2].map(function(camp){
+      var carte=pose[camp];
+      return '<td><strong>'+carte.pts+'</strong><small>'+carte.nom+'</small></td>';
+    }).join("");
+    return '<tr><th scope="row">'+(i+1)+'</th>'+cellules+'</tr>';
+  }).join("");
+  return '<details class="bal-detail"'+(ouvert?' open':'')+'><summary>Détail des points</summary>'
+    +'<table><thead><tr><th scope="col">Duel</th><th scope="col">Toi</th><th scope="col">Elle</th></tr></thead>'
+    +'<tbody>'+lignes+'</tbody><tfoot><tr><th scope="row">Total</th><td>'+pesee.totaux[1]
+    +'</td><td>'+pesee.totaux[2]+'</td></tr></tfoot></table></details>';
+}
 function rendreBalance(animer){
   var b=P.balance, derniere=b.poses[b.poses.length-1], ecart=b.totaux[1]-b.totaux[2];
   var campActif=tourDeBalance(b);
@@ -3887,6 +3910,8 @@ function rendreBalance(animer){
   }
   h+='<p class="bal-revelations" aria-live="polite">'
     +(derniere&&!b.enCours?'Toi '+derniere[1].pts+' '+derniere[1].nom+' · Elle '+derniere[2].pts+' '+derniere[2].nom:'')+'</p>';
+  var detailOuvert=document.querySelector(".balance-finale .bal-detail")?.open;
+  h+=detailBalanceHTML(b,detailOuvert);
   document.getElementById("app").innerHTML=h+'</section>';
   return monterBalance3D(inclinaison,animer);
 }
