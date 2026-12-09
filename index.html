@@ -10,11 +10,13 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>ATOUT VIE — par KHALAM</title>
-<meta name="description" content="Quatre piliers — Spiritualité, Amour, Santé, Argent. Une carte, la plus forte l'emporte. Le jeu de cartes KHALAM, gratuit, sans compte.">
+<meta name="description" content="ATOUT VIE, création originale de KHALAM : jeu de cartes stratégique à quatre piliers, combinaisons inédites, Balance finale, duel et table à quatre. Gratuit, sans compte.">
+<meta name="author" content="KHALAM">
+<meta name="copyright" content="© 2026 KHALAM — Tous droits réservés.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="KHALAM">
 <meta property="og:title" content="ATOUT VIE — le jeu de cartes KHALAM">
-<meta property="og:description" content="Quatre piliers de la vie, une carte, la plus forte l'emporte. Joue contre la Sage, relève la donne du jour.">
+<meta property="og:description" content="Une création originale de KHALAM : quatre piliers, Couleur, Accord, Suite et Balance finale. Joue contre la Sage ou relève la donne du jour.">
 <meta property="og:url" content="https://atoutvie.khalam.app/">
 <meta property="og:image" content="https://atoutvie.khalam.app/partage.png">
 <meta property="og:image:width" content="1200">
@@ -22,7 +24,7 @@
 <meta property="og:locale" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ATOUT VIE — le jeu de cartes KHALAM">
-<meta name="twitter:description" content="Quatre piliers de la vie, une carte, la plus forte l'emporte.">
+<meta name="twitter:description" content="ATOUT VIE, création originale de KHALAM : quatre piliers, stratégie, combinaisons et Balance finale.">
 <meta name="twitter:image" content="https://atoutvie.khalam.app/partage.png">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Crimson+Text:ital@0;1&display=swap" rel="stylesheet">
 <style>
@@ -3093,6 +3095,7 @@ function reglagesHTML(){
     +'<button class="fermer" onclick="reglagesOuverts=false;ouvrirTableau()"'+(P.jokers[1].length?'':' disabled')+'>🃏 Mes jokers ('+P.jokers[1].length+')</button>'
     +(!dejaPosee() ? (invitation ? '<button class="fermer" onclick="document.getElementById(\'poser-oui\').click()">Installer ATOUT VIE</button>' : '<div class="note">Pour installer : '+(surIphone()?'Partager, puis « Sur l’écran d’accueil ».':'menu du navigateur, puis « Installer l’application ».')+'</div>') : '')
     +(swEnAttente?'<button class="fermer" onclick="appliquerMaj()">Mettre à jour le jeu</button>':'')
+    +'<div class="note">© 2026 KHALAM · Tous droits réservés.<br><a href="a-propos.html" target="_blank" rel="noopener" style="color:#f4d583;text-decoration:underline">Découvrir ATOUT VIE · Création et droits de KHALAM</a></div>'
     +'<button class="fermer" onclick="fermerReglages()">Fermer</button>'
     +'</div></div>';
 }
@@ -3101,6 +3104,7 @@ function aideHTML(){
   if(!aideOuverte)return '';
   return '<div class="voile"><div class="tableau" style="font-size:14px;line-height:1.5">'
     +'<h3>COMMENT JOUER</h3>'
+    +'<p><b>ATOUT VIE — création originale de KHALAM.</b> Un jeu imaginé, conçu et développé de bout en bout par KHALAM. <a href="a-propos.html" target="_blank" rel="noopener" style="color:#f4d583;text-decoration:underline">Découvrir ATOUT VIE · Création et droits de KHALAM</a></p>'
     +'<p><b>Le but :</b> remporter le plus de piliers (verdict Piliers, par défaut) — ou finir avec le plus de points (Classique). Chacun reçoit 10 cartes et 2 jokers. Les 12 cartes restantes forment la pioche.</p>'
     +'<p><b>Les quatre piliers :</b> Spiritualité, Amour, Santé et Argent. Chacun contient les valeurs 5, 10, 15, 20, 25, 30, 40 et 50.</p>'
     +'<p><b>Une manche :</b> choisis un pilier puis une carte de ce pilier — ou touche directement la carte, ce qui choisit son pilier. L’autre joueur doit prendre un pilier différent, sauf s’il ne possède aucune autre possibilité avec ses cartes. La carte adverse reste cachée jusqu’au résultat.</p>'
@@ -3110,6 +3114,9 @@ function aideHTML(){
     +'<p><b>Couleur et Accord des piliers en duel :</b> quatre cartes visibles de même couleur au sommet de tes plis donnent <b>40 points</b> au pilier de cette couleur. Si la carte de la couleur commune fait partie du pli que tu viens de gagner sur la quatrième colonne, elle reste visible au sommet pour compléter Couleur. Si chacune des quatre cartes visibles correspond à son propre pilier, l’Accord donne <b>10 points à chaque pilier</b>. Avec trois piliers déjà assortis, la carte de la bonne couleur reste visible si elle fait partie du pli que tu viens de gagner sur le quatrième pilier. Ces bonus se déclenchent une fois par joueur et par partie, hors Donne du jour.</p>'
     +'<p><b>La Suite en duel :</b> seules les valeurs 10, 20, 30, 40 ou 20, 30, 40, 50 visibles au sommet des quatre plis comptent, dans n’importe quel ordre et avec toutes les couleurs. Elle rapporte <b>20 points au pilier du pli qui la complète</b>, une fois par joueur et par partie, hors Donne du jour. Elle se cumule avec les autres bonus.</p>'
     +'<p><b>La Balance finale en duel :</b> si la partie se termine à égalité, chacun reçoit quatre cartes face cachée. Vous posez chacun une carte à tour de rôle, puis les deux cartes se révèlent ensemble. Le total le plus élevé après quatre duels remporte la partie. Si les totaux sont encore égaux, une nouvelle pesée commence.</p>'
+    +'<p><b>Victoire automatique par Équilibre :</b> en duel au verdict Piliers, hors Donne du jour, si la pioche est vide et que tu domines les quatre piliers alors que tu as exactement quatre cartes en main, tu remportes immédiatement la partie.</p>'
+    +'<p><b>Dernier Défi :</b> en duel au verdict Piliers, hors Donne du jour, si tu es mené en nombre de piliers pendant les deux derniers plis, tu peux une fois défier un pilier adverse disponible avec une carte de ta main, même si sa couleur diffère.</p>'
+    +'<p><b>Revoir les plis :</b> après la partie, utilise le curseur et les flèches pour retrouver les cartes jouées, le vainqueur, les points et les bonus de chaque pli. Ton nom et ton historique des scores restent sur ton appareil.</p>'
     +'<p><b>Une fin de partie à cartes connues :</b> la partie dure 16 manches et le paquet entier se joue. Quand la pioche est vide, tu as vu passer toutes les autres cartes : tu sais exactement ce qui reste dans la main adverse. Compte, et garde de quoi reprendre le pilier qui te manque.</p>'
     +'<p><b>Le mode Classique</b> (paramètres → Verdict) : le plus gros total gagne, en 10 manches par défaut.</p>'
     +'<p><b>Bonus Équilibre (Classique) :</b> remporte au moins une manche dans chacun des quatre piliers pour gagner <b>40 points supplémentaires, une seule fois par partie et par joueur</b>. Capturer une carte d’un autre pilier ne valide pas ce pilier. Ce bonus n’est pas doublé par le Multiplicateur.</p>'
@@ -3118,6 +3125,7 @@ function aideHTML(){
     +'<p><b>La donne du jour :</b> chaque jour (jour de Dakar), la même main pour tout le monde — toujours en duel, contre la Sage, au verdict Piliers en 16 manches, quels que soient tes réglages. Ta première tentative est celle qui compte ; les suivantes sont de l’entraînement. Compare ton score avec tes amis.</p>'
     +'<p><b>La table à 4 :</b> toi et Nord contre Est et Ouest. 8 cartes chacun, pas de pioche, 8 manches, un joker chacun. L’ouvreur pose face cachée, puis chacun prend un pilier <b>encore libre</b> — quatre joueurs, quatre piliers. La plus forte des quatre gagne la somme des quatre pour son équipe. Tu peux <b style="color:#ff8a8a">contester</b> le pilier d’un adversaire : tu poses ta carte dessus, rien n’est vérifié ; en fin de manche, la plus forte des deux cartes de ce pilier gagne leur somme en plus. Une carte posée sur un pilier qui n’est pas le sien vaut 0 — dans la manche comme dans la contestation ; c’est aussi la seule issue quand tu n’as aucune carte d’un pilier libre. Un pilier ne se conteste qu’une fois ; à égalité sur un pilier contesté, le premier posé gagne. À égalité entre les quatre cartes, le premier posé gagne aussi. En Piliers, chaque pilier va à l’équipe qui y a le plus de points ; la prime d’une contestation va au pilier contesté ; la manche décisive se joue à quatre, une carte chacun, et l’équipe de la plus forte gagne. En Classique, le bonus Équilibre de 40 est collectif : il tombe quand ton équipe a gagné une manche sur chacun des quatre piliers. Le Bouclier protège les deux coéquipiers.</p>'
     +'<p><b>Durée :</b> 16 manches par défaut en Piliers, 10 en Classique. Le choix 8, 10, 12 ou 16 dans les paramètres est conservé pour les prochaines parties, pour chaque verdict.</p>'
+    +'<p class="note">© 2026 KHALAM — Tous droits réservés. ATOUT VIE est une création originale de KHALAM, imaginée, conçue et développée de bout en bout. La reproduction, la copie, la diffusion ou l’adaptation non autorisée du jeu et de ses éléments protégés sont formellement interdites, sous réserve des exceptions légales.</p>'
     +'<button class="fermer" onclick="aideOuverte=false;ouvrirReglages()">Retour aux paramètres</button></div></div>';
 }
 
@@ -3685,7 +3693,7 @@ function choisirNomJoueur(reprise){
   var app=document.getElementById("app");
   app.innerHTML='<section class="fiche-joueur"><h1>Atout Vie</h1><p>Entre ton nom pour retrouver les scores de tes parties sur cet appareil.</p>'
     +'<form><label for="nom-atout">Ton nom de joueur</label><input required id="nom-atout" maxlength="32" autocomplete="nickname">'
-    +'<button class="act">'+(reprise?"Reprendre ma partie":"Jouer")+'</button></form></section>';
+    +'<button class="act">'+(reprise?"Reprendre ma partie":"Jouer")+'</button></form><p class="note">Création originale de KHALAM · © 2026 · Tous droits réservés.<br><a href="a-propos.html" target="_blank" rel="noopener" style="color:#f4d583;text-decoration:underline">Découvrir ATOUT VIE · Création et droits de KHALAM</a></p></section>';
   var formulaire=app.querySelector("form"),champ=app.querySelector("input");
   champ.addEventListener("input",function(){champ.setCustomValidity("");});
   formulaire.addEventListener("submit",function(e){
@@ -3818,6 +3826,7 @@ function guideHTML(){
     +'<div class="pas"><div class="num">2</div><div><b>Pose une carte</b> de ce pilier : glisse-la, ou touche-la deux fois.</div></div>'
     +'<div class="pas"><div class="num">3</div><div><b>La plus forte gagne la somme des deux.</b> '+(verdictJeu==='piliers'?'Elle va sur le pilier de ta carte : prends la tête du plus de piliers.':verdictJeu==='equilibre'?'Elle remplit le pilier de ta carte : ne laisse aucun pilier vide.':'Gagne une manche dans les quatre piliers : +40.')+' Tes jokers : bouton 🃏 sous le plateau.</div></div>'
     +'<p style="font-size:12px;color:#8b8397">Compte les cartes : il y en a 32, toujours les mêmes.</p>'
+    +'<p class="note">© 2026 KHALAM · Tous droits réservés. <a href="a-propos.html" target="_blank" rel="noopener" style="color:#f4d583;text-decoration:underline">Découvrir ATOUT VIE · Création et droits de KHALAM</a></p>'
     +'<button class="fermer or" onclick="fermerGuide()">Jouer</button></div></div>';
 }
 
