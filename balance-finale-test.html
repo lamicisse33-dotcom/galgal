@@ -894,10 +894,9 @@ function resoudreManche(p, coup) {
 
   /* LES JOKERS
        Brakeur (j1)        — remporte TOUT le pot, quelle que soit la carte
-       Multiplicateur (j2) — double le total des deux cartes
-       Bouclier (j4)       — DÉFENSIF : celui qui l'active ne peut être ni
-                             braqué, ni frappé par un multiplicateur.
-     Chacun peut en jouer un ; le bouclier annule l'offensive adverse. */
+       Multiplicateur (j2) — double le pot pour le vainqueur du pli
+       Bouclier (j4)       — bloque le Brakeur adverse pendant deux manches.
+     Chaque joueur peut jouer un joker par manche. */
   const jok = { 1: coup.joker || null, 2: coup.joker2 || null };
   const carteJoker = { 1: null, 2: null };
   [1, 2].forEach(c => {
@@ -911,14 +910,14 @@ function resoudreManche(p, coup) {
   [1, 2].forEach(c => { if (jok[c] === "j4") p.bouclier[c] = tirerBouclier(p.rnd); });
   const protege = { 1: consommerBouclier(p, 1), 2: consommerBouclier(p, 2) };
 
-  /* Le bouclier ne neutralise QUE le Brakeur et le Multiplicateur.
-     Et quand il les bloque, l'attaque n'a pas eu lieu : le joker bloqué
-     N'EST PAS PERDU, il retourne dans la main de son propriétaire. */
+  /* Le Bouclier bloque le Brakeur. Le premier blocage rend son joker
+     à son propriétaire. Au deuxième, le joker est brisé. */
   const bloque = { 1: false, 2: false };
   const perdu  = { 1: null, 2: null };   // brisé au second blocage
   [1, 2].forEach(c => {
     const adv = c === 1 ? 2 : 1;
-    if (jok[c] !== "j1" && jok[c] !== "j2") return;
+    if (jok[c] === "j2") {butin *= 2; return;}
+    if (jok[c] !== "j1") return;
     if (protege[adv]) {
       bloque[c] = true;
       /* Première tentative bloquée : il le récupère.
@@ -928,8 +927,7 @@ function resoudreManche(p, coup) {
       else perdu[c] = jok[c];
       return;
     }
-    if (jok[c] === "j1") gagnant = c;           // le Brakeur rafle le pot
-    if (jok[c] === "j2") butin = butin * 2;     // le Multiplicateur double
+    gagnant = c; // Le Brakeur rafle le pot.
   });
   const joker = jok[1];
 
@@ -1782,9 +1780,9 @@ function jouerFantomeSur(p){
        pilier libre : on pose alors n'importe quelle carte sur un pilier
        libre, elle vaut 0.
      · Jokers : Brakeur → son équipe rafle le pot ; Multiplicateur → le pot
-       double ; Bouclier → deux manches de protection pour SON ÉQUIPE
-       contre ces deux-là (un joker bloqué revient, brisé au second
-       blocage) ; Fantôme → n'importe quel pilier, 5 à 50 à la pose.
+       double pour l'équipe gagnante ; Bouclier → deux manches de protection
+       pour son équipe contre le Brakeur adverse (rendu au premier blocage,
+       brisé au second) ; Fantôme → n'importe quel pilier, 5 à 50 à la pose.
      · Bonus Équilibre : une manche gagnée dans chacun des quatre piliers
        → +40 pour l'équipe, une fois par partie.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -1876,7 +1874,8 @@ function resoudreManche4(p,coups){
 
   var bloque={},perdu={};
   poses.forEach(function(x){
-    if(x.joker!=="j1"&&x.joker!=="j2")return;
+    if(x.joker==="j2"){butin*=2;return;}
+    if(x.joker!=="j1")return;
     var adv=EQUIPE[x.joueur]==="nous"?"eux":"nous";
     if(equipeProtegee[adv]){
       bloque[x.joueur]=true;
@@ -1884,8 +1883,7 @@ function resoudreManche4(p,coups){
       if(jokerCarte[x.joueur].bloques<2)p.jokers[x.joueur].push(jokerCarte[x.joueur]);else perdu[x.joueur]=x.joker;
       return;
     }
-    if(x.joker==="j1")gagnant=x;
-    if(x.joker==="j2")butin*=2;
+    gagnant=x;
   });
   var equipe=EQUIPE[gagnant.joueur];
   p.scores[equipe]+=butin;
@@ -2804,11 +2802,11 @@ var JOKERS_EFFET={
       jouable:function(){ return etape==="poser"; },
       quand:"au moment de poser ta carte"},
   j2:{pret:true, icone:"✖️", nom:"Multiplicateur",
-      eff:"Double le total des deux cartes. Attention : si tu perds la manche, tu doubles les points de l'adversaire.",
+      eff:"Double le pot pour le vainqueur du pli. Si tu perds la manche, l’adversaire empoche le double, même avec un Bouclier.",
       jouable:function(){ return etape==="poser"; },
       quand:"au moment de poser ta carte"},
   j4:{pret:true, icone:"🛡️", nom:"Bouclier",
-      eff:"Protège cette manche et la suivante contre le Brakeur et le Multiplicateur adverses.",
+      eff:"Bloque le Brakeur adverse cette manche et la suivante. Le Multiplicateur s’applique dans les deux cas.",
       jouable:function(){ return etape==="poser"; },
       quand:"au moment de poser ta carte"}
 };
@@ -2888,7 +2886,7 @@ function aideHTML(){
     +'<p><b>Une fin de partie à cartes connues :</b> la partie dure 16 manches et le paquet entier se joue. Quand la pioche est vide, tu as vu passer toutes les autres cartes : tu sais exactement ce qui reste dans la main adverse. Compte, et garde de quoi reprendre le pilier qui te manque.</p>'
     +'<p><b>Le mode Classique</b> (paramètres → Verdict) : le plus gros total gagne, en 10 manches par défaut.</p>'
     +'<p><b>Bonus Équilibre (Classique) :</b> remporte au moins une manche dans chacun des quatre piliers pour gagner <b>40 points supplémentaires, une seule fois par partie et par joueur</b>. Capturer une carte d’un autre pilier ne valide pas ce pilier. Ce bonus n’est pas doublé par le Multiplicateur.</p>'
-    +'<p><b>Brakeur :</b> remporte le pot même avec une carte plus faible ; le pot va sur ton pilier, et si l’adversaire avait joué un Multiplicateur non bloqué, tu emportes le pot doublé.<br><b>Multiplicateur :</b> double le pot pour celui qui gagne la manche, même si c’est l’adversaire — joue-le quand tu tiens la manche.<br><b>Bouclier :</b> neutralise les jokers offensifs adverses (Brakeur, Multiplicateur) pendant la manche où tu le poses et la suivante — même si leur effet aurait pu te profiter. Un joker bloqué revient en main de son propriétaire la première fois ; au deuxième blocage, il est détruit.<br><b>Fantôme :</b> remplace ta carte, sur le pilier choisi, avec une valeur surprise de 5 à 50, tirée au moment de la pose ; tu ne pioches pas pour ce coup. Il se choisit avant les cartes ; les autres jokers se choisissent après les piliers. Un seul joker peut être joué par joueur et par manche.</p>'
+    +'<p><b>Brakeur :</b> remporte le pot même avec une carte plus faible ; le pot va sur ton pilier, et si l’adversaire avait joué un Multiplicateur, tu emportes le pot doublé.<br><b>Multiplicateur :</b> double le pot pour celui qui gagne la manche, même si c’est l’adversaire — joue-le quand tu tiens la manche.<br><b>Bouclier :</b> bloque le Brakeur adverse pendant la manche où tu le poses et la suivante. Le Multiplicateur s’applique même sous Bouclier. Le Brakeur revient en main la première fois qu’il est bloqué. Au deuxième blocage, il est détruit.<br><b>Fantôme :</b> remplace ta carte, sur le pilier choisi, avec une valeur surprise de 5 à 50, tirée au moment de la pose ; tu ne pioches pas pour ce coup. Il se choisit avant les cartes ; les autres jokers se choisissent après les piliers. Un seul joker peut être joué par joueur et par manche.</p>'
     +'<p><b>Deux adversaires :</b> l’Apprentie joue ses grosses cartes, revient sur les piliers où elle est derrière de peu et jette ses petites cartes là où elle est trop loin (en Classique : elle vise les piliers qu’elle n’a pas encore gagnés). La Sage compte les cartes posées, devine ce qui te reste, prend la tête des piliers disputés et sacrifie le pilier perdu d’avance quand elle en tient deux. Compte toi aussi : 32 cartes, tu en vois une sur deux.</p>'
     +'<p><b>La donne du jour :</b> chaque jour (jour de Dakar), la même main pour tout le monde — toujours en duel, contre la Sage, au verdict Piliers en 16 manches, quels que soient tes réglages. Ta première tentative est celle qui compte ; les suivantes sont de l’entraînement. Compare ton score avec tes amis.</p>'
     +'<p><b>La table à 4 :</b> toi et Nord contre Est et Ouest. 8 cartes chacun, pas de pioche, 8 manches, un joker chacun. L’ouvreur pose face cachée, puis chacun prend un pilier <b>encore libre</b> — quatre joueurs, quatre piliers. La plus forte des quatre gagne la somme des quatre pour son équipe. Tu peux <b style="color:#ff8a8a">contester</b> le pilier d’un adversaire : tu poses ta carte dessus, rien n’est vérifié ; en fin de manche, la plus forte des deux cartes de ce pilier gagne leur somme en plus. Une carte posée sur un pilier qui n’est pas le sien vaut 0 — dans la manche comme dans la contestation ; c’est aussi la seule issue quand tu n’as aucune carte d’un pilier libre. Un pilier ne se conteste qu’une fois ; à égalité sur un pilier contesté, le premier posé gagne. À égalité entre les quatre cartes, le premier posé gagne aussi. En Piliers, chaque pilier va à l’équipe qui y a le plus de points ; la prime d’une contestation va au pilier contesté ; la manche décisive se joue à quatre, une carte chacun, et l’équipe de la plus forte gagne. En Classique, le bonus Équilibre de 40 est collectif : il tombe quand ton équipe a gagné une manche sur chacun des quatre piliers. Le Bouclier protège les deux coéquipiers.</p>'
