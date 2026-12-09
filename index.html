@@ -944,11 +944,11 @@ function resoudreManche(p, coup) {
     var couleur=sommets[0];
     if(couleur && sommets.every(function(pilier){return pilier===couleur;}) &&
        !p.historique.some(function(h){return h.bonusCouleur?.joueur===gagnant;})){
-      bonusCouleur={joueur:gagnant,pilier:couleur,points:20};
+      bonusCouleur={joueur:gagnant,pilier:couleur,points:40};
     }
     if(sommets.every(function(pilier,i){return pilier===PILIERS[i];}) &&
        !p.historique.some(function(h){return h.bonusAccord?.joueur===gagnant;})){
-      bonusAccord={joueur:gagnant,points:5};
+      bonusAccord={joueur:gagnant,points:10};
     }
     var pointsSpeciaux=(bonusCouleur?bonusCouleur.points:0)+(bonusAccord?bonusAccord.points*PILIERS.length:0);
     if(gagnant===1)p.s1+=pointsSpeciaux;
@@ -2859,6 +2859,7 @@ function aideHTML(){
     +'<p><b>Les points :</b> la plus forte carte gagne la somme des deux valeurs. À égalité, celui qui ouvre gagne. L’ouverture alterne à chaque manche. Exemple : Santé 40 bat Argent 25 et rapporte 65 points.</p>'
     +'<p>Les deux cartes sont rangées dans le pilier du vainqueur et ne se rejouent plus. Chacun repioche automatiquement tant que la pioche contient des cartes.</p>'
     +'<p><b>Le verdict Piliers :</b> une manche gagnée met tout le pot sur le pilier de ta carte gagnante. À la fin, chaque pilier va à qui y a gagné le plus de points — à égalité, 0-0 compris, il n’est à personne. Le plus de piliers gagne la partie ; quatre à zéro, c’est une <b>Razzia</b>.</p>'
+    +'<p><b>Couleur et Accord des piliers en duel :</b> quatre cartes visibles de même couleur au sommet de tes plis donnent <b>40 points</b> au pilier de cette couleur. Si chacune des quatre cartes visibles correspond à son propre pilier, l’Accord donne <b>10 points à chaque pilier</b>. Ces bonus se déclenchent une fois par joueur et par partie, hors Donne du jour.</p>'
     +'<p><b>La Balance finale en duel :</b> si la partie se termine à égalité, chacun reçoit quatre cartes face cachée. Vous posez chacun une carte à tour de rôle, puis les deux cartes se révèlent ensemble. Le total le plus élevé après quatre duels remporte la partie. Si les totaux sont encore égaux, une nouvelle pesée commence.</p>'
     +'<p><b>Une fin de partie à cartes connues :</b> la partie dure 16 manches et le paquet entier se joue. Quand la pioche est vide, tu as vu passer toutes les autres cartes : tu sais exactement ce qui reste dans la main adverse. Compte, et garde de quoi reprendre le pilier qui te manque.</p>'
     +'<p><b>Le mode Classique</b> (paramètres → Verdict) : le plus gros total gagne, en 10 manches par défaut.</p>'
@@ -3190,7 +3191,7 @@ function rendre(){
     msg='<b style="font-size:15px">'+(gagne?"Tu remportes la manche":"Elle remporte la manche")+'</b>'
       +'<br><span style="white-space:nowrap">'+dernier["c1"].pts+' contre '+dernier["c2"].pts
       +' &nbsp;·&nbsp; <b>+'+dernier.butin+' pts</b></span>'
-      +(dernier.bonusAccord?'<br><b class="couleur-annonce">Accord des piliers ! +5 sur chaque pilier</b>':'')
+      +(dernier.bonusAccord?'<br><b class="couleur-annonce">Accord des piliers ! +'+dernier.bonusAccord.points+' sur chaque pilier</b>':'')
       +(dernier.bonusCouleur?'<br><b class="couleur-annonce">Couleur '+dernier.bonusCouleur.pilier+' ! +'+dernier.bonusCouleur.points+'</b>':'')
       +(dernier.bonus?'<br><b style="color:#F0D060">Équilibre des 4 piliers : +40 points !</b>':'')
       +(dernier.egalite?'<br><i style="font-size:11px">égalité — avantage à celui qui a ouvert</i>':'')
