@@ -1,108 +1,26 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   ATOUT VIE — Service Worker
-   © 2026 KHALAM (Khadi & Lamine). Tous droits réservés.
-
-   · Rend le jeu installable et jouable hors ligne.
-   · HTML : réseau d'abord, pour que tes mises à jour arrivent ; repli sur
-     le cache quand il n'y a pas de réseau.
-   · Icônes et manifeste : cache d'abord.
-   · Le nouveau service worker ATTEND que le joueur accepte la mise à jour :
-     on ne recharge jamais quelqu'un en pleine partie.
-
-   · VERSION ne sert plus qu'à NOMMER le cache et à effacer les anciens.
-     Il n'y a plus à y toucher : la page vient du réseau quand il y en a,
-     et les fichiers gardés se rafraîchissent tout seuls derrière.
-   ═══════════════════════════════════════════════════════════════════════ */
-const VERSION = "atout-vie-v37";
-const COQUILLE = [
-  "./",
-  "./index.html",
-  "./accueil.html",
-  "./online.html",
-  "./online/client.js",
-  "./online/sound.js",
-  "./online/presence.js",
-  "./online/viewport-lock.js",
-  "./online/cards.css",
-  "./qr-atoutvie.svg",
-  "./manifest.json",
-  "./icon-192.png",
-  "./icon-512.png",
-  "./apple-touch-icon.png",
-  "./icon-maskable-512.png"
-];
-
-self.addEventListener("message", function(e){
-  // Envoyé par la bannière « Mettre à jour » de la page.
-  if (e.data && e.data.type === "SKIP_WAITING") self.skipWaiting();
+/* ATOUT VIE — KHALAM. Offline-first shell, network-first navigation. */
+const VERSION="atout-vie-v38";
+const CORE=["./index.html","./accueil.html","./online.html","./a-propos.html","./online/cards.css","./online/cards.css?v=28","./online/client.js?v=42","./online/balance.js?v=1","./online/sound.js?v=2","./online/presence.js?v=3","./online/presence.js?v=4","./online/viewport-lock.js?v=1","./balance-finale-3d.js?v=1","./manifest.json","./icon-192.png","./icon-512.png","./apple-touch-icon.png","./icon-maskable-512.png","./qr-atoutvie.svg",...["accord","balance-tension","couleur-amo","couleur-arg","couleur-san","couleur-spi","equilibre"].map(n=>"./sons-combinaisons/"+n+".mp3")];
+const MUSIC="https://equilibredeschoix.khalam.app/assets/audio/equilibre-heritage-theme-v2.mp3";
+const FONT="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Crimson+Text:ital@0;1&display=swap";
+const canonical=u=>new URL(u.pathname==="/"?"./index.html":u.pathname,self.location.href).href;
+const href=p=>new URL(p,self.location.href).href;
+self.addEventListener("message",e=>{if(e.data?.type==="SKIP_WAITING")self.skipWaiting()});
+self.addEventListener("install",e=>e.waitUntil((async()=>{
+ const c=await caches.open(VERSION);
+ await Promise.all(CORE.map(async p=>{let url=href(p),r=await fetch(url,{cache:"reload"});if(!r.ok)throw Error("Offline asset unavailable: "+p);await c.put(url,r)}));
+ // External cosmetics/audio are optional: a third-party outage cannot block play.
+ await Promise.allSettled([MUSIC,FONT].map(async url=>{let r;try{r=await fetch(url,{mode:"cors",signal:AbortSignal.timeout(3500)})}catch{r=await fetch(url,{mode:"no-cors",signal:AbortSignal.timeout(3500)})}if(r.ok||r.type==="opaque")await c.put(url,r)}));
+})()));
+self.addEventListener("activate",e=>e.waitUntil((async()=>{for(let k of await caches.keys())if(k.startsWith("atout-vie-")&&k!==VERSION)await caches.delete(k);await self.clients.claim()})()));
+async function network(req,ms=4500){let ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);try{return await fetch(req,{signal:ac.signal})}finally{clearTimeout(t)}}
+async function partial(req,res){let range=req.headers.get("range");if(!range||!res||res.type==="opaque")return res;let m=/^bytes=(\d*)-(\d*)$/.exec(range);if(!m)return res;let a=await res.arrayBuffer(),len=a.byteLength,start=m[1]?Number(m[1]):Math.max(0,len-Number(m[2])),end=m[1]&&m[2]?Math.min(len-1,Number(m[2])):len-1;if(start>=len||end<start)return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+len}});return new Response(a.slice(start,end+1),{status:206,headers:{"Content-Type":res.headers.get("Content-Type")||"audio/mpeg","Content-Range":"bytes "+start+"-"+end+"/"+len,"Content-Length":String(end-start+1),"Accept-Ranges":"bytes"}})}
+self.addEventListener("fetch",e=>{
+ const req=e.request,u=new URL(req.url),same=u.origin===self.location.origin,external=u.href===MUSIC||u.href===FONT||u.origin==="https://fonts.gstatic.com";
+ if(req.method!=="GET"||(!same&&!external)||u.pathname==="/balance-finale-test.html")return;
+ const nav=same&&(req.mode==="navigate"||(req.headers.get("accept")||"").includes("text/html"));
+ if(nav){e.respondWith((async()=>{let c=await caches.open(VERSION),key=canonical(u);try{let r=await network(req);if(r.ok){await c.put(key,r.clone());return r}if(r.status<500)return r}catch{}return await c.match(key)||await c.match(href("./accueil.html"))||new Response("Ouvre ATOUT VIE une première fois avec Internet.",{status:503})})());return}
+ e.respondWith((async()=>{let c=await caches.open(VERSION),cached=await c.match(req.url);if(!cached&&same&&!u.search)cached=await c.match(canonical(u));if(cached){if(req.headers.has("range")&&cached.type==="opaque"){try{return await network(req)}catch{return cached}}return partial(req,cached)}
+ try{let r=await network(req,8000);if((r.ok&&r.status!==206)||r.type==="opaque")await c.put(req.url,r.clone());return r}catch{return new Response("",{status:503})}
+ })());
 });
-
-self.addEventListener("install", function(e){
-  e.waitUntil(
-    caches.open(VERSION).then(function(cache){
-      // Au mieux : une ressource manquante ne doit pas faire échouer
-      // l'installation entière.
-      return Promise.allSettled(COQUILLE.map(function(u){ return cache.add(u); }));
-    })
-  );
-});
-
-self.addEventListener("activate", function(e){
-  e.waitUntil(
-    caches.keys().then(function(cles){
-      return Promise.all(cles.filter(function(k){ return k !== VERSION; })
-                            .map(function(k){ return caches.delete(k); }));
-    }).then(function(){ return self.clients.claim(); })
-  );
-});
-
-self.addEventListener("fetch", function(e){
-  var req = e.request;
-  if (req.method !== "GET") return;
-  var url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  // La page d'essai doit rester indépendante du cache de la partie publique.
-  if (url.pathname === "/balance-finale-test.html") return;
-
-  var estHTML = req.mode === "navigate" ||
-                (req.headers.get("accept") || "").indexOf("text/html") !== -1;
-
-  if (estHTML){
-    e.respondWith(
-      fetch(req).then(function(res){
-        if(res.ok){var copie = res.clone();var cle = url.pathname === "/" ? "./index.html" : url.pathname; caches.open(VERSION).then(function(c){ c.put(cle, copie); });}
-        return res;
-      }).catch(function(){
-        return caches.match(req).then(function(m){ return m || caches.match(url.pathname === "/" ? "./index.html" : url.pathname).then(function(c){return c || new Response("Connexion nécessaire.",{status:503});}); });
-      })
-    );
-    return;
-  }
-
-  /* ── LE CACHE SERT, PUIS SE MET À JOUR DERRIÈRE ──────────────────────────
-
-     C'ÉTAIT LE SEUL VRAI PIÈGE DE CE FICHIER. Une icône, un manifeste,
-     n'importe quel fichier déjà gardé était servi depuis le cache POUR
-     TOUJOURS : sans toucher au numéro de version à la main, un fichier
-     corrigé n'arrivait jamais chez ceux qui avaient déjà ouvert le jeu. Et un
-     numéro qu'il faut penser à changer à chaque dépôt finit toujours par
-     être oublié — un jour, quelque part.
-
-     Maintenant on rend tout de suite ce qu'on a, pour que ce soit instantané
-     et que ça marche sans réseau, ET on redemande au serveur derrière : la
-     version corrigée est là dès l'ouverture suivante. Plus rien à
-     incrémenter, plus rien à oublier. */
-  e.respondWith(
-    caches.match(req).then(function (m) {
-      var frais = fetch(req).then(function (res) {
-        if (res && res.ok) {
-          var copie = res.clone();
-          caches.open(VERSION).then(function (c) { c.put(req, copie); });
-        }
-        return res;
-      }).catch(function () { return m; });
-      return m || frais;
-    })
-  );
-});
-
