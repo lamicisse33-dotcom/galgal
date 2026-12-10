@@ -36,8 +36,8 @@ function finish(r){
  else if(r.size===4&&e.besoinDecisive(p)){e.preparerDecisive(p);r.phase='decisive'}
  else r.phase='fin';
 }
-function start(r){r.p=r.size===4?e.nouvelleTable4({verdict:r.verdict}):e.nouvellePartie({verdict:r.verdict,manches:r.verdict==='piliers'?16:10});if(r.size===2)r.p.initiative=crypto.randomInt(1,3);r.phase='play'}
-function create(b){if(rooms.size>=500)fail('Trop de parties actives, réessaie.',503);if(![2,4].includes(b.size))fail('Choisis deux ou quatre joueurs.');let code;do{code=Array.from({length:4},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[crypto.randomInt(32)]).join('')}while(rooms.has(code));let r={code,size:b.size,verdict:b.verdict==='classique'?'classique':'piliers',players:[{seat:1,name:name(b.name),token:id()}],phase:'lobby',moves:[],version:0,updated:Date.now(),p:null};rooms.set(code,r);return {code,token:r.players[0].token,seat:1}}
+function start(r){r.resultRecorded=false;r.moves=[];r.pausedBy=null;r.lastBalance=null;r.p=r.size===4?e.nouvelleTable4({verdict:r.verdict}):e.nouvellePartie({verdict:r.verdict,manches:r.verdict==='piliers'?16:10});if(r.size===2){r.opener=r.opener?3-r.opener:crypto.randomInt(1,3);r.p.initiative=r.opener;}r.phase='play'}
+function create(b){if(rooms.size>=500)fail('Trop de parties actives, réessaie.',503);if(![2,4].includes(b.size))fail('Choisis deux ou quatre joueurs.');let code;do{code=Array.from({length:4},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[crypto.randomInt(32)]).join('')}while(rooms.has(code));let r={code,size:b.size,verdict:b.verdict==='classique'?'classique':'piliers',players:[{seat:1,name:name(b.name),token:id()}],phase:'lobby',series:{played:0,target:2,wins:b.size===4?{nous:0,eux:0}:{1:0,2:0},draws:0,results:[],ready:[],ended:false},moves:[],version:0,updated:Date.now(),p:null};rooms.set(code,r);return {code,token:r.players[0].token,seat:1}}
 function join(r,b){if(r.phase!=='lobby'||r.players.length>=r.size)fail('Cette partie est complète.',409);let player={seat:r.players.length+1,name:name(b.name),token:id()};r.players.push(player);if(r.players.length===r.size)start(r);touch(r);return {code:r.code,token:player.token,seat:player.seat}}
 function auth(r,t){let p=r.players.find(p=>p.token===t);if(!p)fail('Invitation ou session invalide.',401);return p}
 function legal(r,j){
@@ -52,6 +52,8 @@ function legal(r,j){
  return options;
 }
 function pauseRoom(r,j,b){if(!['play','balance','decisive'].includes(r.phase))fail('Aucune partie à interrompre.',409);if(b.pause){if(!r.pausedBy){r.pausedBy=j;touch(r)}}else if(r.pausedBy===j){r.pausedBy=null;touch(r)}else if(r.pausedBy)fail('Seul le joueur qui a mis en pause peut reprendre.',409);return view(r,j)}
+function recordResult(r){if(r.phase!=='fin'||r.resultRecorded)return;r.resultRecorded=true;let w=e.bilanPartie(r.p).gagnant;r.series.played++;r.series.results.push(w);if(w===null)r.series.draws++;else r.series.wins[w]++;}
+function seriesAction(r,j,b){if(r.phase!=='fin')fail('La partie n’est pas terminée.',409);if(b.match!==r.series.played)fail('La série a évolué.',409);if(b.action==='leave'){if(!r.series.ended){r.series.ended=true;r.series.leftBy=j;r.series.ready=[];touch(r)}return view(r,j)}if(b.action!=='replay'||r.series.ended)fail('La série est terminée.',409);if(!r.series.ready.includes(j)){r.series.ready.push(j);if(r.series.ready.length===r.size){if(r.series.played>=r.series.target)r.series.target+=2;r.series.ready=[];start(r)}touch(r)}return view(r,j)}
 function play(r,j,b){if(r.pausedBy)fail('La partie est en pause.',409);
  if(b.version!==r.version)fail('La partie a évolué. Actualise.',409);
  const move=legal(r,j).find(x=>x.card===b.card&&x.pilier===b.pilier&&!!x.defi===!!b.defi);
@@ -70,9 +72,9 @@ function play(r,j,b){if(r.pausedBy)fail('La partie est en pause.',409);
      r.moves=[];finish(r);
    }
  }
- touch(r);
+ if(r.phase==='fin')recordResult(r);touch(r);
 }
-function view(r,j){let p=r.p;const base={code:r.code,size:r.size,verdict:r.verdict,phase:r.phase,version:r.version,seat:j,players:r.players.map(({seat,name})=>({seat,name})),turn:current(r),pausedBy:r.pausedBy||null,moves:r.moves.map(({joueur,pilier})=>({joueur,pilier})),legal:legal(r,j)};
+function view(r,j){let p=r.p;const base={code:r.code,size:r.size,verdict:r.verdict,phase:r.phase,version:r.version,seat:j,players:r.players.map(({seat,name})=>({seat,name})),turn:current(r),pausedBy:r.pausedBy||null,series:{...r.series,wins:{...r.series.wins},ready:[...r.series.ready],results:[...r.series.results],match:r.phase==='fin'?r.series.played:r.series.played+1},moves:r.moves.map(({joueur,pilier})=>({joueur,pilier})),legal:legal(r,j)};
  if(!p)return base;
  let camps=r.size===4?['nous','eux']:[1,2];
  return {...base,round:p.manche,total:p.total,hand:r.phase==='balance'?p.balance.mains[j].filter(Boolean):p.mains[j],jokers:r.phase==='play'?p.jokers[j]:[],history:p.historique,plis:p.plis,totals:Object.fromEntries(camps.map(c=>[c,e.totauxParPilier(p,c)])),balance:p.balance?{pesee:p.balance.pesee,totaux:p.balance.totaux,poses:p.balance.poses,last:r.lastBalance}:null,decisive:p.decisive?{pilier:p.decisive.pilier,poses:p.decisive.joue?p.decisive.poses:[]}:null,result:r.phase==='fin'?e.bilanPartie(p):null};
@@ -96,9 +98,10 @@ const server=http.createServer(async(req,res)=>{
  if(url.pathname==='/invite'&&req.method==='POST')return send(invitePlayer(await body(req)));
  if(url.pathname==='/invite/answer'&&req.method==='POST')return send(answerInvite(await body(req)));
  if(url.pathname==='/rooms'&&req.method==='POST')return send(create(await body(req)),201);
- let m=url.pathname.match(/^\/rooms\/([A-Z2-9]{4}|[A-Za-z0-9_-]{12})(?:\/(join|play|pause))?$/);if(!m)fail('Adresse inconnue.',404);if(m[2]==='join'&&req.method==='POST')joinRate(req);let r=rooms.get(m[1]);if(!r)fail('Partie expirée ou introuvable.',404);
+ let m=url.pathname.match(/^\/rooms\/([A-Z2-9]{4}|[A-Za-z0-9_-]{12})(?:\/(join|play|pause|series))?$/);if(!m)fail('Adresse inconnue.',404);if(m[2]==='join'&&req.method==='POST')joinRate(req);let r=rooms.get(m[1]);if(!r)fail('Partie expirée ou introuvable.',404);
  if(m[2]==='join'&&req.method==='POST')return send(join(r,await body(req)));
  let player=auth(r,(req.headers.authorization||'').replace(/^Bearer /,''));
+ if(m[2]==='series'&&req.method==='POST')return send(seriesAction(r,player.seat,await body(req)));
  if(m[2]==='pause'&&req.method==='POST')return send(pauseRoom(r,player.seat,await body(req)));
  if(m[2]==='play'&&req.method==='POST'){play(r,player.seat,await body(req));return send(view(r,player.seat))}
  if(!m[2]&&req.method==='GET')return send(view(r,player.seat));

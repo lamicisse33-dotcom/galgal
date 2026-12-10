@@ -13,13 +13,14 @@
      Il n'y a plus à y toucher : la page vient du réseau quand il y en a,
      et les fichiers gardés se rafraîchissent tout seuls derrière.
    ═══════════════════════════════════════════════════════════════════════ */
-const VERSION = "atout-vie-v34";
+const VERSION = "atout-vie-v37";
 const COQUILLE = [
   "./",
   "./index.html",
   "./accueil.html",
   "./online.html",
   "./online/client.js",
+  "./online/sound.js",
   "./online/presence.js",
   "./online/viewport-lock.js",
   "./online/cards.css",
