@@ -198,8 +198,8 @@ function creerBalance3D(canvas) {
 
 
 (()=>{
-let scene=null, loading=false, failed=false,lastAngle=0,lastKey='',lastPose='',lastDetail=false;
-function release(){if(scene){scene.detruire();scene=null}lastKey='';lastPose='';lastAngle=0}
+let scene=null, loading=false, failed=false,lastAngle=0,lastKey='',lastPose='',lastDetail=false,previousOpponent='',opponentFlight=null;
+function release(){opponentFlight?.remove();opponentFlight=null;previousOpponent='';window.avBalanceCinema?.stop();if(scene){scene.detruire();scene=null}lastKey='';lastPose='';lastAngle=0}
 function mount(root,angle,animate){
  if(failed)return;
  if(!window.AtoutTrois){if(!loading){loading=true;let script=document.createElement('script');script.src='./balance-finale-3d.js?v=1';script.onerror=()=>failed=true;document.head.append(script)}return}
@@ -210,6 +210,7 @@ function back(){return '<div class="carte dos"><div class="cadre"></div><div cla
 function render(root,s,helpers){
  let {card,escape,player,can,send,reveal}=helpers,b=s.balance,me=s.seat,opp=3-me,order=[me,opp],pending=s.phase==='balance'&&s.turn!==((b.poses.length%2===0)?1:2),last=reveal||b.poses.at(-1),angle=Math.max(-14,Math.min(14,(b.totaux[opp]-b.totaux[me])/4)),key=s.code+':'+s.series.match+':'+b.pesee,poseKey=key+':'+b.poses.length;
  let opening=lastKey!==key,newPose=lastPose!==poseKey;lastKey=key;lastPose=poseKey;lastAngle=angle;
+ let opponentSource=root.querySelector('.bal-cartes .bal-dos:not(.bal-vide)'),sourceRect=opponentSource?.getBoundingClientRect();let opponentKey=key+':'+b.poses.length+':'+(pending&&s.turn===me?'posed':'');let opponentArrived=!opening&&previousOpponent!==opponentKey&&(pending&&s.turn===me||newPose&&!!reveal&&!previousOpponent.endsWith(':posed'));previousOpponent=opponentKey;
  let detail=root.querySelector('.bal-detail');if(detail)lastDetail=detail.open;
  let hand=(own)=>'<div class="bal-cartes" aria-label="'+(own?'Tes cartes':'Cartes adverses')+'">'+Array.from({length:4},(_,idx)=>{let count=own?s.hand.length:4-b.poses.length-(pending&&s.turn===me?1:0),m=own?s.hand[idx]:null;return idx<count?(own?'<button type="button" data-bal-card="'+idx+'" aria-label="Jouer la carte '+(idx+1)+'" '+(!can?'disabled':'')+'>'+back()+'</button>':'<span class="bal-dos">'+back()+'</span>'):'<span class="bal-dos bal-vide"></span>'}).join('')+'</div>';
  let winner=s.phase==='fin'?(s.result?.gagnant===me?1:2):null;
@@ -221,7 +222,7 @@ function render(root,s,helpers){
  html+=winner?'<p class="bal-verdict"><strong>'+(winner===1?'Tu remportes la Balance !':'Ton adversaire remporte la Balance !')+'</strong></p>':'<p class="bal-tour">'+(s.pausedBy?'Partie en pause':reveal?'Pesée des cartes…':can?'À toi de jouer. Touche une carte.':'Attends ton tour.')+'</p>'+hand(true);
  html+='<p class="bal-revelations">'+(last&&!pending?order.map(j=>last[j]?escape(last[j].pts+' '+last[j].nom):'').join(' · '):'')+'</p>';
  if(b.poses.length)html+='<details class="bal-detail" '+(lastDetail?'open':'')+'><summary>Détail des points</summary><table><thead><tr><th>Duel</th><th>Toi</th><th>Adversaire</th></tr></thead><tbody>'+b.poses.map((p,idx)=>'<tr><th>'+(idx+1)+'</th>'+order.map(j=>'<td><strong>'+p[j].pts+'</strong><small>'+escape(p[j].nom)+'</small></td>').join('')+'</tr>').join('')+'</tbody></table></details>';
- root.innerHTML=html+'</section>';root.querySelectorAll('[data-bal-card]').forEach(btn=>btn.onclick=()=>{let m=s.legal.find(x=>x.card===s.hand[+btn.dataset.balCard]?.id);if(m&&can)send(m)});mount(root.querySelector('.bal-scene'),angle,newPose);
+ root.innerHTML=html+'</section>';root.querySelectorAll('[data-bal-card]').forEach(btn=>btn.onclick=()=>{let m=s.legal.find(x=>x.card===s.hand[+btn.dataset.balCard]?.id);if(m&&can)send(m)});mount(root.querySelector('.bal-scene'),angle,newPose);if(opening||window.avBalanceCinema?.active())window.avBalanceCinema?.intro(root.querySelector('.balance-finale'),key);if(opponentArrived&&sourceRect?.width&&!window.avBalanceCinema?.active()){let target=root.querySelector('[data-balance-plateau="'+opp+'"]');let fx=window.avBalanceCinema?.flight({animate:true,getBoundingClientRect:()=>sourceRect,style:{}},target);if(fx){opponentFlight?.remove();opponentFlight=fx;target.style.visibility='hidden';fx.done.then(()=>{fx.remove();if(opponentFlight===fx)opponentFlight=null;if(target.isConnected){target.style.visibility='';target.classList.add('bal-impact')}})}}
 }
 window.avOnlineBalance={render,release};window.addEventListener('atout-balance-3d',()=>{let root=document.querySelector('.bal-scene');if(root)mount(root,lastAngle,false)});
 })();
