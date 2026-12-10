@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#071323">
-<script>try{var avParams=new URLSearchParams(location.search);if(!avParams.has('solo')&&!avParams.has('essai')){var invitation=localStorage.getItem('av_online_install_invite');if(invitation&&/^[A-Za-z0-9_-]{12}$/.test(invitation)){localStorage.removeItem('av_online_install_invite');location.replace('online.html?room='+encodeURIComponent(invitation));}else location.replace('accueil.html');}}catch(e){}</script>
+<script>try{var avParams=new URLSearchParams(location.search);if(!avParams.has('solo')&&!avParams.has('essai')){var invitation=localStorage.getItem('av_online_install_invite');if(invitation&&/^(?:[A-Z2-9]{4}|[A-Za-z0-9_-]{12})$/.test(invitation)){localStorage.removeItem('av_online_install_invite');location.replace('online.html?room='+encodeURIComponent(invitation));}else location.replace('accueil.html');}}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ATOUT VIE">
