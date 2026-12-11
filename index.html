@@ -3145,7 +3145,7 @@ function dimensionsJeu(){
   var hauteur=(app&&app.clientHeight)||h-16;
   var facteur=Math.max(1,Math.min(2.2,h/800));
   var compact=h<540;
-  var eq=P&&verdictDe(P)!=='classique';   // Équilibre et Piliers : une ligne de piliers en plus
+  var eq=P&&(P.mode!=='table4'||verdictDe(P)!=='classique');   // Équilibre et Piliers : une ligne de piliers en plus
   var entete=compact?36:Math.round(44*facteur), score=compact?(eq?54:40):Math.round((eq?66:52)*facteur), message=compact?52:Math.round(72*facteur), ecart=6;
   var contenu=Math.max(120,hauteur-entete-score-4*ecart-message);
   var colonnes=P&&P.mode==='table4'?4:5, lignes=2;
@@ -3345,11 +3345,11 @@ function voirTrophees(camp){
    Quatre drapeaux, un par pilier : la couleur du camp qui mène (doré pour
    toi / nous, rose pour elle / eux), gris si disputé, les points des deux
    camps dessous. Le compte des piliers en gros, de chaque côté. */
-function drapeauxHTML(noms,milieu){
-  var B=bilanPartie(P),c=B.camps,a=c[0],b=c[1],v=B.piliers;
+function drapeauxHTML(noms,milieu,classique=false){
+  var B=bilanPartie(P),c=B.camps,a=c[0],b=c[1],v=B.piliers||verdictPiliers(B.totaux);
   var info=milieu.replace('<div class="mid">','').replace(/<\/div>$/,'').replace('<br>',' · ');
   function camp(x,droite,autre){
-    return '<div class="compte'+(droite?' droite':'')+(v.piliers[x].length>v.piliers[autre].length?' mene':'')+'"><span>'+noms[x]+'</span><b>'+v.piliers[x].length+'</b></div>';
+    return '<div class="compte'+(droite?' droite':'')+((classique?B.total[x]>B.total[autre]:v.piliers[x].length>v.piliers[autre].length)?' mene':'')+'"><span>'+noms[x]+(classique?' · piliers '+P.piliersGagnes[x].length+'/4':'')+'</span><b>'+(classique?B.total[x]:v.piliers[x].length)+'</b></div>';
   }
   return '<div class="sc pil">'+camp(a,false,b)
     +'<div class="fronts"><div class="info">'+info+'</div><div class="drapeaux">'
@@ -3481,9 +3481,7 @@ function rendre(){
   var milieu='<div class="mid">'+Math.min(P.manche,P.total)+'/'+P.total+'<br><span style="font-size:8px;color:#8b8397">'+(P.donne?'☀️ '+libelleJour(P.donne)+' · ':'')+NIVEAUX[niveauEffectif()]+' · pioche '+P.pioche.length+'</span></div>';
   var h='<div class="entete"><div class="marque" id="titreJeu">ATOUT VIE <small>par KHALAM</small></div><button type="button" class="av-online-count" onclick="window.avToggleSoloPresence?.()" aria-label="Joueurs disponibles en ligne" aria-expanded="false"><span aria-hidden="true">●</span> <b data-av-count>…</b> <span>en ligne</span></button><button class="sonbtn" onclick="ouvrirReglages()" aria-label="Paramètres">⚙️</button></div><div class="bar">'
     +(verdictDe(P)==="piliers"?drapeauxHTML({1:"TOI",2:"ELLE"},milieu):verdictDe(P)==="equilibre"?scoresEquilibreHTML({1:"TOI",2:"ELLE"},milieu):
-     '<div class="sc"><div class="'+(P.s1>P.s2?"mene":"")+'"><span>TOI · piliers '+P.piliersGagnes[1].length+'/4</span><b>'+P.s1+'</b></div>'
-    +milieu
-    +'<div class="'+(P.s2>P.s1?"mene":"")+'" style="align-items:flex-end"><span>ELLE · piliers '+P.piliersGagnes[2].length+'/4</span><b>'+P.s2+'</b></div></div>')+'</div>';
+     drapeauxHTML({1:"TOI",2:"ELLE"},milieu,true))+'</div>';
 
   h+='<div class="mat"><div class="rang">';
   PILIERS.forEach(function(p){
