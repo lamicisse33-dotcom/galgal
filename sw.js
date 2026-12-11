@@ -1,5 +1,5 @@
 /* ATOUT VIE — KHALAM. Offline-first shell, network-first navigation. */
-const VERSION="atout-vie-v41";
+const VERSION="atout-vie-v42";
 const CORE=["./online/balance-cinema.css?v=1","./online/balance-cinema.js?v=1","./online/cardbacks.css?v=1","./online/cardbacks.js?v=1","./online/backs/bordeaux.webp","./online/backs/ivoire.webp","./online/backs/bleu.webp","./index.html","./accueil.html","./online.html","./a-propos.html","./online/cards.css","./online/cards.css?v=28","./online/client.js?v=44","./online/balance.js?v=2","./online/sound.js?v=4","./online/presence.js?v=3","./online/presence.js?v=4","./online/viewport-lock.js?v=1","./balance-finale-3d.js?v=1","./manifest.json","./icon-192.png","./icon-512.png","./apple-touch-icon.png","./icon-maskable-512.png","./qr-atoutvie.svg",...["accord","balance-tension","couleur-amo","couleur-arg","couleur-san","couleur-spi","equilibre"].map(n=>"./sons-combinaisons/"+n+".mp3")];
 const MUSIC="https://equilibredeschoix.khalam.app/assets/audio/equilibre-heritage-theme-v2.mp3";
 const FONT="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Crimson+Text:ital@0;1&display=swap";
