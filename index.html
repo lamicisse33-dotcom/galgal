@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#071323">
-<script>try{var avParams=new URLSearchParams(location.search);if(!avParams.has('solo')&&!avParams.has('essai')){var invitation=localStorage.getItem('av_online_install_invite');if(navigator.onLine!==false&&invitation&&/^(?:[A-Z2-9]{4}|[A-Za-z0-9_-]{12})$/.test(invitation)){localStorage.removeItem('av_online_install_invite');location.replace('online.html?room='+encodeURIComponent(invitation));}else location.replace('accueil.html');}}catch(e){}</script>
+<script>try{var avParams=new URLSearchParams(location.search);if(!avParams.has('solo')&&!avParams.has('essai'))location.replace('accueil.html');}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ATOUT VIE">
@@ -4511,7 +4511,7 @@ function partager(){
 var invitation=null;
 
 function dejaPosee(){
-  try{ if(window.matchMedia('(display-mode: standalone)').matches) return true; }catch(e){}
+  try{ if(window.avIsInstalled?.() || window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || localStorage.getItem('av_installed')==='1') return true; }catch(e){}
   return navigator.standalone===true;
 }
 function ecartee(){
@@ -4547,7 +4547,7 @@ window.addEventListener('beforeinstallprompt',function(e){
   proposerDePoser('Installe ATOUT VIE sur ton téléphone.');
 });
 window.addEventListener('appinstalled',function(){
-  var b=document.getElementById('poser'); if(b) b.style.display='none';
+  try{localStorage.setItem('av_installed','1')}catch(e){} var b=document.getElementById('poser'); if(b) b.style.display='none';
 });
 /* L'iPhone ne prévient jamais : on laisse le jeu s'afficher, puis on écrit
    le geste. Le délai évite de parler par-dessus l'arrivée. */
@@ -4558,38 +4558,7 @@ if(surIphone()){
 }
 
 var swEnAttente=null;
-function appliquerMaj(){
-  if(swEnAttente){ swEnAttente.postMessage({type:"SKIP_WAITING"}); }
-  else { location.reload(); }
-}
-if("serviceWorker" in navigator && location.protocol.indexOf("http")===0){
-  navigator.serviceWorker.register("sw.js").then(function(reg){
-    function guette(w){
-      if(!w) return;
-      w.addEventListener("statechange",function(){
-        if(w.state==="installed" && navigator.serviceWorker.controller){
-          swEnAttente=w;
-          var b=document.getElementById("maj"); if(b) b.style.display="flex";
-          // Les deux occupent le même bas d'écran : la correction passe devant.
-          var i=document.getElementById("poser"); if(i) i.style.display="none";
-        }
-      });
-    }
-    if(reg.waiting){ swEnAttente=reg.waiting;
-      var b=document.getElementById("maj"); if(b) b.style.display="flex";
-      var i=document.getElementById("poser"); if(i) i.style.display="none"; }
-    guette(reg.installing);
-    reg.addEventListener("updatefound",function(){ guette(reg.installing); });
-    // On redemande au serveur à chaque retour dans le jeu.
-    document.addEventListener("visibilitychange",function(){
-      if(!document.hidden) reg.update();
-    });
-  }).catch(function(){});
-  var recharge=false;
-  navigator.serviceWorker.addEventListener("controllerchange",function(){
-    if(recharge) return; recharge=true; location.reload();
-  });
-}
+function appliquerMaj(){window.avApplyUpdate?.();}
 
 function lancerEssaiBalance(){
   var p=nouvellePartie({manches:16,mode:"duel",verdict:"piliers"});
@@ -4635,4 +4604,4 @@ window.addEventListener("error",function(e){
     a.innerHTML='<div style="padding:40px 18px;text-align:center;color:#e05555;font-size:12px">'
       +'Erreur : '+(e.message||"inconnue")+'</div>';
 });
-</script><script src="online/presence.js?v=3"></script><script src="online/viewport-lock.js?v=1"></script></body></html>
+</script><script src="pwa.js?v=1"></script><script src="online/presence.js?v=3"></script><script src="online/viewport-lock.js?v=1"></script></body></html>
