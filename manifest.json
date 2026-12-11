@@ -1,9 +1,9 @@
 {
   "name": "ATOUT VIE — par KHALAM",
   "short_name": "ATOUT VIE",
-  "description": "Quatre piliers, une carte, la plus forte l'emporte. Un jeu de cartes KHALAM.",
+  "description": "Quatre piliers. Une stratégie. La vie distribue les cartes, l’intelligence construit la victoire.",
   "lang": "fr",
-  "start_url": "./",
+  "start_url": "./accueil.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
