@@ -1,11 +1,15 @@
 # ATOUT VIE
 
+ATOUT VIE tire son nom de la rencontre entre deux notions : l’atout, qui symbolise les ressources stratégiques du joueur, et la vie, représentée par ses quatre piliers fondamentaux : Spiritualité, Amour, Santé et Argent. Le jeu enseigne que la véritable victoire ne réside pas uniquement dans l’accumulation des richesses, mais dans l’intelligence avec laquelle on construit son équilibre.
+
+> La vie distribue les cartes. L’intelligence construit la victoire.
+
 Jeu de cartes KHALAM. Quatre piliers — Spiritualité, Amour, Santé, Argent.
 Chacun ouvre un pilier, pose une carte, la plus forte emporte le pli.
 
 ## Déposer sur GitHub Pages
 
-1. Sur GitHub : **New repository**, nom `galgal`, **Public**, sans README.
+1. Sur GitHub : **New repository**, nom du dépôt ATOUT VIE, **Public**, sans README.
 2. Déposer le contenu de ce dossier **à la racine** du dépôt — pas dans un
    sous-dossier, sinon les chemins relatifs se décalent.
 3. **Settings → Pages** → Source : `Deploy from a branch`, branche `main`,
