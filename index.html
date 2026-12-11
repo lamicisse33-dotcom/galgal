@@ -1341,7 +1341,7 @@ function confirmerDernierDefi(){
 }
 function neuf(opts){ if(!essaiBalance && !PROFIL_ATOUT.nom())return choisirNomJoueur(opts?.reprise); clearTimeout(minuterieBalance);clearTimeout(minuterieResultatBalance);libererBalance3D();spectacleCouleur?.fermer();dernierDefiUI=null; clearInterval(cielTimer);
   var o=Object.assign({verdict:verdictJeu},opts||{manches:manchesSuivantes});
-  P=(opts&&opts.reprise)||((o.mode||modeJeu)==='table4'?nouvelleTable4(o):nouvellePartie(o)); if(essaiBalance)P._essaiBalance=true;
+  P=(opts&&opts.reprise)||nouvellePartie(o); if(essaiBalance)P._essaiBalance=true;
   if(!P.idScore)P.idScore=window.crypto?.randomUUID?.() || Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
   planIA=null; aideOuverte=false; reglagesOuverts=false; etape="ouvrir"; pilJ=pilIA=cJ=cIA=dernier=null; sel=null; dejaVole=null; aimantFait=null; retourneFait=null; tableauOuvert=false; fantomeArme=false;
   clearTimeout(minuterie); enchaine=null; jokerArme=null; tour(); MUSIQUE.demarre(); }
@@ -2363,7 +2363,7 @@ function rendreFin4(){
 }
 var MODES={duel:"Duel",table4:"Table à 4"};
 var modeJeu='duel';
-try{var md=localStorage.getItem('atoutvie_mode');if(MODES[md])modeJeu=md;}catch(e){}
+// Solo is always a duel against the AI, regardless of legacy preferences.
 function reglerMode(m){if(!MODES[m])return;modeJeu=m;try{localStorage.setItem('atoutvie_mode',m);}catch(e){}rendre();}
 
 
@@ -3069,11 +3069,7 @@ function reglagesHTML(){
       +'<input type="range" min="0" max="100" value="'+Math.round(MUSIQUE.volume()*100)+'"'
       +' oninput="reglerMusique(this.value)"></div>'
     +'<a class="fermer" style="display:block;text-align:center;text-decoration:none" href="accueil.html">⌂ Menu d’accueil</a>'
-    +'<a class="fermer or" style="display:block;text-align:center;text-decoration:none" href="online.html">🌐 Jouer en ligne · 2 ou 4 joueurs</a>'
-    +'<div class="regle"><label>Mode de jeu</label><div class="niveaux" style="flex:1.4">'
-      +'<button class="'+(modeJeu==='duel'?'on':'')+'" onclick="reglerMode(\'duel\')">Duel</button>'
-      +'<button class="'+(modeJeu==='table4'?'on':'')+'" onclick="reglerMode(\'table4\')">Table à 4</button></div></div>'
-    +(modeJeu!==(P.mode==='table4'?'table4':'duel')?'<button class="fermer or" onclick="reglagesOuverts=false;neuf()">Commencer une partie en '+MODES[modeJeu]+'</button>':'')
+    +'<a class="fermer or" style="display:block;text-align:center;text-decoration:none" href="online.html?menu=1">🌐 Jouer en ligne · 2 ou 4 joueurs</a>'
     +'<div class="regle"><label>Verdict</label><div class="niveaux" style="flex:1.4">'
       +VERDICTS_PROPOSES.map(function(v){return '<button class="'+(verdictJeu===v?'on':'')+'" onclick="reglerVerdict(\''+v+'\')">'+VERDICTS[v]+'</button>';}).join('')+'</div></div>'
     +'<div class="note">'+({piliers:'<b>Piliers :</b> chaque pilier va à qui y a gagné le plus de points. Le plus de piliers l’emporte ; à égalité, une manche décisive.',
@@ -4572,6 +4568,7 @@ try{
   var essaiBalance=new URLSearchParams(location.search).get("essai")==="balance";
   if(essaiBalance)CLE_PARTIE+="_demo";
   var reprise=reprendrePartie();
+  if(reprise?.mode==='table4'&&!essaiBalance)reprise=null;
   if(!essaiBalance && !PROFIL_ATOUT.nom())choisirNomJoueur(reprise);
   else if(reprise)neuf({reprise:reprise});
   else if(essaiBalance)lancerEssaiBalance();
