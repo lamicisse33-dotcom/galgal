@@ -2575,7 +2575,7 @@ var MUSIQUE = (function(){
   }
   return {
     demarre:function(){
-      if(AUDIO.estMuet() || document.hidden || !volume || etape==="fin" || etape==="accueil" ||
+      if(window.avSoloVoiceQuiet?.() || AUDIO.estMuet() || document.hidden || !volume || etape==="fin" || etape==="accueil" ||
          (etape==="balance" && P?.balance?.jouee))return;
       var mode=etape==="balance"?"balance":"jeu";
       if(courante && courante!==mode)pistes[courante].pause();
@@ -4654,4 +4654,4 @@ window.addEventListener("error",function(e){
     a.innerHTML='<div style="padding:40px 18px;text-align:center;color:#e05555;font-size:12px">'
       +'Erreur : '+(e.message||"inconnue")+'</div>';
 });
-</script><script src="pwa.js?v=1"></script><script src="online/presence.js?v=3"></script><script src="online/viewport-lock.js?v=1"></script></body></html>
+</script><script src="pwa.js?v=1"></script><script src="online/presence.js?v=3"></script><script src="online/viewport-lock.js?v=1"></script><script src="solo-voice.js?v=1"></script></body></html>
