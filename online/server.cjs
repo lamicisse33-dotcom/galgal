@@ -25,7 +25,7 @@ const e=engine(),rooms=new Map(),PILIERS=['Spiritualité','Amour','Santé','Arge
 const fail=(msg,status=400)=>{throw Object.assign(new Error(msg),{status})};
 const id=()=>crypto.randomBytes(24).toString('base64url');
 function name(s){s=String(s||'').trim().slice(0,32);if(!s)fail('Indique ton nom.');return s}
-function touch(r){r.updated=Date.now();r.version++;scheduleBot(r)}
+function touch(r){if(['fin','abandoned'].includes(r.phase))r.voice?.clear();r.updated=Date.now();r.version++;scheduleBot(r)}
 function order(r){let p=r.p;if(r.phase==='balance')return [e.tourDeBalance(p.balance)];if(r.phase==='decisive')return p.decisive.ordre;return r.size===4?e.ordreManche4(p):[p.initiative,3-p.initiative]}
 function current(r){if(!r.p||r.phase==='fin'||r.phase==='abandoned')return null;return r.phase==='balance'?order(r)[0]:order(r)[r.moves.length]}
 function finish(r){
@@ -96,7 +96,29 @@ const allowed=new Set(['https://atoutvie.khalam.app','https://lamicisse33-dotcom
 const attempts=new Map(),joinAttempts=new Map();
 function joinRate(req){let k=req.socket.remoteAddress,now=Date.now(),v=joinAttempts.get(k);if(!v||now-v.time>60000){v={time:now,n:0};joinAttempts.set(k,v)}if(++v.n>30)fail('Trop de tentatives de code. Réessaie dans une minute.',429)}
 function rate(req){let key=req.socket.remoteAddress,now=Date.now();let x=attempts.get(key);if(!x||now-x.time>60000){x={time:now,n:0};attempts.set(key,x)}if(++x.n>2400)fail('Trop de requêtes.',429)}
-async function body(req){let data='';for await(const x of req){data+=x;if(data.length>4096)fail('Requête trop longue.',413)}try{return JSON.parse(data||'{}')}catch{fail('Requête invalide.')}}
+async function body(req,limit=4096){let data='';for await(const x of req){data+=x;if(data.length>limit)fail('Requête trop longue.',413)}try{return JSON.parse(data||'{}')}catch{fail('Requête invalide.')}}
+// Ephemeral room-scoped signaling only; audio never passes through this server.
+function voice(r,player,b){
+ if(player.virtual||!['lobby','play','balance','decisive'].includes(r.phase))fail('Vocal indisponible.',409);
+ const now=Date.now(),j=player.seat,v=r.voice||=(new Map());
+ for(const [seat,p] of v)if(now-p.seen>15000)v.delete(seat);
+ if(b.action==='leave'){if(v.get(j)?.epoch===b.epoch)v.delete(j);return {ok:true}}
+ if(typeof b.epoch!=='string'||!/^[a-z0-9-]{10,64}$/.test(b.epoch))fail('Session vocale invalide.');
+ let me=v.get(j);
+ if(b.action==='signal'&&(!me||me.epoch!==b.epoch))fail('Session vocale expirée.',409);
+ if(!me||me.epoch!==b.epoch){me={epoch:b.epoch,seen:now,queue:[]};v.set(j,me)}
+ me.seen=now;
+ if(b.action==='signal'){
+  const to=v.get(b.to),d=b.description;
+  if(b.to===j||!to||to.epoch!==b.targetEpoch||!r.players.some(p=>p.seat===b.to&&!p.virtual))fail('Correspondant indisponible.',409);
+  if(!d||!['offer','answer'].includes(d.type)||typeof d.sdp!=='string'||d.sdp.length>24000)fail('Signal invalide.');
+  if(to.queue.length>=24)fail('Trop de signaux.',429);
+  to.queue.push({from:j,epoch:me.epoch,description:{type:d.type,sdp:d.sdp}});
+  return {ok:true};
+ }
+ if(b.action!=='poll')fail('Action vocale inconnue.');
+ return {peers:[...v].filter(([seat])=>seat!==j).map(([seat,p])=>({seat,epoch:p.epoch})),signals:me.queue.splice(0)};
+}
 const server=http.createServer(async(req,res)=>{
  const origin=req.headers.origin;if(origin&&allowed.has(origin)){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin')}
  res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type,Authorization');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
@@ -106,9 +128,10 @@ const server=http.createServer(async(req,res)=>{
  if(url.pathname==='/invite'&&req.method==='POST')return send(invitePlayer(await body(req)));
  if(url.pathname==='/invite/answer'&&req.method==='POST')return send(answerInvite(await body(req)));
  if(url.pathname==='/rooms'&&req.method==='POST')return send(create(await body(req)),201);
- let m=url.pathname.match(/^\/rooms\/([A-Z2-9]{4}|[A-Za-z0-9_-]{12})(?:\/(join|play|pause|series))?$/);if(!m)fail('Adresse inconnue.',404);if(m[2]==='join'&&req.method==='POST')joinRate(req);let r=rooms.get(m[1]);if(!r)fail('Partie expirée ou introuvable.',404);
+ let m=url.pathname.match(/^\/rooms\/([A-Z2-9]{4}|[A-Za-z0-9_-]{12})(?:\/(join|play|pause|series|voice))?$/);if(!m)fail('Adresse inconnue.',404);if(m[2]==='join'&&req.method==='POST')joinRate(req);let r=rooms.get(m[1]);if(!r)fail('Partie expirée ou introuvable.',404);
  if(m[2]==='join'&&req.method==='POST')return send(join(r,await body(req)));
  let player=auth(r,(req.headers.authorization||'').replace(/^Bearer /,''));
+ if(m[2]==='voice'&&req.method==='POST')return send(voice(r,player,await body(req,32000)));
  if(m[2]==='series'&&req.method==='POST')return send(seriesAction(r,player.seat,await body(req)));
  if(m[2]==='pause'&&req.method==='POST')return send(pauseRoom(r,player.seat,await body(req)));
  if(m[2]==='play'&&req.method==='POST'){play(r,player.seat,await body(req));return send(view(r,player.seat))}
