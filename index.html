@@ -672,6 +672,12 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
   .couleur-embleme,.couleur-fond{opacity:1}
   .couleur-anneaux{display:none}
 }
+.combinaison-scene{position:fixed;inset:0;z-index:170;overflow:hidden;background:#07132255;touch-action:none;pointer-events:auto}
+.combinaison-titre{position:absolute;top:12%;left:50%;transform:translateX(-50%);width:95%;text-align:center;color:#ffe4a0;text-shadow:0 2px 8px #000,0 0 20px #e2aa48;z-index:4;font-family:Cinzel,Georgia,serif;pointer-events:none}
+.combinaison-titre strong{display:block;font-size:clamp(24px,5vw,48px)}.combinaison-titre span{font-size:clamp(15px,3vw,24px)}
+.combinaison-orbe{position:absolute;z-index:2;transform:translate(-50%,-50%);background-size:contain;background-repeat:no-repeat;background-position:center;border-radius:50%;box-shadow:0 0 35px var(--teinte);opacity:0}
+.combinaison-etincelle{position:absolute;width:7px;height:7px;border-radius:50%;background:#fff5c6;box-shadow:0 0 12px 3px var(--teinte);z-index:5}
+.combinaison-points{position:absolute;transform:translate(-50%,-50%);font-size:clamp(28px,5vw,54px);color:#fff0a6;text-shadow:0 0 15px var(--teinte),0 2px 4px #000;z-index:6}
 .revoir-plis{width:min(100%,560px);margin:16px auto;padding:14px;border:1px solid #b998554d;border-radius:15px;background:#132136;text-align:left;color:#f6ebd4}
 .revoir-plis h2{margin:0 0 7px;color:#f8dc92;font:700 clamp(16px,4vw,23px) Cinzel,Georgia,serif;text-align:center}
 .revoir-curseur{display:grid;grid-template-columns:minmax(36px,auto) 1fr minmax(36px,auto);align-items:center;gap:9px}
@@ -1668,7 +1674,7 @@ function annoncerVerdict(d){
   if(brakeurDecide)phrases.push((d.gagnant===1?'Ton':'Son')+' Brakeur emporte la manche, quelle que soit la carte.');
   else if(d.egalite)phrases.push('Égalité. '+(d.ouvreur===1?'Tu avais ouvert, la manche est à toi.':'Elle avait ouvert, la manche est à elle.'));
   else phrases.push(d.gagnant===1?'La manche est à toi.':'La manche est à elle.');
-  if(d.bonusCouleur||d.bonusAccord)return; // L’annonce spéciale part lorsque les cartes sont visibles.
+  if(d.bonusCouleur||d.bonusAccord||d.bonusSuite)return; // L’annonce spéciale part lorsque les cartes sont visibles.
   if(d.bonusSuite)phrases.push(phraseSuite(d.bonusSuite));
   if(conquis)phrases.push(conquis);
   if(phrases.length)VOIX.dire(phrases.join(' '));
@@ -2725,19 +2731,12 @@ function volAimant(){
       aimantFait=manche.manche;
       // Le spectacle de la combinaison part des sommets retenus par le moteur.
       var pli=P.plis[manche.pilierGagnant];
-      var priseDessous=(manche.bonusAccord||manche.bonusCouleur) && !pli[pli.length-1].morte;
+      var priseDessous=(manche.bonusAccord||manche.bonusCouleur||manche.bonusSuite) && !pli[pli.length-1].morte;
       var prise=document.createElement("div");
       prise.className="prise-arrivee"+(priseDessous?" prise-dessous":"");
       prise.innerHTML=carteHTML(carte);
       arr.parentElement.appendChild(prise);
-      if(manche.bonusAccord)animerAccord(manche.bonusAccord);
-      if(manche.bonusCouleur){
-        annoncerCouleur(manche);
-      }else if(manche.bonusAccord){
-        VOIX.speciale('accord','Accord des piliers !').then(function(){
-          if(dernier===manche && manche.bonusSuite)VOIX.dire(phraseSuite(manche.bonusSuite));
-        });
-      }
+      celebrerCombinaisons(manche);
       AUDIO.pose();
       poussiere(r2.left+r2.width/2, r2.top+r2.height/2);
     };
@@ -2758,37 +2757,74 @@ function sommetVisibleDuPli(slot){
   return cartes[cartes.length-1];
 }
 
-function animerAccord(bonus){
-  var rang=bonus.joueur===1?'.rang.mienne':'.rang:not(.mienne)';
-  PILIERS.forEach(function(pilier){
-    var slot=document.querySelector(rang+' .slot[data-p="'+pilier+'"]');
-    var med=document.querySelector('.mat .med[data-p="'+pilier+'"]');
-    if(!slot||!med)return;
-    var carte=sommetVisibleDuPli(slot);
-    if(!carte)return;
-    var gain=document.createElement('b');
-    gain.className='accord-gain';
-    gain.style.setProperty('--couleur-pli',TEINTE[pilier]);
-    gain.textContent='+'+bonus.points;
-    med.appendChild(gain);
-    carte.style.setProperty('--couleur-pli',TEINTE[pilier]);
-    carte.classList.add('couleur-pli');
-    setTimeout(function(){gain.remove();carte.classList.remove('couleur-pli');},1350);
-  });
-}
-
 var spectacleCouleur=null, mancheCouleurAnimee=null;
-function annoncerCouleur(manche){
-  if(!manche?.bonusCouleur || mancheCouleurAnimee===manche)return;
+function celebrerCombinaisons(manche){
+  if(!manche || mancheCouleurAnimee===manche || !(manche.bonusAccord||manche.bonusCouleur||manche.bonusSuite))return;
   mancheCouleurAnimee=manche;
-  var bonus=manche.bonusCouleur;
-  animerCouleur(bonus);
-  AUDIO.fanfareCouleur();
-  VOIX.speciale('couleur-'+CLE[bonus.pilier],'Couleur '+bonus.pilier+' !').then(function(){
-    if(dernier===manche && manche.bonusSuite)VOIX.dire(phraseSuite(manche.bonusSuite));
-  });
+  var file=[['accord',manche.bonusAccord],['couleur',manche.bonusCouleur],['suite',manche.bonusSuite]].filter(x=>x[1]);
+  function prochain(){
+    if(dernier!==manche||etape!=='verdict'||!file.length)return;
+    var [type,bonus]=file.shift();
+    if(type==='couleur'){
+      animerCouleur(bonus,prochain); AUDIO.fanfareCouleur();
+      VOIX.speciale('couleur-'+CLE[bonus.pilier],'Couleur '+bonus.pilier+' !');
+      return;
+    }
+    animerCombinaison(type,bonus,prochain);
+  }
+  prochain();
 }
-function animerCouleur(bonus){
+function animerCombinaison(type,bonus,suite){
+  var accord=type==='accord', racine=document.createElement('div'), animations=[], sources=[], timers=[];
+  var reduit=matchMedia('(prefers-reduced-motion: reduce)').matches, ferme=false;
+  racine.className='combinaison-scene';
+  racine.innerHTML='<div class="combinaison-titre" role="status"><strong>'+(accord?'Accord des piliers !':'La Suite !')+'</strong><span>'+(bonus.joueur===1?'Pour toi':'Pour elle')+' · '+(accord?'+40 points':bonus.valeurs.join(' · ')+' · +20 sur '+bonus.pilier)+'</span></div>';
+  document.body.appendChild(racine);
+  function apres(ms,fn){timers.push(setTimeout(function(){if(!ferme)fn();},ms));}
+  function fermer(){if(ferme)return;ferme=true;timers.forEach(clearTimeout);animations.forEach(a=>a.cancel());sources.forEach(x=>x.el.style.visibility=x.v);racine.remove();spectacleCouleur=null;}
+  spectacleCouleur={fermer:fermer};
+  if(accord)VOIX.speciale('accord','Accord des piliers !');else VOIX.dire(phraseSuite(bonus));
+  AUDIO.glisse();
+  var cote=bonus.joueur===1?'.rang.mienne':'.rang:not(.mienne)';
+  var centres=[];
+  PILIERS.forEach(function(p,i){
+    var slot=document.querySelector(cote+' .slot[data-p="'+p+'"]'), med=document.querySelector('.mat .med[data-p="'+p+'"] .rond')||document.querySelector('.mat .med[data-p="'+p+'"]');
+    var source=sommetVisibleDuPli(slot);
+    if(!source||!med)return;
+    var r=source.getBoundingClientRect(), m=med.getBoundingClientRect();
+    if(!r.width||!m.width)return;
+    var x=m.left+m.width/2,y=m.top+m.height/2, size=Math.min(innerWidth*.19,innerHeight*.18,150);
+    var emblem=document.createElement('i');emblem.className='combinaison-orbe e-'+CLE[p];
+    emblem.style.cssText='left:'+x+'px;top:'+y+'px;width:'+size+'px;height:'+size+'px;--teinte:'+TEINTE[p];racine.appendChild(emblem);
+    var c=document.createElement('div');c.className='couleur-carte-vol';
+    c.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;--teinte:'+TEINTE[p];
+    var visibles=plisVisibles(p,bonus.joueur); c.innerHTML=carteHTML(visibles[visibles.length-1])||source.innerHTML;racine.appendChild(c);
+    var dx=x-r.left-r.width/2,dy=y-r.top-r.height/2;
+    centres.push({x,y,p,emblem});
+    if(!reduit&&c.animate){
+      sources.push({el:source,v:source.style.visibility});source.style.visibility='hidden';
+      animations.push(c.animate([{transform:'none',opacity:1},{offset:.25,transform:'translate(0,-18px) rotate(-8deg) scale(1.07)',opacity:1},{transform:'translate('+dx+'px,'+dy+'px) rotate(160deg) scale(.12)',opacity:0}],{duration:920,fill:'both',easing:'ease-in-out'}));
+      animations.push(emblem.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:0},{offset:.25,opacity:1,transform:'translate(-50%,-50%) scale(.65)'},{offset:.8,opacity:1,transform:'translate(-50%,-50%) scale(1.2)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.65)'}],{delay:800,duration:850,fill:'both'}));
+      apres(1650,function(){animations.push(c.animate([{transform:'translate('+dx+'px,'+dy+'px) scale(.2)',opacity:0},{offset:.35,transform:'translate('+dx+'px,'+dy+'px) scale(.72)',opacity:1},{offset:.7,transform:'translate('+dx+'px,'+dy+'px) rotateY(180deg) scale(.72)',opacity:1},{transform:'none',opacity:1}],{duration:1750,fill:'both',easing:'ease-in-out'}));});
+    }else{c.remove();emblem.style.opacity='1';}
+  });
+  apres(1550,function(){
+    AUDIO.pose();AUDIO.fanfareCouleur();
+    centres.forEach(function(o){
+      if(!reduit)for(var j=0;j<18;j++){var e=document.createElement('i');e.className='combinaison-etincelle';e.style.cssText='left:'+o.x+'px;top:'+o.y+'px;--teinte:'+TEINTE[o.p];racine.appendChild(e);var angle=j*2.39996,d=35+j*5;animations.push(e.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'translate('+Math.cos(angle)*d+'px,'+Math.sin(angle)*d+'px) scale(.15)'}],{duration:750,fill:'both'}));}
+    });
+  });
+  apres(2200,function(){
+    centres.filter(o=>accord||o.p===bonus.pilier).forEach(function(o){
+      var g=document.createElement('b');g.className='combinaison-points';g.textContent='+'+bonus.points;g.style.cssText='left:'+o.x+'px;top:'+o.y+'px;--teinte:'+TEINTE[o.p];racine.appendChild(g);
+      var score=document.querySelector('.sc.pil .drapeau[title="'+o.p+'"]');
+      var rr=score?.getBoundingClientRect(), tx=rr?rr.left+rr.width/2-o.x:0,ty=rr?rr.top+rr.height/2-o.y:-70;
+      if(!reduit)animations.push(g.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.5)'},{offset:.2,opacity:1,transform:'translate(-50%,-50%) scale(1.2)'},{offset:.65,opacity:1},{opacity:0,transform:'translate('+tx+'px,'+ty+'px) scale(.6)'}],{duration:1050,fill:'both'}));
+    });AUDIO.pose();
+  });
+  apres(3550,function(){fermer();suite();});
+}
+function animerCouleur(bonus,apresSpectacle){
   var racine=document.createElement("div"), teinte=TEINTE[bonus.pilier];
   var reduit=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   racine.className="couleur-spectacle";
@@ -2805,7 +2841,7 @@ function animerCouleur(bonus){
     racine.remove();spectacleCouleur=null;
   }
   spectacleCouleur={fermer:fermer};
-  fin=setTimeout(fermer,4000);
+  fin=setTimeout(function(){fermer();if(apresSpectacle)apresSpectacle();},4000);
   if(reduit || !racine.animate)return;
 
   var cote=bonus.joueur===1?".rang.mienne":".rang:not(.mienne)";
@@ -3229,12 +3265,10 @@ function enchainer(){
       minuterie=setTimeout(avancer,500);return;
     }
     if(etape!=="verdict")return;
-    if(dernier.bonusCouleur){
-      annoncerCouleur(dernier);
-      if(spectacleCouleur){minuterie=setTimeout(avancer,80);return;}
-    }
+    celebrerCombinaisons(dernier);
+    if(spectacleCouleur){minuterie=setTimeout(avancer,80);return;}
     suivante();
-  },(dernier.bonusCouleur||dernier.bonusAccord)?4100:2200);
+  },(dernier.bonusCouleur||dernier.bonusAccord||dernier.bonusSuite)?4100:2200);
 }
 
 /* La donne du jour : la même main pour tout le monde, et la Sage en face.
