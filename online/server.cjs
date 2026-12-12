@@ -101,12 +101,16 @@ async function body(req,limit=4096){let data='';for await(const x of req){data+=
 function voice(r,player,b){
  if(player.virtual||!['lobby','play','balance','decisive'].includes(r.phase))fail('Vocal indisponible.',409);
  const now=Date.now(),j=player.seat,v=r.voice||=(new Map());
- for(const [seat,p] of v)if(now-p.seen>15000)v.delete(seat);
- if(b.action==='leave'){if(v.get(j)?.epoch===b.epoch)v.delete(j);return {ok:true}}
+ for(const [seat,p] of v)if(now-p.seen>15000){if(r.size===2&&v.size===2){v.clear();break}v.delete(seat)}
+ if(b.action==='status')return {incoming:[...v].filter(([seat])=>seat!==j).map(([seat])=>seat)};
+ if(b.action==='leave'){if(v.get(j)?.epoch===b.epoch){if(r.size===2)v.clear();else v.delete(j)}return {ok:true}}
  if(typeof b.epoch!=='string'||!/^[a-z0-9-]{10,64}$/.test(b.epoch))fail('Session vocale invalide.');
  let me=v.get(j);
- if(b.action==='signal'&&(!me||me.epoch!==b.epoch))fail('Session vocale expirée.',409);
- if(!me||me.epoch!==b.epoch){me={epoch:b.epoch,seen:now,queue:[]};v.set(j,me)}
+ if(b.action==='join'){
+  if(!me||me.epoch!==b.epoch){me={epoch:b.epoch,seen:now,queue:[]};v.set(j,me)}
+  return {ok:true};
+ }
+ if(!me||me.epoch!==b.epoch)fail('Session vocale expirée.',409);
  me.seen=now;
  if(b.action==='signal'){
   const to=v.get(b.to),d=b.description;
