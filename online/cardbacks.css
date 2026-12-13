@@ -14,3 +14,7 @@ html .table-face.reveal-arrival:after{content:""!important}
 .av-back-dialog{width:min(94vw,430px);padding:18px;color:#f5e7ca;background:#132136;border:1px solid #b99855;border-radius:15px;text-align:center}
 .av-back-dialog::backdrop{background:#0009}.av-back-dialog h2{font-size:20px;margin:0 0 12px}
 #av-back-settings{font-size:15px;padding:4px 7px;white-space:nowrap}
+
+:root[data-av-back="bordeaux-classique"]{--av-cardback:url("backs/bordeaux-classique.webp")}
+:root[data-av-back="ivoire-classique"]{--av-cardback:url("backs/ivoire-classique.webp")}
+:root[data-av-back="bleu-classique"]{--av-cardback:url("backs/bleu-classique.webp")}
