@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-const KEY='av_cardback', designs=[['bordeaux','Bordeaux'],['ivoire','Ivoire'],['bleu','Bleu royal'],['bordeaux-classique','Bordeaux classique'],['ivoire-classique','Ivoire classique'],['bleu-classique','Bleu classique']];
+const KEY='av_cardback', designs=[['bordeaux','Bordeaux'],['ivoire','Ivoire'],['bleu','Bleu royal'],['bordeaux-classique','Bordeaux classique'],['ivoire-classique','Ivoire classique'],['bleu-classique','Bleu classique'],['violet-imperial','Violet impérial'],['emeraude-royale','Émeraude royale'],['obsidienne-rubis','Obsidienne rubis']];
 function current(){try{let v=localStorage.getItem(KEY);return designs.some(d=>d[0]===v)?v:'bordeaux'}catch{return 'bordeaux'}}
 function choose(v){if(!designs.some(d=>d[0]===v))return;document.documentElement.dataset.avBack=v;try{localStorage.setItem(KEY,v)}catch{}document.querySelectorAll('[data-av-cardback]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.avCardback===v)))}
 function picker(){return '<div class="av-back-picker"><strong>Choisir un dos de carte</strong><div class="av-back-options">'+designs.map(([id,label])=>'<button type="button" data-av-cardback="'+id+'" aria-pressed="'+(current()===id)+'"><img src="online/backs/'+id+'.webp" alt=""><span>'+label+'</span></button>').join('')+'</div></div>'}

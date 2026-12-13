@@ -18,3 +18,9 @@ html .table-face.reveal-arrival:after{content:""!important}
 :root[data-av-back="bordeaux-classique"]{--av-cardback:url("backs/bordeaux-classique.webp")}
 :root[data-av-back="ivoire-classique"]{--av-cardback:url("backs/ivoire-classique.webp")}
 :root[data-av-back="bleu-classique"]{--av-cardback:url("backs/bleu-classique.webp")}
+
+:root[data-av-back="violet-imperial"]{--av-cardback:url("backs/violet-imperial.webp")}
+:root[data-av-back="emeraude-royale"]{--av-cardback:url("backs/emeraude-royale.webp")}
+:root[data-av-back="obsidienne-rubis"]{--av-cardback:url("backs/obsidienne-rubis.webp")}
+
+.av-back-dialog{max-height:90dvh;overflow:auto}.av-back-options{max-height:60dvh;overflow:auto}
