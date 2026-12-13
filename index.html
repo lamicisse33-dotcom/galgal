@@ -2553,7 +2553,7 @@ var AUDIO = (function(){
       var c=reveil(), numero=++numeroAnnonce;
       if(!c)return false;
       try{
-        var url="/sons-combinaisons/annonces/"+nom+".mp3";
+        var url="/sons-combinaisons/annonces/"+nom+".mp3?v=70";
         if(!prisesAnnonce[nom])prisesAnnonce[nom]=fetch(url).then(function(r){
           if(!r.ok)throw new Error("Annonce audio indisponible");
           return r.arrayBuffer();
