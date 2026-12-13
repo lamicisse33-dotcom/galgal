@@ -53,7 +53,20 @@ function legal(r,j){
 }
 function pauseRoom(r,j,b){if(!['play','balance','decisive'].includes(r.phase))fail('Aucune partie à interrompre.',409);if(b.pause){if(!r.pausedBy){r.pausedBy=j;touch(r)}}else if(r.pausedBy===j){r.pausedBy=null;touch(r)}else if(r.pausedBy)fail('Seul le joueur qui a mis en pause peut reprendre.',409);return view(r,j)}
 function recordResult(r){if(r.phase!=='fin'||r.resultRecorded)return;r.resultRecorded=true;let w=e.bilanPartie(r.p).gagnant;r.series.played++;r.series.results.push(w);if(w===null)r.series.draws++;else r.series.wins[w]++;}
-function seriesAction(r,j,b){if(b.action==='leave'&&['play','balance','decisive','abandoned'].includes(r.phase)){if(r.phase!=='abandoned'){r.phase='abandoned';r.pausedBy=null;r.series.ended=true;r.series.leftBy=j;r.series.ready=[];touch(r)}return view(r,j)}if(r.phase!=='fin')fail('La partie n’est pas terminée.',409);if(b.match!==r.series.played)fail('La série a évolué.',409);if(b.action==='leave'){if(!r.series.ended){r.series.ended=true;r.series.leftBy=j;r.series.ready=[];touch(r)}return view(r,j)}if(b.action!=='replay'||r.series.ended)fail('La série est terminée.',409);if(!r.series.ready.includes(j)){r.series.ready.push(j);for(let p of r.players)if(p.virtual&&!r.series.ready.includes(p.seat))r.series.ready.push(p.seat);if(r.series.ready.length===r.size){if(r.series.played>=r.series.target)r.series.target+=2;r.series.ready=[];start(r)}touch(r)}return view(r,j)}
+function seriesAction(r,j,b){if(b.action==='leave'&&['play','balance','decisive','abandoned'].includes(r.phase)){if(r.phase!=='abandoned'){r.phase='abandoned';r.pausedBy=null;r.series.ended=true;r.series.leftBy=j;r.series.ready=[];r.series.requestedBy=null;touch(r)}return view(r,j)}if(r.phase!=='fin')fail('La partie n’est pas terminée.',409);if(b.match!==r.series.played)fail('La série a évolué.',409);if(b.action==='leave'){if(!r.series.ended){r.series.ended=true;r.series.leftBy=j;r.series.ready=[];r.series.requestedBy=null;touch(r)}return view(r,j)}if(r.size===2&&!r.series.ended){
+ const sr=r.series;
+ if(b.action==='reject'||b.action==='accept'){
+  if(!sr.requestedBy||sr.requestedBy===j)fail('Aucune invitation de revanche à traiter.',409);
+  if(b.action==='reject'){sr.rejectedBy=j;sr.requestedBy=null;sr.ready=[];touch(r);return view(r,j)}
+  sr.requestedBy=null;sr.rejectedBy=null;sr.ready=[];if(sr.played>=sr.target)sr.target+=2;start(r);touch(r);return view(r,j);
+ }
+ if(b.action==='replay'){
+  if(sr.requestedBy&&sr.requestedBy!==j)fail('Accepte ou rejette l’invitation reçue.',409);
+  if(!sr.requestedBy){sr.requestedBy=j;sr.rejectedBy=null;sr.ready=[j];if(r.players.some(p=>p.virtual&&p.seat!==j)){sr.requestedBy=null;sr.ready=[];if(sr.played>=sr.target)sr.target+=2;start(r)}touch(r)}
+  return view(r,j);
+ }
+}
+if(b.action!=='replay'||r.series.ended)fail('La série est terminée.',409);if(!r.series.ready.includes(j)){r.series.ready.push(j);for(let p of r.players)if(p.virtual&&!r.series.ready.includes(p.seat))r.series.ready.push(p.seat);if(r.series.ready.length===r.size){if(r.series.played>=r.series.target)r.series.target+=2;r.series.ready=[];start(r)}touch(r)}return view(r,j)}
 function play(r,j,b){if(r.phase==='abandoned')fail('La partie est terminée.',409);if(r.pausedBy)fail('La partie est en pause.',409);
  if(b.version!==r.version)fail('La partie a évolué. Actualise.',409);
  const move=legal(r,j).find(x=>x.card===b.card&&x.pilier===b.pilier&&!!x.defi===!!b.defi);
