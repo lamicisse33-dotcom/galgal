@@ -742,3 +742,16 @@ test('aide : le verdict Piliers, la manche décisive, Classique',()=>{
   assert.match(h,/Le verdict Piliers/);assert.match(h,/Razzia/);assert.match(h,/La manche décisive/);assert.match(h,/Le mode Classique/);assert.match(h,/Bonus Équilibre \(Classique\)/);
   assert.doesNotMatch(h,/Le verdict Équilibre/);
 });
+
+test('replay solo : plateau réel, quatre piliers et main du joueur, sans mutation',()=>{
+  const {c}=jeu(),p=c.nouvellePartie({verdict:'piliers'});c.P=p;
+  manche(c,p,'Santé');const before=JSON.stringify(p.replayTable);
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../online/replay-table.js'),'utf8'),c);
+  const frames=c.avReplayTable.frames(p.replayTable,[],null);
+  assert.equal(frames.length,4);
+  const initial=c.replaySoloHTML(frames[0]),last=c.replaySoloHTML(frames.at(-1));
+  assert.match(initial,/class="mat"/);assert.match(initial,/class="rang mienne"/);assert.match(initial,/class="medrang"/);
+  assert.match(last,/class="pile moi"/);assert.match(last,/Cartes jouées dans ce pli/);
+  assert.doesNotMatch(last,/av-replay-pillars/);
+  assert.equal(JSON.stringify(p.replayTable),before);
+});

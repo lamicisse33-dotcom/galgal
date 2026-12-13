@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#071323">
-<script src="online/replay-table.js?v=1"></script><link rel="stylesheet" href="online/replay-table.css?v=1"><script>try{var avParams=new URLSearchParams(location.search);if(!avParams.has('solo')&&!avParams.has('essai'))location.replace('accueil.html');}catch(e){}</script>
+<script src="online/replay-table.js?v=2"></script><link rel="stylesheet" href="online/replay-table.css?v=2"><script>try{var avParams=new URLSearchParams(location.search);if(!avParams.has('solo')&&!avParams.has('essai'))location.replace('accueil.html');}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ATOUT VIE">
@@ -2345,8 +2345,28 @@ function revoirPliHTML(p,index){
     +' · '+pli.butin+' pts</strong> sur '+pli.pilierGagnant+'</p>'
     +(bonus.length?'<ul class="revoir-bonus"><li>'+bonus.join('</li><li>')+'</li></ul>':'');
 }
+/* Replay solo: réutiliser les vrais composants du plateau, sans toucher à P,
+   sans déclencher les gestes, l'IA, les animations ou le calcul des scores. */
+function replaySoloHTML(f){
+  var s=f.state, camps=Object.keys(s.totaux), a=camps[0], b=camps[1], quatre=camps.length===2&&a==="nous";
+  var classique=verdictDe(P)==="classique", t=s.totaux, nomA=quatre?"NOUS":"TOI", nomB=quatre?"EUX":"ELLE";
+  function score(c,autre){return classique?s.scores[c]:PILIERS.filter(p=>t[c][p]>t[autre][p]).length;}
+  function bande(c,autre,nom,droite){return '<div class="compte'+(droite?' droite':'')+'"><span>'+nom+'</span><b>'+score(c,autre)+'</b></div>';}
+  var bar='<div class="bar"><div class="sc pil">'+bande(a,b,nomA,false)+'<div class="fronts"><div class="info">'+f.label+'</div><div class="drapeaux">'+PILIERS.map(p=>'<div class="drapeau '+(t[a][p]>t[b][p]?'a':t[b][p]>t[a][p]?'b':'d')+'"><i class="e-'+CLE[p]+'"></i><span><em class="pa">'+t[a][p]+'</em>·<em class="pb">'+t[b][p]+'</em></span></div>').join('')+'</div></div>'+bande(b,a,nomB,true)+'</div></div>';
+  function row(c,own){return '<div class="rang'+(own?' mienne':'')+'">'+PILIERS.map(p=>{
+    var pile= s.plis[p].filter(x=>String(x.gagnePar)===c), poses=f.h?[]:f.poses.filter(x=>x.pilier===p&&(quatre?(own?x.joueur===1:x.joueur!==1):x.joueur===(own?1:2)));
+    return '<div class="slot'+(poses.length?' on':'')+'">'+pileHTML(pile,own?1:2)+poses.map((x,i)=>'<div class="dessus'+(i?' deux':'')+'">'+(x.joueur===1||f.poses.length===Object.keys(s.mains).length?carteHTML(x.carte):dosHTML())+'</div>').join('')+'</div>';
+  }).join('')+'</div>';}
+  var table='<div class="mat">'+row(b,false)+'<div class="medrang">'+PILIERS.map(p=>'<div class="med" data-p="'+p+'"><div class="rond e-'+CLE[p]+'"></div><div class="nb">'+s.mains[1].filter(c=>c.pilier===p).length+' cartes</div></div>').join('')+'</div>'+row(a,true)+'</div>';
+  var h=f.h, specials=h?[h.bonusCouleur?'Couleur +'+h.bonusCouleur.points:'',h.bonusSuite?nomSuite(h.bonusSuite)+' +'+h.bonusSuite.points:'',h.bonusAccord?'Accord +'+h.bonusAccord.points+' par pilier':'',h.bonusCarre?'Carré de Vie +'+h.bonusCarre.points:'',h.bonus?'Équilibre +'+h.bonus:''].filter(Boolean):[];
+  var text=h?nomJoueur(h.gagnant)+' remporte le pli'+(h.butin!=null?' · +'+h.butin+' pts':'')+(specials.length?' · '+specials.join(' · '):''):f.turn?'Tour de '+nomJoueur(f.turn):f.label;
+  var hand='<div class="main av-solo-replay-hand">'+s.mains[1].map(c=>'<div class="av-solo-replay-card">'+carteHTML(c)+'</div>').join('')+'</div>';
+  var played=h?'<div class="av-solo-replay-played"><small>Cartes jouées dans ce pli</small><div>'+f.poses.map(x=>'<figure><div class="av-solo-replay-card">'+carteHTML(x.carte)+'</div><figcaption>'+nomJoueur(x.joueur)+' · '+(x.pilier||'')+'</figcaption></figure>').join('')+'</div></div>':'';
+  if(f.balance)table='<div class="av-solo-replay-balance"><h3>⚖ Balance finale</h3><div>'+f.poses.map(x=>'<figure><div class="av-solo-replay-card">'+carteHTML(x.carte)+'</div><figcaption>'+nomJoueur(x.joueur)+'</figcaption></figure>').join('')+'</div><b>'+f.balance[1]+' — '+f.balance[2]+'</b></div>';
+  return '<div class="av-solo-replay-layout">'+bar+table+'<div class="msg"><div class="msg-content">'+text+'</div><span class="acces-jokers">🃏 Jokers '+(s.jokers[1]||[]).length+'</span></div>'+hand+played+'</div>';
+}
 function revoirPlisHTML(p){
-  if(window.avReplayTable && p.replayTable?.length)return window.avReplayTable.mountHTML(p.replayTable,p.replayBalance,p.balance,carteHTML,nomJoueur);
+  if(window.avReplayTable && p.replayTable?.length)return window.avReplayTable.mountHTML(p.replayTable,p.replayBalance,p.balance,carteHTML,nomJoueur,replaySoloHTML);
   var n=p.historique.length;
   if(!n || p._essaiBalance)return "";
   return '<section class="revoir-plis" aria-labelledby="revoir-titre"><h2 id="revoir-titre">Revoir les plis</h2>'

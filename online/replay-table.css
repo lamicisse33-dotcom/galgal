@@ -1,1 +1,18 @@
 .av-replay{width:100%;max-width:900px;margin:16px auto;padding:12px;background:#101f32;border:1px solid #c8a65b;border-radius:16px;color:#f9e2ad;text-align:center;box-sizing:border-box}.av-replay h2{font-size:20px}.av-replay-nav{display:flex;align-items:center;gap:10px;margin:8px 0}.av-replay-nav input{flex:1;min-width:0}.av-replay-nav button{min-width:42px;min-height:42px}.av-replay-board{background:radial-gradient(ellipse,#28465b,#101d30);padding:8px;border-radius:12px}.av-replay-scores,.av-replay-poses,.av-replay-hand{display:flex;justify-content:center;gap:5px;flex-wrap:wrap}.av-replay-scores{justify-content:space-around}.av-replay-pillars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:12px 0}.av-replay-pillars section,.av-replay-hands section{border:1px solid #b9985555;border-radius:8px;padding:4px;min-width:0}.av-replay-pillars strong{font-size:clamp(9px,2.6vw,14px)}.av-replay small{display:block;font-size:10px;color:#ead9b5}.av-replay-face{width:clamp(29px,8vw,65px);aspect-ratio:2/3;position:relative;container-type:inline-size;flex:none}.av-replay-face .carte{width:100%;height:100%;position:relative;inset:auto;transform:none}.av-replay-face .v{font-size:22cqw}.av-replay-face .n{font-size:8cqw}.av-replay-stack{display:flex;justify-content:center;overflow:hidden;min-height:35px}.av-replay-stack .av-replay-face:not(:first-child){margin-left:-24px}.av-replay-pile{margin:5px 0}.av-replay-center{border:1px solid #d4b46b;padding:8px;border-radius:10px}.av-replay-hands{display:grid;gap:5px;margin-top:8px}.av-replay-special{color:#ffe08c;font-weight:bold}.av-replay-poses .av-replay-face{width:clamp(48px,13vw,85px)}
+
+/* Solo timeline: the actual four-column mat, not the online duel layout. */
+.av-solo-replay-layout{display:grid;gap:8px;color:#edf2fa;text-align:center;--ui-scale:1}
+#app .av-solo-replay-layout .bar{height:auto;min-height:60px}
+#app .av-solo-replay-layout .sc{height:auto;min-height:60px}
+#app .av-solo-replay-layout .mat{grid-template-rows:auto auto auto;overflow:visible}
+#app .av-solo-replay-layout .mat>.rang{grid-template-rows:auto;container-type:normal}
+#app .av-solo-replay-layout .slot{width:100%;aspect-ratio:110/156;max-height:none;height:auto;container-type:inline-size}
+#app .av-solo-replay-layout .rond{width:clamp(30px,9vw,65px);height:clamp(30px,9vw,65px)}
+#app .av-solo-replay-layout .msg{height:auto;min-height:52px;grid-template-columns:minmax(0,1fr) auto}
+#app .av-solo-replay-layout .av-solo-replay-hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto;height:auto!important;gap:5px;padding:7px}
+.av-solo-replay-card{width:100%;aspect-ratio:110/156;position:relative;container-type:inline-size}
+.av-solo-replay-layout .carte{width:100%;height:100%}
+.av-solo-replay-layout .v{font-size:22cqw}.av-solo-replay-layout .n{font-size:8cqw}
+.av-solo-replay-layout .mat,.av-solo-replay-layout .main{pointer-events:none}
+.av-solo-replay-played>div,.av-solo-replay-balance>div{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.av-solo-replay-played figure,.av-solo-replay-balance figure{width:min(22%,90px);margin:4px 0;font-size:11px}
