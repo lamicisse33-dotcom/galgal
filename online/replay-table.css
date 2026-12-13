@@ -16,3 +16,58 @@
 .av-solo-replay-layout .mat,.av-solo-replay-layout .main{pointer-events:none}
 .av-solo-replay-played>div,.av-solo-replay-balance>div{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .av-solo-replay-played figure,.av-solo-replay-balance figure{width:min(22%,90px);margin:4px 0;font-size:11px}
+
+/* A dedicated, viewport-sized, read-only replay. The cursor is outside the
+   scaled board so its touch targets stay usable even on a short screen. */
+.av-replay-entry{margin:12px auto;text-align:center}
+.av-replay-open{min-height:44px;padding:10px 18px;border:1px solid #d7b96e;border-radius:12px;background:#203752;color:#ffe4a5;font:inherit;cursor:pointer}
+dialog.av-replay-full:not([open]){display:none}
+dialog.av-replay-full[open]{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:calc(6px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px));box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:5px;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 30%,#1d3549,#0a1423);color:#f9e2ad;overflow:hidden;overscroll-behavior:none}
+.av-replay-full::backdrop{background:#07101e}
+.av-replay-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px}
+.av-replay-header h2{margin:0;font-size:clamp(16px,3.5vw,24px);line-height:1.15}
+.av-replay-header button{min-width:40px;min-height:38px;padding:4px 8px;font:inherit;background:#203752;color:#ffe4a5;border:1px solid #d7b96e;border-radius:9px}
+.av-replay-stage{position:relative;min-width:0;min-height:0;overflow:hidden}
+.av-replay-stage #av-replay-table{position:absolute;left:50%;top:50%;transform-origin:center center;box-sizing:border-box;display:flow-root}
+.av-replay-controls{display:grid;gap:3px;min-width:0;margin:0 auto;width:min(100%,800px)}
+.av-replay-controls output{font-size:clamp(12px,2.4vw,15px);line-height:1.1;font-weight:bold}
+.av-replay-full .av-replay-nav{margin:0;gap:8px}
+.av-replay-full .av-replay-nav button{min-width:44px;min-height:42px;padding:4px 8px}
+.av-replay-full .av-replay-nav input{width:100%;height:32px;accent-color:#e1bf75}
+.av-replay-full .av-replay-board{padding:5px;display:grid;gap:5px}
+.av-replay-full .av-replay-scores{font-size:13px;line-height:1.2}
+.av-replay-full .av-replay-pillars{margin:0;gap:3px}
+.av-replay-full .av-replay-pillars section,.av-replay-full .av-replay-hands section{padding:3px}
+.av-replay-full .av-replay-pile{margin:2px 0}
+.av-replay-full .av-replay-center{padding:4px}
+.av-replay-full .av-replay-center p{margin:3px 0;font-size:12px;line-height:1.2}
+.av-replay-full .av-replay-hands{margin:0;gap:3px}
+.av-replay-full .av-replay-hands section>b{font-size:12px}
+.av-replay-full .av-replay-hand{gap:3px;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));justify-items:center}
+.av-replay-full .av-replay-hand .av-replay-face{width:100%;max-width:58px}
+.av-replay-full .av-replay-stack{min-height:35px}
+.av-replay-full .av-replay-stack .av-replay-face{width:clamp(27px,6.5vw,50px)}
+.av-replay-full .av-replay-stack .av-replay-face:not(:first-child){margin-left:-60%}
+.av-replay-full .av-replay-poses .av-replay-face{width:clamp(38px,9vw,64px);margin:auto}
+.av-replay-full .av-replay-poses>div{min-width:0;flex:1}
+.av-replay-full .av-replay-solo-layout,.av-replay-full .av-solo-replay-layout{gap:5px}
+#app .av-replay-full .av-solo-replay-layout .bar,#app .av-replay-full .av-solo-replay-layout .sc{min-height:48px}
+#app .av-replay-full .av-solo-replay-layout .msg{min-height:36px;padding:4px;gap:4px}
+#app .av-replay-full .av-solo-replay-layout .msg-content{overflow:visible;max-height:none;line-height:1.2}
+#app .av-replay-full .av-solo-replay-layout .msg .acces-jokers{min-width:0;min-height:32px;padding:4px;font-size:12px}
+#app .av-replay-full .av-solo-replay-layout .av-solo-replay-hand{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:4px;grid-auto-rows:auto}
+#app .av-replay-full .av-solo-replay-layout .mat{padding:5px}
+#app .av-replay-full .av-solo-replay-layout .rond{width:clamp(25px,7vw,48px);height:clamp(25px,7vw,48px)}
+.av-replay-full .av-solo-replay-played figure,.av-replay-full .av-solo-replay-balance figure{width:min(20%,64px);margin:2px 0;font-size:10px}
+.av-replay-full .av-solo-replay-played>div{gap:5px}
+.av-replay-wide .av-replay-board{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:center}
+.av-replay-wide .av-replay-scores,.av-replay-wide .av-replay-hands{grid-column:1/-1}
+.av-replay-wide .av-replay-hands{grid-template-columns:repeat(2,minmax(0,1fr))}
+.av-replay-wide .av-replay-hand{grid-template-columns:repeat(10,minmax(0,1fr))}
+.av-replay-wide .av-solo-replay-layout{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}
+.av-replay-wide .av-solo-replay-layout .bar{grid-column:1/-1;grid-row:1}
+.av-replay-wide .av-solo-replay-layout .mat,.av-replay-wide .av-solo-replay-layout .av-solo-replay-balance{grid-column:1;grid-row:2/5}
+.av-replay-wide .av-solo-replay-layout .msg{grid-column:2;grid-row:2}
+.av-replay-wide .av-solo-replay-layout .av-solo-replay-hand{grid-column:2;grid-row:3}
+.av-replay-wide .av-solo-replay-layout .av-solo-replay-played{grid-column:2;grid-row:4}
+.av-replay-full .av-replay-stack .av-replay-face:not(:first-child){margin-left:clamp(-30px,-4vw,-12px)}
