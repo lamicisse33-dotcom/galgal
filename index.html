@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#071323">
-<script>try{var avParams=new URLSearchParams(location.search);if(!avParams.has('solo')&&!avParams.has('essai'))location.replace('accueil.html');}catch(e){}</script>
+<script src="online/replay-table.js?v=1"></script><link rel="stylesheet" href="online/replay-table.css?v=1"><script>try{var avParams=new URLSearchParams(location.search);if(!avParams.has('solo')&&!avParams.has('essai'))location.replace('accueil.html');}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ATOUT VIE">
@@ -937,7 +937,18 @@ function suiteOrdonnee(v){return v.every((n,i)=>i===0||n-v[i-1]===10)||v.every((
 function nomSuite(b){return 'Quatre à la suite — '+(b.ordre?'Ordre':'Désordre');}
 function valeurCarre(c){return c.length===4&&c.every(x=>x&&x.pts===c[0]?.pts)?c[0].pts:null;}
 
+function instantReplay(p){
+  var camps=campsDe(p);
+  return JSON.parse(JSON.stringify({mains:p.mains,jokers:p.jokers,plis:p.plis,bouclier:p.bouclier,
+    tour:p.mode==="table4"?p.ouvreur:p.initiative,manche:p.manche,
+    totaux:Object.fromEntries(camps.map(c=>[c,totauxParPilier(p,c)])),
+    scores:Object.fromEntries(camps.map(c=>[c,totalDe(p,c)]))}));
+}
+function enregistrerReplay(p,avant,pli){
+  (p.replayTable||(p.replayTable=[])).push({avant:avant,apres:instantReplay(p),pli:JSON.parse(JSON.stringify(pli))});
+}
 function resoudreManche(p, coup) {
+  var avantReplay=instantReplay(p);
   // coup : { pilier1, carte1, pilier2, carte2 } — carteX = id, ou "fantome"
   const ouvreur = p.initiative;
   const second = ouvreur === 1 ? 2 : 1;
@@ -1075,6 +1086,7 @@ function resoudreManche(p, coup) {
 
   p.manche += 1;
   p.initiative = second;      // l'initiative alterne
+  enregistrerReplay(p,avantReplay,p.historique[p.historique.length - 1]);
   return p.historique[p.historique.length - 1];
 }
 
@@ -1163,6 +1175,7 @@ function choixDecisive(p,j){
 }
 /* coups : {joueur: id de carte}. Aucun joker n'est accepté. */
 function resoudreDecisive(p,coups){
+  var avantReplay=instantReplay(p);
   var d=p.decisive;if(!d||d.joue)throw new Error("pas de manche décisive à jouer");
   // Tout est vérifié avant de toucher aux mains : un coup refusé ne laisse rien à moitié joué.
   d.ordre.forEach(function(j){
@@ -1178,6 +1191,7 @@ function resoudreDecisive(p,coups){
   poses.forEach(function(x){p.plis[d.pilier].push(Object.assign({},x.carte,{par:x.joueur,gagnePar:camp,morte:x.joueur!==g.joueur,manche:p.total+1,decisive:true}));});
   d.poses=poses;d.gagnantJoueur=g.joueur;d.gagnant=camp;d.joue=true;d.etape="joue";
   d.egalite=poses.filter(function(x){return x.valeur===g.valeur;}).length>1;
+  enregistrerReplay(p,avantReplay,{manche:p.total+1,poses:d.poses.map(x=>({...x,pilier:d.pilier})),gagnant:d.gagnantJoueur,pilierGagnant:d.pilier,decisive:true});
   return d;
 }
 
@@ -1897,6 +1911,7 @@ function options4(p,joueur,coups){
 /* coups : [{joueur, pilier, carte (id ou "fantome"), joker (id ou null)}]
    dans l'ordre de pose. Tout est vérifié ; une faute arrête net. */
 function resoudreManche4(p,coups){
+  var avantReplay=instantReplay(p);
   var ordre=ordreManche4(p);
   if(coups.length!==4)throw new Error("il faut quatre coups");
   coups.forEach(function(c,i){if(c.joueur!==ordre[i])throw new Error("ce n'est pas le tour du joueur "+c.joueur);});
@@ -1973,6 +1988,7 @@ function resoudreManche4(p,coups){
          pilierGagnant:gagnant.pilier,butin:butin,bonus:bonus,primes:primes,protege:protege,bloque:bloque,perdu:perdu};
   p.historique.push(h);
   p.manche+=1;p.ouvreur=p.ouvreur%4+1;
+  enregistrerReplay(p,avantReplay,h);
   return h;
 }
 
@@ -2322,6 +2338,7 @@ function revoirPliHTML(p,index){
     +(bonus.length?'<ul class="revoir-bonus"><li>'+bonus.join('</li><li>')+'</li></ul>':'');
 }
 function revoirPlisHTML(p){
+  if(window.avReplayTable && p.replayTable?.length)return window.avReplayTable.mountHTML(p.replayTable,p.replayBalance,p.balance,carteHTML,nomJoueur);
   var n=p.historique.length;
   if(!n || p._essaiBalance)return "";
   return '<section class="revoir-plis" aria-labelledby="revoir-titre"><h2 id="revoir-titre">Revoir les plis</h2>'
@@ -3941,6 +3958,7 @@ function preparerBalance(p){
     pesee:(p.balance?.pesee||0)+1, mains:{1:paquet.slice(0,4),2:paquet.slice(4,8)},
     poses:[], totaux:{1:0,2:0}, jouee:false, gagnant:null
   };
+  (p.replayBalance||(p.replayBalance=[])).push(p.balance);
   return p.balance;
 }
 function tourDeBalance(b){
