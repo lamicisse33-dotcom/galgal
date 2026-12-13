@@ -755,3 +755,19 @@ test('replay solo : plateau réel, quatre piliers et main du joueur, sans mutati
   assert.doesNotMatch(last,/av-replay-pillars/);
   assert.equal(JSON.stringify(p.replayTable),before);
 });
+
+test('bonus de sommets : convergence et équilibre récurrents, points par pilier',()=>{
+  const {c}=jeu(),p=c.nouvellePartie();p.jokers={1:[],2:[]};
+  piliers.forEach((pil,i)=>{p.plis[pil]=[{...carte('x'+i,piliers[(i+1)%4],15+i*5),gagnePar:1}]});
+  // Winning Santé preserves four distinct tops if its original color is already Santé;
+  // use a stable aligned board to test the repeated award independently.
+  piliers.forEach((pil,i)=>{p.plis[pil]=[{...carte('y'+i,pil,15+i*5),gagnePar:1}]});
+  let a=manche(c,p,'Santé'),b=manche(c,p,'Santé');
+  assert.equal(a.bonusAccord.points,10);assert.equal(b.bonusAccord.points,10);
+  assert.equal(c.totauxParPilier(p,1).Argent,20);
+  const q=c.nouvellePartie();q.jokers={1:[],2:[]};
+  ['Amour','Spiritualité','Santé','Argent'].forEach((col,i)=>{q.plis[piliers[i]]=[{...carte('z'+i,col,15+i*5),gagnePar:1}]});
+  let x=manche(c,q,'Santé'),y=manche(c,q,'Santé');
+  assert.equal(x.bonusAccord.convergence,true);assert.equal(y.bonusAccord.points,5);
+  assert.equal(c.totauxParPilier(q,1).Argent,10);
+});
