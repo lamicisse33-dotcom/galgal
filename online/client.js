@@ -22,7 +22,7 @@ const player=j=>{let p=state.players.find(x=>x.seat===j);return p?p.name+(p.virt
 function seats(){return '<div class="seats">'+Array.from({length:state.size},(_,i)=>{let j=i+1,p=state.players.find(x=>x.seat===j);return '<div class="seat '+(j===state.seat?'me ':'')+(j===state.turn?'turn':'')+'">'+escape(p?.name||'En attente…')+(p?.virtual?' · Virtuel':'')+(j===state.seat?' (toi)':'')+(state.size===4?'<small> · Équipe '+(j%2?'A':'B')+'</small>':'<small class="win-counter"> · '+(state.series?.wins?.[j]||0)+' V</small>')+'</div>'}).join('')+'</div>'}
 function canPlay(s=state){return !!s&&s.phase!=='lobby'&&s.phase!=='abandoned'&&!s.pausedBy&&!s.waitingFor?.length&&!connectionLost&&!submitting&&!reveal&&s.phase!=='fin'&&s.turn===s.seat&&!s.moves.some(m=>m.joueur===s.seat)}
 function spectaclesEnLigne(s,h,done){
- if(window.avJokerCinema?.show(h,player,()=>spectaclesCombinaisons(s,h,done)))return;
+ if(window.avJokerCinema?.show(h,player,()=>spectaclesCombinaisons(s,h,done),s.seat))return;
  if(!window.avJokerCinema)spectaclesCombinaisons(s,h,done);
 }
 function spectaclesCombinaisons(s,h,done){
