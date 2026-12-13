@@ -1379,7 +1379,7 @@ function confirmerDernierDefi(){
   pilJ=d.pilier;
   terminerCoup(d.carte,true);
 }
-function neuf(opts){ if(!essaiBalance && !PROFIL_ATOUT.nom())return choisirNomJoueur(opts?.reprise); clearTimeout(minuterieBalance);clearTimeout(minuterieResultatBalance);libererBalance3D();spectacleCouleur?.fermer();dernierDefiUI=null; clearInterval(cielTimer);
+function neuf(opts){ window.avJokerCinema?.cancel(); if(!essaiBalance && !PROFIL_ATOUT.nom())return choisirNomJoueur(opts?.reprise); clearTimeout(minuterieBalance);clearTimeout(minuterieResultatBalance);libererBalance3D();spectacleCouleur?.fermer();dernierDefiUI=null; clearInterval(cielTimer);
   var o=Object.assign({verdict:verdictJeu},opts||{manches:manchesSuivantes});
   P=(opts&&opts.reprise)||nouvellePartie(o); if(essaiBalance)P._essaiBalance=true;
   if(!P.idScore)P.idScore=window.crypto?.randomUUID?.() || Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
@@ -3333,6 +3333,8 @@ function enchainer(){
       minuterie=setTimeout(avancer,500);return;
     }
     if(etape!=="verdict")return;
+    if(window.avJokerCinema?.active()){minuterie=setTimeout(avancer,80);return;}
+    if(window.avJokerCinema?.show(dernier,j=>j===1?"Toi":(typeof nomDe==="function"?nomDe(j):"Adversaire"),()=>{})){minuterie=setTimeout(avancer,80);return;}
     celebrerCombinaisons(dernier);
     if(spectacleCouleur){minuterie=setTimeout(avancer,80);return;}
     suivante();
@@ -4703,4 +4705,4 @@ window.addEventListener("error",function(e){
     a.innerHTML='<div style="padding:40px 18px;text-align:center;color:#e05555;font-size:12px">'
       +'Erreur : '+(e.message||"inconnue")+'</div>';
 });
-</script><script src="pwa.js?v=1"></script><script src="online/presence.js?v=11"></script><script src="online/viewport-lock.js?v=2"></script><script src="solo-voice.js?v=2"></script></body></html>
+</script><script src="pwa.js?v=1"></script><script src="online/presence.js?v=11"></script><script src="online/viewport-lock.js?v=2"></script><script src="online/joker-cinema.js?v=1"></script><script src="solo-voice.js?v=2"></script></body></html>

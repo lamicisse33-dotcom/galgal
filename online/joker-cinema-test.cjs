@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const {effects}=require('./joker-cinema.js');
+assert.deepEqual(effects({jokers:{1:'j2'},gagnant:2,bloque:{}}),[{kind:'j2',seat:2}]);
+assert.deepEqual(effects({jokers:{1:'j2'},gagnant:1,bloque:{1:true},protege:{2:true}}),[{kind:'j4',seat:2}]);
+assert.deepEqual(effects({jokers:{1:'j1'},bloque:{1:true},protege:{2:true}}),[{kind:'j4',seat:2}]);
+assert.deepEqual(effects({jokers:{1:'j1'},bloque:{}}),[{kind:'j1',seat:1}]);
+assert.deepEqual(effects({jokers:{1:'j4'},protege:{1:true}}),[]);
+assert.deepEqual(effects({c2:{fantome:true}}),[{kind:'j5',seat:2}]);
+assert.deepEqual(effects({poses:[{joueur:1,joker:'j1'},{joueur:2,joker:'j4'}],bloque:{1:true},protege:{2:true}}),[{kind:'j4',seat:2}]);
+console.log('Joker animations: actual effects, blocked jokers, shield and ghost verified');
