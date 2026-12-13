@@ -26,6 +26,22 @@ const fail=(msg,status=400)=>{throw Object.assign(new Error(msg),{status})};
 const id=()=>crypto.randomBytes(24).toString('base64url');
 function name(s){s=String(s||'').trim().slice(0,32);if(!s)fail('Indique ton nom.');return s}
 function touch(r){if(['fin','abandoned'].includes(r.phase))r.voice?.clear();r.updated=Date.now();r.version++;scheduleBot(r)}
+const WAIT_LIMIT=600000, HEARTBEAT_GRACE=15000;
+function activeRoom(r){return ['play','balance','decisive'].includes(r.phase)}
+function checkAttendance(r,now=Date.now()){
+ if(!activeRoom(r))return;
+ const missing=r.players.filter(p=>!p.virtual&&(p.awaySince!=null||now-p.seen>HEARTBEAT_GRACE));
+ const since=p=>p.awaySince??p.seen;
+ const expired=missing.find(p=>now-since(p)>=WAIT_LIMIT);
+ if(expired){r.phase='abandoned';r.pausedBy=null;r.waitingFor=[];r.waitDeadline=null;r.series.ended=true;r.series.leftBy=expired.seat;r.series.reason='timeout';r.series.ready=[];r.series.requestedBy=null;touch(r);return}
+ const seats=missing.map(p=>p.seat),deadline=missing.length?Math.min(...missing.map(p=>since(p)+WAIT_LIMIT)):null;
+ if(JSON.stringify(r.waitingFor||[])!==JSON.stringify(seats)||r.waitDeadline!==deadline){r.waitingFor=seats;r.waitDeadline=deadline;touch(r)}
+}
+function attendance(r,p,away=false,now=Date.now()){
+ checkAttendance(r,now);if(!activeRoom(r)||p.virtual)return;
+ if(away){p.awaySince??=now}else{p.awaySince=null;p.seen=now}
+ checkAttendance(r,now);
+}
 function order(r){let p=r.p;if(r.phase==='balance')return [e.tourDeBalance(p.balance)];if(r.phase==='decisive')return p.decisive.ordre;return r.size===4?e.ordreManche4(p):[p.initiative,3-p.initiative]}
 function current(r){if(!r.p||r.phase==='fin'||r.phase==='abandoned')return null;return r.phase==='balance'?order(r)[0]:order(r)[r.moves.length]}
 function finish(r){
@@ -36,12 +52,12 @@ function finish(r){
  else if(r.size===4&&e.besoinDecisive(p)){e.preparerDecisive(p);r.phase='decisive'}
  else r.phase='fin';
 }
-function start(r){r.resultRecorded=false;r.moves=[];r.pausedBy=null;r.lastBalance=null;r.p=r.size===4?e.nouvelleTable4({verdict:r.verdict}):e.nouvellePartie({verdict:r.verdict,manches:r.verdict==='piliers'?16:10});if(r.size===2){r.opener=r.opener?3-r.opener:crypto.randomInt(1,3);r.p.initiative=r.opener;}r.phase='play'}
+function start(r){r.waitingFor=[];r.waitDeadline=null;for(const player of r.players){player.seen=Date.now();player.awaySince=null}r.resultRecorded=false;r.moves=[];r.pausedBy=null;r.lastBalance=null;r.p=r.size===4?e.nouvelleTable4({verdict:r.verdict}):e.nouvellePartie({verdict:r.verdict,manches:r.verdict==='piliers'?16:10});if(r.size===2){r.opener=r.opener?3-r.opener:crypto.randomInt(1,3);r.p.initiative=r.opener;}r.phase='play'}
 function create(b){if(rooms.size>=500)fail('Trop de parties actives, réessaie.',503);if(![2,4].includes(b.size))fail('Choisis deux ou quatre joueurs.');let code;do{code=Array.from({length:4},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[crypto.randomInt(32)]).join('')}while(rooms.has(code));let r={code,size:b.size,verdict:b.verdict==='classique'?'classique':'piliers',players:[{seat:1,name:name(b.name),token:id()}],phase:'lobby',series:{played:0,target:2,wins:b.size===4?{nous:0,eux:0}:{1:0,2:0},draws:0,results:[],ready:[],ended:false},moves:[],version:0,updated:Date.now(),p:null};rooms.set(code,r);return {code,token:r.players[0].token,seat:1}}
 function join(r,b){if(r.phase!=='lobby'||r.players.length>=r.size)fail('Cette partie est complète.',409);let player={seat:r.players.length+1,name:name(b.name),token:id()};r.players.push(player);if(r.players.length===r.size)start(r);touch(r);return {code:r.code,token:player.token,seat:player.seat}}
 function auth(r,t){let p=r.players.find(p=>p.token===t);if(!p)fail('Invitation ou session invalide.',401);return p}
 function legal(r,j){
- if(r.pausedBy||current(r)!==j)return [];
+ if(r.pausedBy||r.waitingFor?.length||current(r)!==j)return [];
  let p=r.p;
  if(r.phase==='balance')return p.balance.mains[j].flatMap((c,index)=>c?[{card:c.id,index,pilier:c.pilier}]:[]);
  if(r.phase==='decisive')return e.jouablesDecisive(p,j).map(c=>({card:c.id,pilier:p.decisive.pilier}));
@@ -67,7 +83,7 @@ function seriesAction(r,j,b){if(b.action==='leave'&&['play','balance','decisive'
  }
 }
 if(b.action!=='replay'||r.series.ended)fail('La série est terminée.',409);if(!r.series.ready.includes(j)){r.series.ready.push(j);for(let p of r.players)if(p.virtual&&!r.series.ready.includes(p.seat))r.series.ready.push(p.seat);if(r.series.ready.length===r.size){if(r.series.played>=r.series.target)r.series.target+=2;r.series.ready=[];start(r)}touch(r)}return view(r,j)}
-function play(r,j,b){if(r.phase==='abandoned')fail('La partie est terminée.',409);if(r.pausedBy)fail('La partie est en pause.',409);
+function play(r,j,b){if(r.phase==='abandoned')fail('La partie est terminée.',409);if(r.pausedBy||r.waitingFor?.length)fail('La partie est en attente.',409);
  if(b.version!==r.version)fail('La partie a évolué. Actualise.',409);
  const move=legal(r,j).find(x=>x.card===b.card&&x.pilier===b.pilier&&!!x.defi===!!b.defi);
  if(!move)fail('Ce coup n’est pas autorisé.',409);
@@ -87,7 +103,7 @@ function play(r,j,b){if(r.phase==='abandoned')fail('La partie est terminée.',40
  }
  if(r.phase==='fin')recordResult(r);touch(r);
 }
-function view(r,j){let p=r.p;const base={code:r.code,size:r.size,verdict:r.verdict,phase:r.phase,version:r.version,seat:j,invitationReply:j===1?r.invitationReply||null:undefined,players:r.players.map(({seat,name,virtual})=>({seat,name,virtual:!!virtual})),turn:current(r),pausedBy:r.pausedBy||null,series:{...r.series,wins:{...r.series.wins},ready:[...r.series.ready],results:[...r.series.results],match:r.phase==='fin'?r.series.played:r.series.played+1},moves:r.moves.map(({joueur,pilier})=>({joueur,pilier})),legal:legal(r,j)};
+function view(r,j){let p=r.p;const base={code:r.code,size:r.size,verdict:r.verdict,phase:r.phase,version:r.version,seat:j,invitationReply:j===1?r.invitationReply||null:undefined,players:r.players.map(({seat,name,virtual})=>({seat,name,virtual:!!virtual})),turn:current(r),pausedBy:r.pausedBy||null,waitingFor:r.waitingFor||[],waitDeadline:r.waitDeadline||null,series:{...r.series,wins:{...r.series.wins},ready:[...r.series.ready],results:[...r.series.results],match:r.phase==='fin'?r.series.played:r.series.played+1},moves:r.moves.map(({joueur,pilier})=>({joueur,pilier})),legal:legal(r,j)};
  if(!p)return base;
  let camps=r.size===4?['nous','eux']:[1,2];
  return {...base,round:p.manche,total:p.total,hand:r.phase==='balance'?p.balance.mains[j].filter(Boolean):p.mains[j],jokers:r.phase==='play'?p.jokers[j]:[],history:p.historique,...(r.phase==='fin'?{replayTable:p.replayTable,replayBalance:p.replayBalance}:{}),plis:p.plis,totals:Object.fromEntries(camps.map(c=>[c,e.totauxParPilier(p,c)])),balance:p.balance?{pesee:p.balance.pesee,totaux:p.balance.totaux,poses:p.balance.poses,last:r.lastBalance}:null,decisive:p.decisive?{pilier:p.decisive.pilier,poses:p.decisive.joue?p.decisive.poses:[]}:null,result:r.phase==='fin'?e.bilanPartie(p):null};
@@ -100,7 +116,7 @@ function botDirectory(){let now=Math.floor(Date.now()/180000);for(let i=0;i<Math
 function findBot(id){let m=/^bot-(\d{1,2})$/.exec(String(id));if(!m||+m[1]>=BOT_LIMIT)return null;let i=+m[1],epoch=Math.floor(Date.now()/900000);return {id:'bot-'+i,name:BOT_NAMES[(epoch*3+i)%BOT_NAMES.length],virtual:true,level:1+i%4}}
 function chooseBot(r,j){let options=legal(r,j),level=r.players.find(p=>p.seat===j)?.level||1;if(!options.length)return null;let pool=options.filter(m=>!m.defi&&m.card!=='fantome');if(!pool.length||Math.random()<.08)pool=options;let p=r.p,hand=r.phase==='balance'?p.balance.mains[j]:p.mains[j],own=e.totauxParPilier(p,r.size===4?(j%2?'nous':'eux'):j),other=e.totauxParPilier(p,r.size===4?(j%2?'eux':'nous'):3-j);
  let ranked=pool.map(m=>{let c=hand.find(x=>x?.id===m.card),v=c?.pts||27,delta=(own[m.pilier]||0)-(other[m.pilier]||0);return {m,value:v*(.32+level*.17)+(Math.abs(delta)<65?8:0)+(delta<0?4:0)+Math.random()*(45-level*8)}}).sort((a,b)=>b.value-a.value);let m=ranked[0].m,jokers=r.phase==='play'?p.jokers[j]:[],joker=null;if(m.card!=='fantome'&&Math.random()<.12+level*.025){let choices=jokers.filter(x=>x.id!=='j5');if(choices.length)joker=choices[Math.floor(Math.random()*choices.length)].id}return {...m,joker,version:r.version}}
-function scheduleBot(r){if(r.botTimer){clearTimeout(r.botTimer);r.botTimer=null}if(r.pausedBy||!r.p||r.phase==='fin'||r.phase==='abandoned'||r.phase==='lobby')return;let j=current(r),bot=r.players.find(p=>p.seat===j&&p.virtual);if(!bot)return;let version=r.version;r.botTimer=setTimeout(()=>{r.botTimer=null;if(rooms.get(r.code)!==r||r.version!==version||r.pausedBy)return;try{let m=chooseBot(r,j);if(m)play(r,j,m)}catch(err){console.error('Virtual opponent move failed',err.message)}},900+Math.random()*1900);r.botTimer.unref?.()}
+function scheduleBot(r){if(r.botTimer){clearTimeout(r.botTimer);r.botTimer=null}if(r.pausedBy||r.waitingFor?.length||!r.p||r.phase==='fin'||r.phase==='abandoned'||r.phase==='lobby')return;let j=current(r),bot=r.players.find(p=>p.seat===j&&p.virtual);if(!bot)return;let version=r.version;r.botTimer=setTimeout(()=>{r.botTimer=null;if(rooms.get(r.code)!==r||r.version!==version||r.pausedBy||r.waitingFor?.length)return;try{let m=chooseBot(r,j);if(m)play(r,j,m)}catch(err){console.error('Virtual opponent move failed',err.message)}},900+Math.random()*1900);r.botTimer.unref?.()}
 function profileId(secret){if(typeof secret!=='string'||! /^[a-f0-9]{64}$/.test(secret))fail('Identité invalide.',401);return crypto.createHash('sha256').update(secret).digest('hex').slice(0,24)}
 function presence(b){let k=profileId(b.secret),now=Date.now();if(!profiles.has(k)&&profiles.size>=5000)fail('Annuaire temporairement complet.',503);let old=profiles.get(k),me={id:k,name:name(b.name),seen:now,busy:!!b.busy,connectedAt:old&&now-old.seen<35000?(old.connectedAt||old.seen):now};profiles.set(k,me);let connections=[...profiles.values()].filter(p=>p.id!==k&&now-p.seen<35000).map(({id,name,connectedAt,busy})=>({id,name,connectedAt,available:!busy})),players=connections.filter(p=>p.available).map(({id,name})=>({id,name}));return {me:k,players,connections,bots:botDirectory(players.length),invites:[...invitations.values()].filter(i=>i.target===k&&i.expiry>now&&rooms.get(i.room)?.phase==='lobby').map(({id,from,room,size})=>({id,from,room,size}))}}
 function invitePlayer(b){let k=profileId(b.secret),me=profiles.get(k),target=profiles.get(b.target),r=rooms.get(b.room),bot=findBot(b.target);if(bot){if(!me||!r||r.phase!=='lobby'||r.players.length>=r.size)fail('Salon indisponible.',409);if(auth(r,b.token).seat!==1)fail('Seul l’hôte peut inviter.',403);if(r.players.some(p=>p.botId===bot.id||p.name===bot.name&&p.virtual))fail('Cet adversaire est déjà dans le salon.',409);let p={seat:r.players.length+1,name:bot.name,token:id(),virtual:true,level:bot.level,botId:bot.id};r.players.push(p);if(r.players.length===r.size)start(r);touch(r);return {ok:true,virtual:true}}if(!me||!target||target.busy||Date.now()-target.seen>=35000||target.id===k)fail('Ce joueur n’est plus disponible.',409);if(!r||r.phase!=='lobby')fail('Salon indisponible.',409);let host=auth(r,b.token);if(host.seat!==1)fail('Seul l’hôte peut inviter.',403);const existing=[...invitations.values()].find(i=>i.room===r.code&&i.target===target.id&&i.expiry>Date.now());if(existing)return {ok:true,invite:existing.id,expiry:existing.expiry};let i={id:id(),target:target.id,from:host.name,room:r.code,size:r.size,expiry:Date.now()+120000};invitations.set(i.id,i);if(r.size===2)r.invitationReply={id:i.id,status:'pending'};return {ok:true,invite:i.id,expiry:i.expiry}}
@@ -160,9 +176,11 @@ const server=http.createServer(async(req,res)=>{
  if(url.pathname==='/invite'&&req.method==='POST')return send(invitePlayer(await body(req)));
  if(url.pathname==='/invite/answer'&&req.method==='POST')return send(answerInvite(await body(req)));
  if(url.pathname==='/rooms'&&req.method==='POST')return send(create(await body(req)),201);
- let m=url.pathname.match(/^\/rooms\/([A-Z2-9]{4}|[A-Za-z0-9_-]{12})(?:\/(join|play|pause|series|voice))?$/);if(!m)fail('Adresse inconnue.',404);if(m[2]==='join'&&req.method==='POST')joinRate(req);let r=rooms.get(m[1]);if(!r)fail('Partie expirée ou introuvable.',404);
+ let m=url.pathname.match(/^\/rooms\/([A-Z2-9]{4}|[A-Za-z0-9_-]{12})(?:\/(join|play|pause|series|voice|attendance))?$/);if(!m)fail('Adresse inconnue.',404);if(m[2]==='join'&&req.method==='POST')joinRate(req);let r=rooms.get(m[1]);if(!r)fail('Partie expirée ou introuvable.',404);
  if(m[2]==='join'&&req.method==='POST')return send(join(r,await body(req)));
  let player=auth(r,(req.headers.authorization||'').replace(/^Bearer /,''));
+ if(m[2]==='attendance'&&req.method==='POST'){let b=await body(req);attendance(r,player,!!b.away);return send(view(r,player.seat))}
+ if(!m[2]||m[2]==='play'||m[2]==='pause')attendance(r,player);
  if(m[2]==='voice'&&req.method==='POST')return send(voice(r,player,await body(req,32000)));
  if(m[2]==='series'&&req.method==='POST')return send(seriesAction(r,player.seat,await body(req)));
  if(m[2]==='pause'&&req.method==='POST')return send(pauseRoom(r,player.seat,await body(req)));
@@ -171,7 +189,8 @@ const server=http.createServer(async(req,res)=>{
  fail('Action inconnue.',404)
  }catch(err){send({error:err.status?err.message:'Erreur interne du serveur.'},err.status||500);if(!err.status)console.error(err)}
 });
+setInterval(()=>{for(const r of rooms.values())checkAttendance(r)},1000).unref();
 setInterval(()=>{let now=Date.now();for(const r of rooms.values())if(r.voice){for(const [seat,p] of r.voice){if(now-p.seen>15000){if(r.size===2){r.voice.clear();break}r.voice.delete(seat)}else p.audio=(p.audio||[]).filter(f=>now-f.at<2000)}}},3000).unref();
 setInterval(()=>{let now=Date.now();for(let [k,r] of rooms)if(now-r.updated>12*3600000)rooms.delete(k);for(let [k,p] of profiles)if(now-p.seen>120000)profiles.delete(k);for(let [k,i] of invitations)if(now>i.expiry||rooms.get(i.room)?.phase!=='lobby')invitations.delete(k);for(let [k,x] of attempts)if(now-x.time>60000)attempts.delete(k);for(let [k,x] of joinAttempts)if(now-x.time>60000)joinAttempts.delete(k)},60000).unref();
 if(require.main===module)server.listen(Number(process.env.PORT)||10000,'0.0.0.0');
-module.exports={server,create,join,view,play,rooms};
+module.exports={server,create,join,view,play,rooms,attendance,checkAttendance};
