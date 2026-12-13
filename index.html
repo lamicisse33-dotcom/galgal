@@ -1077,7 +1077,7 @@ function resoudreManche(p, coup) {
       bonusSuite={joueur:gagnant,pilier:pilierGagnant,points:suiteOrdonnee(suite)?40:20,ordre:suiteOrdonnee(suite),valeurs:suite};
     }
     var carre=valeurCarre(cartesDessus);
-    if(carre!==null)bonusCarre={joueur:gagnant,pilier:pilierGagnant,points:60,valeurs:[carre,carre,carre,carre]};
+    if(carre!==null)bonusCarre={joueur:gagnant,pilier:pilierGagnant,points:80,valeurs:[carre,carre,carre,carre]};
     var pointsSpeciaux=(bonusCouleur?bonusCouleur.points:0)+(bonusAccord?bonusAccord.points*PILIERS.length:0)+(bonusSuite?.points||0)+(bonusCarre?.points||0);
     if(gagnant===1)p.s1+=pointsSpeciaux;
     else p.s2+=pointsSpeciaux;
@@ -2336,7 +2336,7 @@ function revoirPliHTML(p,index){
   }).join("");
   var bonus=[];
   if(pli.bonusCouleur)bonus.push('Couleur · +'+pli.bonusCouleur.points+' sur '+pli.bonusCouleur.pilier);
-  if(pli.bonusCarre)bonus.push('Carré de Vie · +60 sur '+pli.bonusCarre.pilier);
+  if(pli.bonusCarre)bonus.push('Carré de Vie · +'+pli.bonusCarre.points+' sur '+pli.bonusCarre.pilier);
   if(pli.bonusSuite)bonus.push(nomSuite(pli.bonusSuite)+' '+pli.bonusSuite.valeurs.join(' · ')+' · +'+pli.bonusSuite.points+' sur '+pli.bonusSuite.pilier);
   if(pli.bonusAccord)bonus.push((pli.bonusAccord.convergence?'Convergence':'Équilibre')+' · +'+pli.bonusAccord.points+' sur chaque pilier');
   if(pli.bonus)bonus.push('Bonus Équilibre · +'+pli.bonus+' points au total');
@@ -3219,7 +3219,7 @@ function aideHTML(){
   return '<div class="voile"><div class="tableau av-aide"><h3>COMMENT JOUER</h3><p class="note">ATOUT VIE · Création originale de KHALAM</p>'
     +bloc('1. Les quatre piliers','<div class="av-aide-piliers">'+piliers+'</div><p>Domine le plus de piliers. En Classique, le meilleur total gagne.</p>')
     +bloc('2. Remporter un pli',cartes([['Santé',40],['Argent',25]],['Santé','Argent'])+'<p class="av-aide-gain">+65 points sur Santé</p><p>Choisis une carte ; ton adversaire répond sur un autre pilier si possible. La plus forte gagne les deux valeurs. À égalité, celui qui ouvre gagne. L’ouverture alterne.</p>')
-    +bloc('3. Les combinaisons',item('Couleur · +40','Quatre sommets de même couleur. Les points vont au pilier de cette couleur.')+cartes([['Amour',30],['Amour',40],['Amour',10],['Amour',20]])+item('Équilibre · +40','Chaque sommet correspond à son pilier : +10 sur chacun.')+cartes([['Spiritualité',10],['Amour',25],['Santé',30],['Argent',50]],PILIERS)+item('Quatre à la suite · +20 ou +40','10–20–30–40 ou 20–30–40–50 uniquement. Ordre croissant ou décroissant : +40 ; désordre : +20. Au pilier du pli qui complète la combinaison.')+item('Carré de Vie · +60','Quatre valeurs identiques au sommet des plis. +60 au pilier du pli qui complète le carré.')+cartes([['Spiritualité',20],['Amour',20],['Santé',20],['Argent',20]])+cartes([['Spiritualité',10],['Amour',20],['Santé',30],['Argent',40]])+cartes([['Amour',20],['Argent',30],['Spiritualité',40],['Santé',50]])+'<p class="note">Bonus cumulables et répétés à chaque pli gagné si la combinaison reste présente, hors Donne du jour. Convergence : quatre piliers différents non alignés, +5 par pilier.</p>')
+    +bloc('3. Les combinaisons',item('Couleur · +40','Quatre sommets de même couleur. Les points vont au pilier de cette couleur.')+cartes([['Amour',30],['Amour',40],['Amour',10],['Amour',20]])+item('Équilibre · +40','Chaque sommet correspond à son pilier : +10 sur chacun.')+cartes([['Spiritualité',10],['Amour',25],['Santé',30],['Argent',50]],PILIERS)+item('Quatre à la suite · +20 ou +40','10–20–30–40 ou 20–30–40–50 uniquement. Ordre croissant ou décroissant : +40 ; désordre : +20. Au pilier du pli qui complète la combinaison.')+item('Carré de Vie · +80','Quatre valeurs identiques au sommet des plis. +80 au pilier du pli qui réalise ou maintient le carré.')+cartes([['Spiritualité',20],['Amour',20],['Santé',20],['Argent',20]])+cartes([['Spiritualité',10],['Amour',20],['Santé',30],['Argent',40]])+cartes([['Amour',20],['Argent',30],['Spiritualité',40],['Santé',50]])+'<p class="note">Bonus cumulables et répétés à chaque pli gagné si la combinaison reste présente, hors Donne du jour. Convergence : quatre piliers différents non alignés, +5 par pilier.</p>')
     +bloc('4. Les jokers',[
       ['j1','Remporte le pli même avec une carte plus faible.'],
       ['j2','Double les points du pli pour le vainqueur, sauf protection adverse applicable.'],
@@ -3560,7 +3560,7 @@ function rendre(){
       +' &nbsp;·&nbsp; <b>+'+dernier.butin+' pts</b></span>'
       +(dernier.bonusAccord?'<br><b class="couleur-annonce">'+(dernier.bonusAccord.convergence?'Convergence':'Équilibre')+' ! +'+dernier.bonusAccord.points+' sur chaque pilier</b>':'')
       +(dernier.bonusCouleur?'<br><b class="couleur-annonce">Couleur '+dernier.bonusCouleur.pilier+' ! +'+dernier.bonusCouleur.points+'</b>':'')
-      +(dernier.bonusCarre?'<br><b class="couleur-annonce">Carré de Vie ! +60 sur '+dernier.bonusCarre.pilier+'</b>':'')
+      +(dernier.bonusCarre?'<br><b class="couleur-annonce">Carré de Vie ! +'+dernier.bonusCarre.points+' sur '+dernier.bonusCarre.pilier+'</b>':'')
       +(dernier.bonusSuite?'<br><b class="couleur-annonce">'+nomSuite(dernier.bonusSuite)+' '+dernier.bonusSuite.valeurs.join(' · ')+' ! +'+dernier.bonusSuite.points+' sur '+dernier.bonusSuite.pilier+'</b>':'')
       +(dernier.bonus?'<br><b style="color:#F0D060">Équilibre des 4 piliers : +40 points !</b>':'')
       +(dernier.egalite?'<br><i style="font-size:11px">égalité — avantage à celui qui a ouvert</i>':'')

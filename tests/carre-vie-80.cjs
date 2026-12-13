@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),{charger}=require('./simuler-equilibre.cjs'),c=charger();
+const p=c.nouvellePartie({verdict:'piliers',manches:16,rnd:c.tirage(123)});
+const card=(id,pilier,pts)=>({id,pilier,pts,nom:id});
+p.pioche=[];p.jokers={1:[],2:[]};p.initiative=1;
+for(const q of ['Amour','Santé','Argent'])p.plis[q]=[{...card(q,'Amour',20),gagnePar:1}];
+p.mains[1]=[card('a','Spiritualité',40),card('b','Spiritualité',20)];
+p.mains[2]=[card('c','Amour',20),card('d','Santé',10)];
+let h=c.resoudreManche(p,{pilier1:'Spiritualité',carte1:'a',pilier2:'Amour',carte2:'c'});assert.equal(h.bonusCarre.points,80);
+h=c.resoudreManche(p,{pilier1:'Spiritualité',carte1:'b',pilier2:'Santé',carte2:'d'});assert.equal(h.bonusCarre.points,80);
+assert.equal(p.historique.reduce((sum,h)=>sum+(h.bonusCarre?.points||0),0),160);
+console.log('Carré de Vie: 80 points at creation and 80 at the next maintained winning trick');
