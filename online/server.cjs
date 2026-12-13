@@ -107,7 +107,7 @@ function voice(r,player,b){
  if(typeof b.epoch!=='string'||!/^[a-z0-9-]{10,64}$/.test(b.epoch))fail('Session vocale invalide.');
  let me=v.get(j);
  if(b.action==='join'){
-  if(!me||me.epoch!==b.epoch){me={epoch:b.epoch,seen:now,queue:[]};v.set(j,me)}
+  if(!me||me.epoch!==b.epoch){me={epoch:b.epoch,seen:now,queue:[],audio:[],relay:false};v.set(j,me)}
   return {ok:true};
  }
  if(!me||me.epoch!==b.epoch)fail('Session vocale expirée.',409);
@@ -120,8 +120,23 @@ function voice(r,player,b){
   to.queue.push({from:j,epoch:me.epoch,description:{type:d.type,sdp:d.sdp}});
   return {ok:true};
  }
+ if(b.action==='relay'){
+  if(v.size<2)fail('Correspondant indisponible.',409);
+  me.relay=true;return {ok:true};
+ }
+ if(b.action==='audio'){
+  if(![...v.values()].some(p=>p.relay))fail('Relais non actif.',409);
+  const pcm=b.pcm;
+  if(pcm!=null && (typeof pcm!=='string'||pcm.length>15000||pcm.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(pcm)))fail('Audio invalide.');
+  if(pcm && Buffer.from(pcm,'base64').length%2!==0)fail('Audio invalide.');
+  if(pcm)for(const [seat,p] of v)if(seat!==j){
+    p.audio||=[];p.audio.push({from:j,pcm,at:now});if(p.audio.length>8)p.audio.splice(0,p.audio.length-8);
+  }
+  const frames=(me.audio||[]).splice(0).filter(f=>now-f.at<2000&&v.has(f.from));
+  return {frames,peers:v.size-1};
+ }
  if(b.action!=='poll')fail('Action vocale inconnue.');
- return {peers:[...v].filter(([seat])=>seat!==j).map(([seat,p])=>({seat,epoch:p.epoch})),signals:me.queue.splice(0)};
+ return {peers:[...v].filter(([seat])=>seat!==j).map(([seat,p])=>({seat,epoch:p.epoch})),signals:me.queue.splice(0),relay:[...v.values()].some(p=>p.relay)};
 }
 const server=http.createServer(async(req,res)=>{
  const origin=req.headers.origin;if(origin&&allowed.has(origin)){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin')}
@@ -143,6 +158,7 @@ const server=http.createServer(async(req,res)=>{
  fail('Action inconnue.',404)
  }catch(err){send({error:err.status?err.message:'Erreur interne du serveur.'},err.status||500);if(!err.status)console.error(err)}
 });
+setInterval(()=>{let now=Date.now();for(const r of rooms.values())if(r.voice){for(const [seat,p] of r.voice){if(now-p.seen>15000){if(r.size===2){r.voice.clear();break}r.voice.delete(seat)}else p.audio=(p.audio||[]).filter(f=>now-f.at<2000)}}},3000).unref();
 setInterval(()=>{let now=Date.now();for(let [k,r] of rooms)if(now-r.updated>12*3600000)rooms.delete(k);for(let [k,p] of profiles)if(now-p.seen>120000)profiles.delete(k);for(let [k,i] of invitations)if(now>i.expiry||rooms.get(i.room)?.phase!=='lobby')invitations.delete(k);for(let [k,x] of attempts)if(now-x.time>60000)attempts.delete(k);for(let [k,x] of joinAttempts)if(now-x.time>60000)joinAttempts.delete(k)},60000).unref();
 if(require.main===module)server.listen(Number(process.env.PORT)||10000,'0.0.0.0');
 module.exports={server,create,join,view,play,rooms};
