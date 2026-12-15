@@ -689,6 +689,18 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
 #app>.entete .av-solo-mic[hidden]{display:none!important}
 .av-solo-mic-status{position:fixed;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:1800;max-width:min(260px,80vw);background:#14283e;color:white;border-radius:8px;padding:6px;font-size:12px;pointer-events:none}
 @media(max-width:600px){#app>.entete .av-solo-mic{width:40px;padding:0;font-size:0}#app>.entete .av-solo-mic::before{content:"🎙";font-size:19px}#app>.entete .marque{font-size:clamp(11px,3.3vw,17px);letter-spacing:1px}#app>.entete .marque small{display:block;font-size:7px}#app>.entete .sonbtn{flex:none;width:40px;min-width:40px}#app>.entete .av-online-count{flex:none}}
+</style><style id="av-solo-result-fixed">
+#app:has(>.fin.av-end-screen){display:block;overflow:hidden!important;height:100%;min-height:0;max-width:min(780px,100%)}
+#app>.fin.av-end-screen{height:100%;min-height:0;overflow:hidden;padding:clamp(5px,1.4dvh,14px);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(3px,1dvh,9px);box-sizing:border-box}
+#app>.fin.av-end-screen>.av-end-primary{order:-1;flex:none;width:100%;min-height:44px;padding:8px 14px;border:1px solid #ffe8a2;border-radius:12px;background:linear-gradient(135deg,#f7dc9b,#bd9147);color:#13253b;font:700 clamp(19px,3.4dvh,30px)/1.15 Georgia,serif;box-shadow:0 3px 16px #0005;cursor:pointer}
+#app>.fin.av-end-screen .titre{font-size:clamp(24px,5.2dvh,46px);line-height:1.15;margin:0}#app>.fin.av-end-screen>.score{font-size:clamp(28px,6dvh,45px);line-height:1.1;margin:0}#app>.fin.av-end-screen>.av-joueur{font-size:clamp(12px,2dvh,17px)}
+#app>.fin.av-end-screen>.donne,#app>.fin.av-end-screen>.verdict-fin,#app>.fin.av-end-screen>.eq4-verdict{margin:0;font-size:clamp(11px,1.8dvh,15px);line-height:1.2;max-width:100%}
+#app>.fin.av-end-screen>.eq4-scene{height:clamp(75px,27dvh,255px);min-height:0;flex:0 1 auto;margin:0;--rayon:clamp(24px,6dvh,70px)}
+#app>.fin.av-end-screen>.av-replay-entry{margin:0;width:100%}#app>.fin.av-end-screen>.av-replay-entry>button{font-size:13px;min-height:34px;padding:6px 10px}
+#app>.fin.av-end-screen>.actions{margin:0;gap:5px;width:100%;justify-content:center}
+#app>.fin.av-end-screen>.actions .act,#app>.fin.av-end-screen>.actions a{min-height:34px;font-size:12px;padding:6px 9px;text-decoration:none}
+.av-end-details{color:#f1e9d0;background:#102136;border:1px solid #d2b776;border-radius:13px;width:min(94vw,700px);max-height:90dvh;max-width:94vw;padding:10px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;text-align:center}.av-end-details::backdrop{background:#000b}.av-end-details>header{position:sticky;top:-10px;display:flex;align-items:center;justify-content:space-between;background:#102136;z-index:2;padding:8px 0;gap:8px}.av-end-details>header h2{font-size:17px;margin:0}.av-end-details .bilan{margin-top:8px}.av-end-details .piliers-fin{max-width:100%}
+@media(max-height:470px){#app>.fin.av-end-screen{gap:3px;justify-content:flex-start}#app>.fin.av-end-screen>.av-end-primary{min-height:35px;padding:5px;font-size:17px}#app>.fin.av-end-screen .titre{font-size:23px}#app>.fin.av-end-screen>.score{font-size:27px}#app>.fin.av-end-screen>.eq4-scene{height:65px}#app>.fin.av-end-screen>.actions .act,#app>.fin.av-end-screen>.actions a{min-height:28px;padding:4px 7px}}
 </style></head><body>
 <div id="accesPrive" class="voile" hidden><form class="tableau" onsubmit="validerAccesPrive(event)">
 <h3>ACCÈS PRIVÉ</h3><input id="codePrive" type="password" placeholder="Code maître" aria-label="Code maître" autocomplete="off">
@@ -2382,6 +2394,19 @@ document.addEventListener("click",function(e){
   curseur.dispatchEvent(new Event("input",{bubbles:true}));
 });
 
+function compacterFin(){
+ var fin=document.querySelector('#app>.fin');if(!fin)return;
+ fin.classList.add('av-end-screen');
+ var actions=fin.querySelector(':scope>.actions'),rejouer=actions?.querySelector('button[onclick="neuf()"]');
+ if(rejouer){rejouer.classList.add('av-end-primary');fin.prepend(rejouer)}
+ var dialog=document.createElement('dialog');dialog.className='av-end-details';dialog.setAttribute('aria-label','Détails du résultat');
+ var head=document.createElement('header'),titre=document.createElement('h2'),fermer=document.createElement('button');titre.textContent='Détails du résultat';fermer.type='button';fermer.className='act';fermer.textContent='Fermer ×';fermer.onclick=function(){dialog.close()};head.append(titre,fermer);dialog.append(head);
+ var visible='.av-end-primary,.titre,.av-joueur,.score,.donne,.eq4-verdict,.eq4-scene,.verdict-fin,.razzia,.av-replay-entry,.actions';
+ Array.from(fin.children).forEach(function(n){if(!n.matches(visible))dialog.append(n)});
+ var details=document.createElement('button');details.type='button';details.className='act';details.textContent='Détails du résultat';details.onclick=function(){if(!dialog.open)dialog.showModal()};
+ if(actions){actions.prepend(details);var accueil=document.createElement('a');accueil.className='act';accueil.href='accueil.html';accueil.textContent='Accueil';actions.append(accueil)}
+ fin.append(dialog);
+}
 function rendreFin4(){
   var B=bilanPartie(P),nous=B.principal.nous,eux=B.principal.eux,gagne=B.gagnant==="nous",nul=B.gagnant===null;
   PROFIL_ATOUT.inscrire(P,B);
@@ -2407,6 +2432,7 @@ function rendreFin4(){
     +(P._essaiBalance?'':historiqueScoresHTML(false))
     +'<div class="actions"><button class="act" onclick="neuf()">Rejouer</button><button class="act" onclick="partager()">Partager</button>'
     +(P.donne?'':'<button class="act" onclick="donneDuJour()">☀️ Donne du jour</button>')+'</div></div>';
+  compacterFin();
   if(gagne||nul)lancerFeux();
 }
 var MODES={duel:"Duel",table4:"Table à 4"};
@@ -4551,6 +4577,7 @@ function rendreFin(){
     +'<div class="actions"><button class="act" onclick="neuf()">Rejouer</button>'
     +'<button class="act" onclick="partager()">Partager</button>'
     +(P.donne?'':'<button class="act" onclick="donneDuJour()">☀️ Donne du jour</button>')+'</div></div>';
+  compacterFin();
   if((gagne||nul||equilibreQuatre||B.niveau==='balance') && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) lancerFeux();
 }
 function toast(t){var e=document.getElementById('toast');if(e)e.remove();e=document.createElement('div');e.id='toast';e.textContent=t;document.body.appendChild(e);setTimeout(function(){e.remove();},2700);}
@@ -4691,4 +4718,4 @@ window.addEventListener("error",function(e){
     a.innerHTML='<div style="padding:40px 18px;text-align:center;color:#e05555;font-size:12px">'
       +'Erreur : '+(e.message||"inconnue")+'</div>';
 });
-</script><script src="pwa.js?v=1"></script><script src="online/presence.js?v=12"></script><script src="online/viewport-lock.js?v=2"></script><script src="online/joker-cinema.js?v=3"></script><script src="solo-voice.js?v=2"></script></body></html>
+</script><script src="pwa.js?v=1"></script><script src="online/presence.js?v=13"></script><script src="online/viewport-lock.js?v=2"></script><script src="online/joker-cinema.js?v=3"></script><script src="solo-voice.js?v=2"></script></body></html>
