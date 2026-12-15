@@ -170,11 +170,55 @@ function voice(r,player,b){
  if(b.action!=='poll')fail('Action vocale inconnue.');
  return {peers:[...v].filter(([seat])=>seat!==j).map(([seat,p])=>({seat,epoch:p.epoch})),signals:me.queue.splice(0),relay:[...v.values()].some(p=>p.relay)};
 }
+
+/* Répertoire des duels PeerJS KHALAM : isolé de l'annuaire et des salles Atout Vie. */
+const lobbyGames=new Set(['piliers','tonequilibre']);
+const lobbyOrigins=new Map([['https://equilibre.khalam.app','piliers'],['https://tonequilibre.khalam.app','tonequilibre']]);
+const lobbyProfiles=new Map(),lobbyMatches=new Map();
+const lobbyTTL=35000;
+function lobbyClean(now=Date.now()){
+ for(const [k,p] of lobbyProfiles)if(now-p.seen>120000)lobbyProfiles.delete(k);
+ for(const [k,m] of lobbyMatches)if(now>m.expiry||((m.status==='pending'||m.status==='accepted'||m.status==='ready')&&[m.host,m.guest].some(p=>now-(lobbyProfiles.get(p)?.seen||0)>lobbyTTL)))lobbyMatches.delete(k);
+}
+function lobbyActive(k){return [...lobbyMatches.values()].find(m=>[m.host,m.guest].includes(k)&&['pending','accepted','ready'].includes(m.status))}
+function gameLobby(b,origin){
+ const now=Date.now(),game=b.game;
+ if(!lobbyGames.has(game)||lobbyOrigins.has(origin)&&lobbyOrigins.get(origin)!==game)fail('Jeu invalide.',400);
+ const ident=profileId(b.secret),key=game+':'+ident; lobbyClean(now);
+ const action=b.action||'presence';
+ if(action==='presence'){
+  if(!lobbyProfiles.has(key)&&lobbyProfiles.size>=5000)fail('Annuaire temporairement complet.',503);
+  const pseudo=name(b.name).replace(/[<>&"'`]/g,'').trim().slice(0,14);if(!pseudo)fail('Indique ton nom.');
+  lobbyProfiles.set(key,{key,id:ident,game,name:pseudo,seen:now,busy:!!b.busy});
+ }else{
+  const me=lobbyProfiles.get(key);if(!me||now-me.seen>=lobbyTTL)fail('Reconnecte-toi au tableau.',409);
+  if(action==='challenge'){
+   const other=lobbyProfiles.get(game+':'+b.target);
+   if(!other||other.key===key||now-other.seen>=lobbyTTL||other.busy||me.busy||lobbyActive(other.key)||lobbyActive(key))fail('Ce joueur n’est plus disponible.',409);
+   if(lobbyMatches.size>=1000)fail('Trop de défis en cours.',503);
+   const m={id:crypto.randomBytes(16).toString('hex'),game,host:key,guest:other.key,hostName:me.name,guestName:other.name,room:crypto.randomBytes(12).toString('hex').toUpperCase(),status:'pending',expiry:now+90000,done:[]};
+   lobbyMatches.set(m.id,m);
+  }else{
+   const m=lobbyMatches.get(b.match);if(!m||![m.host,m.guest].includes(key))fail('Défi terminé.',409);
+   if(action==='answer'&&m.guest===key&&m.status==='pending'){m.status=b.accept===true?'accepted':'declined';m.expiry=now+(b.accept===true?90000:20000)}
+   else if(action==='ready'&&m.host===key&&['accepted','ready'].includes(m.status)){m.status='ready';m.expiry=now+90000}
+   else if(action==='done'&&m.status==='ready'){if(!m.done.includes(key))m.done.push(key);if(m.done.length===2){m.status='done';m.expiry=now+20000}}
+   else if(action==='cancel'&&['pending','accepted','ready'].includes(m.status)){m.status='cancelled';m.expiry=now+20000}
+   else fail('Action indisponible.',409);
+  }
+ }
+ const players=[...lobbyProfiles.values()].filter(p=>p.game===game&&p.key!==key&&now-p.seen<lobbyTTL).map(p=>({id:p.id,name:p.name,available:!p.busy&&!lobbyActive(p.key)}));
+ const match=lobbyActive(key)||[...lobbyMatches.values()].reverse().find(m=>[m.host,m.guest].includes(key)&&m.status!=='done');
+ let current=null;if(match){const host=match.host===key;current={id:match.id,role:host?'host':'guest',name:host?match.guestName:match.hostName,status:match.status,expiry:match.expiry,room:((host&&['accepted','ready'].includes(match.status))||(!host&&match.status==='ready'))?match.room:null}}
+ return {players,match:current};
+}
+
 const server=http.createServer(async(req,res)=>{
- const origin=req.headers.origin;if(origin&&allowed.has(origin)){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin')}
+ const origin=req.headers.origin;const lobbyRoute=new URL(req.url,'http://localhost').pathname==='/game-lobby';const originOk=allowed.has(origin)||(lobbyRoute&&lobbyOrigins.has(origin));if(origin&&originOk){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin')}
  res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type,Authorization');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  function send(x,status=200){res.writeHead(status);res.end(JSON.stringify(x))}
- try{if(origin&&!allowed.has(origin))fail('Origine refusée.',403);if(req.method==='OPTIONS'){res.writeHead(204);return res.end()}let url=new URL(req.url,'http://localhost');if(url.pathname==='/health')return send({ok:true});rate(req);
+ try{if(origin&&!originOk)fail('Origine refusée.',403);if(req.method==='OPTIONS'){res.writeHead(204);return res.end()}let url=new URL(req.url,'http://localhost');if(url.pathname==='/health')return send({ok:true});rate(req);
+ if(lobbyRoute&&req.method==='POST')return send(gameLobby(await body(req),origin));
  if(url.pathname==='/presence'&&req.method==='POST')return send(presence(await body(req)));
  if(url.pathname==='/invite'&&req.method==='POST')return send(invitePlayer(await body(req)));
  if(url.pathname==='/invite/answer'&&req.method==='POST')return send(answerInvite(await body(req)));
@@ -194,6 +238,6 @@ const server=http.createServer(async(req,res)=>{
 });
 setInterval(()=>{for(const r of rooms.values())checkAttendance(r)},1000).unref();
 setInterval(()=>{let now=Date.now();for(const r of rooms.values())if(r.voice){for(const [seat,p] of r.voice){if(now-p.seen>15000){if(r.size===2){r.voice.clear();break}r.voice.delete(seat)}else p.audio=(p.audio||[]).filter(f=>now-f.at<2000)}}},3000).unref();
-setInterval(()=>{let now=Date.now();for(let [k,r] of rooms)if(now-r.updated>12*3600000)rooms.delete(k);for(let [k,p] of profiles)if(now-p.seen>120000)profiles.delete(k);for(let [k,i] of invitations)if(now>i.expiry||rooms.get(i.room)?.phase!=='lobby')invitations.delete(k);for(let [k,x] of attempts)if(now-x.time>60000)attempts.delete(k);for(let [k,x] of joinAttempts)if(now-x.time>60000)joinAttempts.delete(k)},60000).unref();
+setInterval(()=>{let now=Date.now();lobbyClean(now);for(let [k,r] of rooms)if(now-r.updated>12*3600000)rooms.delete(k);for(let [k,p] of profiles)if(now-p.seen>120000)profiles.delete(k);for(let [k,i] of invitations)if(now>i.expiry||rooms.get(i.room)?.phase!=='lobby')invitations.delete(k);for(let [k,x] of attempts)if(now-x.time>60000)attempts.delete(k);for(let [k,x] of joinAttempts)if(now-x.time>60000)joinAttempts.delete(k)},60000).unref();
 if(require.main===module)server.listen(Number(process.env.PORT)||10000,'0.0.0.0');
-module.exports={server,create,join,view,play,rooms,attendance,checkAttendance,presence,invitePlayer,answerInvite,roomFriends};
+module.exports={gameLobby,server,create,join,view,play,rooms,attendance,checkAttendance,presence,invitePlayer,answerInvite,roomFriends};
