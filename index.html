@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#071323">
-<script src="online/replay-table.js?v=4"></script><link rel="stylesheet" href="online/replay-table.css?v=4"><script>try{var avParams=new URLSearchParams(location.search);if(!avParams.has('solo')&&!avParams.has('essai'))location.replace('accueil.html');}catch(e){}</script>
+<script src="online/victory-celebration.js?v=1"></script><script src="online/replay-table.js?v=4"></script><link rel="stylesheet" href="online/replay-table.css?v=4"><script>try{var avParams=new URLSearchParams(location.search);if(!avParams.has('solo')&&!avParams.has('essai'))location.replace('accueil.html');}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ATOUT VIE">
@@ -307,7 +307,7 @@ body{margin:0;background:#0a0714;color:var(--text);font-family:'Crimson Text',Ge
 .fin{position:relative;z-index:70}
 .fin .titre{font-family:Cinzel,serif;font-size:26px;letter-spacing:3px;color:var(--goldL);
   text-shadow:0 0 24px rgba(240,208,96,.8);margin:10px 0 4px;
-  animation:eclat 2.4s ease-in-out infinite}
+  animation:none}
 @keyframes eclat{0%,100%{text-shadow:0 0 20px rgba(240,208,96,.55)}
   50%{text-shadow:0 0 34px rgba(240,208,96,.95),0 0 60px rgba(240,208,96,.4)}}
 .fin .score{font-family:Cinzel,serif;font-size:34px;color:#fff;margin:6px 0 2px;
@@ -518,12 +518,12 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
 .eq4-verdict{color:#ffe8aa;margin:5px 0 12px}
 .eq4-scene{--rayon:clamp(36px,11vw,96px);position:relative;isolation:isolate;overflow:hidden;width:min(100%,760px);height:clamp(220px,43vw,370px);margin:0 auto 18px;border:1px solid #ac8249;border-radius:20px;background:radial-gradient(ellipse at 50% 45%,#38315a,#14223c 45%,#090e1a 80%);box-shadow:0 0 38px #d9a85436}
 .eq4-aura,.eq4-anneau,.eq4-lumiere,.eq4-sceau,.eq4-pilier,.eq4-carte{position:absolute;left:50%;top:50%}
-.eq4-aura{width:75%;aspect-ratio:1;transform:translate(-50%,-50%);background:conic-gradient(#9460d066,#e65b5155,#48b87d55,#edaf4e66,#9460d066);mask-image:radial-gradient(circle,#000,transparent 68%);animation:eq4-aura 10s ease-out both}
-.eq4-anneau{width:calc(var(--rayon)*2.5);aspect-ratio:1;border-radius:50%;border:1px solid #f8d67b90;box-shadow:0 0 32px #d9a85455,inset 0 0 28px #eddba733;animation:eq4-anneau 10s ease-out both}
-.eq4-pilier{width:clamp(34px,8vw,65px);aspect-ratio:1;border-radius:50%;background-size:contain;background-position:center;background-repeat:no-repeat;box-shadow:0 0 24px var(--teinte);animation:eq4-pilier 10s cubic-bezier(.28,.65,.33,1) both;animation-delay:calc(var(--i)*65ms)}
-.eq4-sceau{color:#fff1a7;font-size:clamp(35px,8vw,80px);text-shadow:0 0 26px #edb14d;animation:eq4-sceau 10s ease-out both}
-.eq4-carte{z-index:2;width:clamp(38px,11vw,83px);aspect-ratio:110/156;container-type:inline-size;box-shadow:0 10px 24px #05070b88;animation:eq4-carte 10s cubic-bezier(.22,.8,.3,1) both;animation-delay:calc(var(--i)*105ms)}
-.eq4-lumiere{z-index:3;width:100%;height:100%;pointer-events:none;background:radial-gradient(ellipse,#ffe6a766,transparent 57%);animation:eq4-lumiere 10s ease-out both}
+.eq4-aura{width:75%;aspect-ratio:1;transform:translate(-50%,-50%);background:conic-gradient(#9460d066,#e65b5155,#48b87d55,#edaf4e66,#9460d066);mask-image:radial-gradient(circle,#000,transparent 68%);animation:eq4-aura 1.6s ease-out both}
+.eq4-anneau{width:calc(var(--rayon)*2.5);aspect-ratio:1;border-radius:50%;border:1px solid #f8d67b90;box-shadow:0 0 32px #d9a85455,inset 0 0 28px #eddba733;animation:eq4-anneau 1.6s ease-out both}
+.eq4-pilier{width:clamp(34px,8vw,65px);aspect-ratio:1;border-radius:50%;background-size:contain;background-position:center;background-repeat:no-repeat;box-shadow:0 0 24px var(--teinte);animation:eq4-pilier 1.6s cubic-bezier(.28,.65,.33,1) both;animation-delay:calc(var(--i)*65ms)}
+.eq4-sceau{color:#fff1a7;font-size:clamp(35px,8vw,80px);text-shadow:0 0 26px #edb14d;animation:eq4-sceau 1.6s ease-out both}
+.eq4-carte{z-index:2;width:clamp(38px,11vw,83px);aspect-ratio:110/156;container-type:inline-size;box-shadow:0 10px 24px #05070b88;animation:eq4-carte 1.6s cubic-bezier(.22,.8,.3,1) both;animation-delay:calc(var(--i)*90ms)}
+.eq4-lumiere{z-index:3;width:100%;height:100%;pointer-events:none;background:radial-gradient(ellipse,#ffe6a766,transparent 57%);animation:eq4-lumiere 1.6s ease-out both}
 @keyframes eq4-aura{0%{opacity:0;transform:translate(-50%,-50%) rotate(-65deg) scale(.7)}75%,100%{opacity:.9;transform:translate(-50%,-50%) rotate(60deg) scale(1.2)}}
 @keyframes eq4-anneau{0%{opacity:0;transform:translate(-50%,-50%) scale(.55)}70%{opacity:.9}100%{opacity:.55;transform:translate(-50%,-50%) scale(1)}}
 @keyframes eq4-pilier{0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--angle)) translateX(calc(var(--rayon)*1.6)) rotate(calc(-1 * var(--angle))) scale(.55)}54%{opacity:1;transform:translate(-50%,-50%) rotate(calc(var(--angle) + 220deg)) translateX(calc(var(--rayon)*.4)) scale(1.15)}100%{opacity:1;transform:translate(-50%,-50%) rotate(calc(var(--angle) + 360deg)) translateX(var(--rayon)) rotate(calc(-1 * var(--angle)))}}
@@ -691,8 +691,8 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
 @media(max-width:600px){#app>.entete .av-solo-mic{width:40px;padding:0;font-size:0}#app>.entete .av-solo-mic::before{content:"🎙";font-size:19px}#app>.entete .marque{font-size:clamp(11px,3.3vw,17px);letter-spacing:1px}#app>.entete .marque small{display:block;font-size:7px}#app>.entete .sonbtn{flex:none;width:40px;min-width:40px}#app>.entete .av-online-count{flex:none}}
 </style><style id="av-solo-result-fixed">
 #app:has(>.fin.av-end-screen){display:block;overflow:hidden!important;height:100%;min-height:0;max-width:min(780px,100%)}
-#app>.fin.av-end-screen{height:100%;min-height:0;overflow:hidden;padding:clamp(5px,1.4dvh,14px);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(3px,1dvh,9px);box-sizing:border-box}
-#app>.fin.av-end-screen>.av-end-primary{order:-1;flex:none;width:100%;min-height:44px;padding:8px 14px;border:1px solid #ffe8a2;border-radius:12px;background:linear-gradient(135deg,#f7dc9b,#bd9147);color:#13253b;font:700 clamp(19px,3.4dvh,30px)/1.15 Georgia,serif;box-shadow:0 3px 16px #0005;cursor:pointer}
+#app>.fin.av-end-screen{height:100%;min-height:0;overflow:hidden;padding:clamp(5px,1.4dvh,14px);display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:clamp(6px,1.3dvh,14px);box-sizing:border-box;overflow-y:auto;scrollbar-width:thin}
+#app>.fin.av-end-screen>.av-end-primary{flex:none;width:min(100%,340px);min-height:44px;padding:8px 14px;border:1px solid #ffe8a2;border-radius:12px;background:linear-gradient(135deg,#f7dc9b,#bd9147);color:#13253b;font:700 clamp(19px,3.4dvh,30px)/1.15 Georgia,serif;box-shadow:0 3px 16px #0005;cursor:pointer}
 #app>.fin.av-end-screen .titre{font-size:clamp(24px,5.2dvh,46px);line-height:1.15;margin:0}#app>.fin.av-end-screen>.score{font-size:clamp(28px,6dvh,45px);line-height:1.1;margin:0}#app>.fin.av-end-screen>.av-joueur{font-size:clamp(12px,2dvh,17px)}
 #app>.fin.av-end-screen>.donne,#app>.fin.av-end-screen>.verdict-fin,#app>.fin.av-end-screen>.eq4-verdict{margin:0;font-size:clamp(11px,1.8dvh,15px);line-height:1.2;max-width:100%}
 #app>.fin.av-end-screen>.eq4-scene{height:clamp(75px,27dvh,255px);min-height:0;flex:0 1 auto;margin:0;--rayon:clamp(24px,6dvh,70px)}
@@ -700,7 +700,7 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
 #app>.fin.av-end-screen>.actions{margin:0;gap:5px;width:100%;justify-content:center}
 #app>.fin.av-end-screen>.actions .act,#app>.fin.av-end-screen>.actions a{min-height:34px;font-size:12px;padding:6px 9px;text-decoration:none}
 .av-end-details{color:#f1e9d0;background:#102136;border:1px solid #d2b776;border-radius:13px;width:min(94vw,700px);max-height:90dvh;max-width:94vw;padding:10px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;text-align:center}.av-end-details::backdrop{background:#000b}.av-end-details>header{position:sticky;top:-10px;display:flex;align-items:center;justify-content:space-between;background:#102136;z-index:2;padding:8px 0;gap:8px}.av-end-details>header h2{font-size:17px;margin:0}.av-end-details .bilan{margin-top:8px}.av-end-details .piliers-fin{max-width:100%}
-@media(max-height:470px){#app>.fin.av-end-screen{gap:3px;justify-content:flex-start}#app>.fin.av-end-screen>.av-end-primary{min-height:35px;padding:5px;font-size:17px}#app>.fin.av-end-screen .titre{font-size:23px}#app>.fin.av-end-screen>.score{font-size:27px}#app>.fin.av-end-screen>.eq4-scene{height:65px}#app>.fin.av-end-screen>.actions .act,#app>.fin.av-end-screen>.actions a{min-height:28px;padding:4px 7px}}
+@media(max-height:470px){#app>.fin.av-end-screen{gap:3px;justify-content:safe center}#app>.fin.av-end-screen>.av-end-primary{min-height:35px;padding:5px;font-size:17px}#app>.fin.av-end-screen .titre{font-size:23px}#app>.fin.av-end-screen>.score{font-size:27px}#app>.fin.av-end-screen>.eq4-scene{height:65px}#app>.fin.av-end-screen>.actions .act,#app>.fin.av-end-screen>.actions a{min-height:28px;padding:4px 7px}}
 </style></head><body>
 <div id="accesPrive" class="voile" hidden><form class="tableau" onsubmit="validerAccesPrive(event)">
 <h3>ACCÈS PRIVÉ</h3><input id="codePrive" type="password" placeholder="Code maître" aria-label="Code maître" autocomplete="off">
@@ -1375,7 +1375,7 @@ function confirmerDernierDefi(){
   pilJ=d.pilier;
   terminerCoup(d.carte,true);
 }
-function neuf(opts){ window.avJokerCinema?.cancel(); if(!essaiBalance && !PROFIL_ATOUT.nom())return choisirNomJoueur(opts?.reprise); clearTimeout(minuterieBalance);clearTimeout(minuterieResultatBalance);libererBalance3D();spectacleCouleur?.fermer();dernierDefiUI=null; clearInterval(cielTimer);
+function neuf(opts){ window.avJokerCinema?.cancel(); if(!essaiBalance && !PROFIL_ATOUT.nom())return choisirNomJoueur(opts?.reprise); clearTimeout(minuterieBalance);clearTimeout(minuterieResultatBalance);libererBalance3D();spectacleCouleur?.fermer();dernierDefiUI=null; window.avVictoryCelebration?.stop();
   var o=Object.assign({verdict:verdictJeu},opts||{manches:manchesSuivantes});
   P=(opts&&opts.reprise)||nouvellePartie(o); if(essaiBalance)P._essaiBalance=true;
   if(!P.idScore)P.idScore=window.crypto?.randomUUID?.() || Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
@@ -2398,7 +2398,7 @@ function compacterFin(){
  var fin=document.querySelector('#app>.fin');if(!fin)return;
  fin.classList.add('av-end-screen');
  var actions=fin.querySelector(':scope>.actions'),rejouer=actions?.querySelector('button[onclick="neuf()"]');
- if(rejouer){rejouer.classList.add('av-end-primary');fin.prepend(rejouer)}
+ if(rejouer){rejouer.classList.add('av-end-primary');fin.insertBefore(rejouer,actions)}
  var dialog=document.createElement('dialog');dialog.className='av-end-details';dialog.setAttribute('aria-label','Détails du résultat');
  var head=document.createElement('header'),titre=document.createElement('h2'),fermer=document.createElement('button');titre.textContent='Détails du résultat';fermer.type='button';fermer.className='act';fermer.textContent='Fermer ×';fermer.onclick=function(){dialog.close()};head.append(titre,fermer);dialog.append(head);
  var visible='.av-end-primary,.titre,.av-joueur,.score,.donne,.eq4-verdict,.eq4-scene,.verdict-fin,.razzia,.av-replay-entry,.actions';
@@ -2433,7 +2433,7 @@ function rendreFin4(){
     +'<div class="actions"><button class="act" onclick="neuf()">Rejouer</button><button class="act" onclick="partager()">Partager</button>'
     +(P.donne?'':'<button class="act" onclick="donneDuJour()">☀️ Donne du jour</button>')+'</div></div>';
   compacterFin();
-  if(gagne||nul)lancerFeux();
+  if(gagne)lancerFeux();
 }
 var MODES={duel:"Duel",table4:"Table à 4"};
 var modeJeu='duel';
@@ -3729,36 +3729,8 @@ function rendre(){
   enchainer();
 }
 
-/* Une gerbe : elle éclate en étoile depuis un point du ciel. */
-var cielTimer=null;
-function gerbe(x,y,couleur){
-  var ciel=document.getElementById("ciel");
-  if(!ciel) return;
-  for(var i=0;i<26;i++){
-    var p=document.createElement("i");
-    var a=(Math.PI*2*i)/26 + Math.random()*0.2, r=70+Math.random()*90;
-    p.style.left=x+"px"; p.style.top=y+"px"; p.style.color=couleur;
-    p.style.background=couleur;
-    p.style.setProperty("--dx",(Math.cos(a)*r).toFixed(1)+"px");
-    p.style.setProperty("--dy",(Math.sin(a)*r+40).toFixed(1)+"px");
-    p.style.animation="gerbe "+(900+Math.random()*500)+"ms cubic-bezier(.15,.6,.3,1) forwards";
-    ciel.appendChild(p);
-    setTimeout(function(n){return function(){ n.remove(); };}(p),1500);
-  }
-  AUDIO.gerbe();
-}
-
-function lancerFeux(){
-  var couleurs=["#F0D060","#E74C3C","#27AE60","#9B59B6"];
-  clearInterval(cielTimer);
-  var n=0;
-  cielTimer=setInterval(function(){
-    if(!document.getElementById("ciel")){ clearInterval(cielTimer); return; }
-    gerbe(60+Math.random()*(window.innerWidth-120),
-          70+Math.random()*(window.innerHeight*0.45),
-          couleurs[n++%4]);
-  },620);
-}
+/* Célébration de victoire : une salve de deux secondes. */
+function lancerFeux(){window.avVictoryCelebration?.play(function(){AUDIO.gerbe();});}
 
 /* ═══ LE TABLEAU DE BORD ═══════════════════════════════════════════════
    Les mêmes indicateurs que l'écran Statistiques du jeu : parties, taux de
@@ -4578,7 +4550,7 @@ function rendreFin(){
     +'<button class="act" onclick="partager()">Partager</button>'
     +(P.donne?'':'<button class="act" onclick="donneDuJour()">☀️ Donne du jour</button>')+'</div></div>';
   compacterFin();
-  if((gagne||nul||equilibreQuatre||B.niveau==='balance') && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) lancerFeux();
+  if(gagne) lancerFeux();
 }
 function toast(t){var e=document.getElementById('toast');if(e)e.remove();e=document.createElement('div');e.id='toast';e.textContent=t;document.body.appendChild(e);setTimeout(function(){e.remove();},2700);}
 function textePartage(){
