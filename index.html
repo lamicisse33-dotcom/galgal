@@ -637,9 +637,9 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
 @media(prefers-reduced-motion:reduce){.balance-finale *,.bal-scene::after,.bal-poids.bal-impact::after{animation:none!important}}
 .couleur-spectacle{position:fixed;inset:0;z-index:170;display:grid;place-items:center;isolation:isolate;overflow:hidden;color:#fff4cb;touch-action:none}
 .couleur-fond,.couleur-anneaux{position:absolute;inset:0;pointer-events:none}
-.couleur-fond{background:radial-gradient(ellipse at center,color-mix(in srgb,var(--teinte) 40%,#060810),#060810 76%);animation:couleur-fond 10s both}
+.couleur-fond{background:radial-gradient(ellipse at center,color-mix(in srgb,var(--teinte) 40%,#060810),#060810 76%);animation:couleur-fond 8s both}
 @keyframes couleur-fond{0%,100%{opacity:0}13%,88%{opacity:.97}}
-.couleur-embleme{position:relative;z-index:2;display:grid;justify-items:center;gap:8px;text-align:center;padding:12px;font-family:Cinzel,Georgia,serif;opacity:0;animation:couleur-embleme 10s both}
+.couleur-embleme{position:relative;z-index:2;display:grid;justify-items:center;gap:8px;text-align:center;padding:12px;font-family:Cinzel,Georgia,serif;opacity:0;animation:couleur-embleme 8s both}
 .couleur-embleme strong{font-size:clamp(23px,6vw,58px);line-height:1.06;text-shadow:0 0 10px #ffce6c,0 0 30px var(--teinte)}
 .couleur-embleme span{font-size:clamp(15px,3.6vw,30px);text-shadow:0 0 14px var(--teinte)}
 .couleur-embleme i{display:block;width:min(62vw,59dvh,540px);aspect-ratio:1;margin-bottom:5px;border-radius:50%;background-size:contain;background-position:center;background-repeat:no-repeat;box-shadow:0 0 36px #ffd99280,0 0 100px var(--teinte);animation:couleur-lueur 1.1s .8s ease-in-out infinite alternate}
@@ -701,7 +701,7 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
 #app>.fin.av-end-screen>.actions .act,#app>.fin.av-end-screen>.actions a{min-height:34px;font-size:12px;padding:6px 9px;text-decoration:none}
 .av-end-details{color:#f1e9d0;background:#102136;border:1px solid #d2b776;border-radius:13px;width:min(94vw,700px);max-height:90dvh;max-width:94vw;padding:10px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;text-align:center}.av-end-details::backdrop{background:#000b}.av-end-details>header{position:sticky;top:-10px;display:flex;align-items:center;justify-content:space-between;background:#102136;z-index:2;padding:8px 0;gap:8px}.av-end-details>header h2{font-size:17px;margin:0}.av-end-details .bilan{margin-top:8px}.av-end-details .piliers-fin{max-width:100%}
 @media(max-height:470px){#app>.fin.av-end-screen{gap:3px;justify-content:safe center}#app>.fin.av-end-screen>.av-end-primary{min-height:35px;padding:5px;font-size:17px}#app>.fin.av-end-screen .titre{font-size:23px}#app>.fin.av-end-screen>.score{font-size:27px}#app>.fin.av-end-screen>.eq4-scene{height:65px}#app>.fin.av-end-screen>.actions .act,#app>.fin.av-end-screen>.actions a{min-height:28px;padding:4px 7px}}
-</style><script src="av-language.js?v=1"></script><script src="av-voice-language.js?v=2"></script></head><body>
+</style><script src="av-language.js?v=1"></script><script src="av-voice-language.js?v=2"></script><style>.av-solo-wins{font:700 clamp(9px,1.8vw,12px)/1.1 Georgia,serif;color:#f4d583;white-space:nowrap;display:inline-block;margin-left:2px}</style><script src="av-wins.js?v=1"></script></head><body>
 <div id="accesPrive" class="voile" hidden><form class="tableau" onsubmit="validerAccesPrive(event)">
 <h3>ACCÈS PRIVÉ</h3><input id="codePrive" type="password" placeholder="Code maître" aria-label="Code maître" autocomplete="off">
 <p id="erreurPrive" role="status"></p><button class="fermer" type="submit">Ouvrir</button><button class="fermer" type="button" onclick="fermerAccesPrive()">Annuler</button></form></div>
@@ -2248,9 +2248,9 @@ function rendre4(){
   var milieu='<div class="mid">'+Math.min(P.manche,P.total)+'/'+P.total+'<br><span style="font-size:8px;color:#8b8397">'+(P.donne?'☀️ '+libelleJour(P.donne)+' · ':'')+'Table à 4</span></div>';
   var h='<div class="entete"><div class="marque" id="titreJeu">ATOUT VIE <small>par KHALAM</small></div><button type="button" class="av-online-count" onclick="window.avToggleSoloPresence?.()" aria-label="Joueurs disponibles en ligne" aria-expanded="false"><span aria-hidden="true">●</span> <b data-av-count>…</b> <span>en ligne</span></button><button class="sonbtn" onclick="ouvrirReglages()" aria-label="Paramètres">⚙️</button></div><div class="bar">'
     +(verdictDe(P)==="piliers"?drapeauxHTML({nous:"NOUS",eux:"EUX"},milieu):verdictDe(P)==="equilibre"?scoresEquilibreHTML({nous:"NOUS",eux:"EUX"},milieu):
-     '<div class="sc"><div class="'+(nous>eux?"mene":"")+'"><span>NOUS · piliers '+P.piliersGagnes.nous.length+'/4</span><b>'+nous+'</b></div>'
+     '<div class="sc"><div class="'+(nous>eux?"mene":"")+'"><span>NOUS'+soloWinBadge('nous')+' · piliers '+P.piliersGagnes.nous.length+'/4</span><b>'+nous+'</b></div>'
     +milieu
-    +'<div class="'+(eux>nous?"mene":"")+'" style="align-items:flex-end"><span>EUX · piliers '+P.piliersGagnes.eux.length+'/4</span><b>'+eux+'</b></div></div>')+'</div>';
+    +'<div class="'+(eux>nous?"mene":"")+'" style="align-items:flex-end"><span>EUX'+soloWinBadge('eux')+' · piliers '+P.piliersGagnes.eux.length+'/4</span><b>'+eux+'</b></div></div>')+'</div>';
 
   h+='<div class="mat"><div class="rang">';
   PILIERS.forEach(function(p){
@@ -2414,7 +2414,7 @@ function rendreFin4(){
   oublierPartie();MUSIQUE.arrete();
   if(gagne||nul)AUDIO.fanfare();
   document.getElementById("app").innerHTML='<div id="ciel"></div><div class="fin"><div class="titre">'+(nul?"ÉGALITÉ":(gagne?"VICTOIRE":"DÉFAITE"))+'</div>'
-    +(PROFIL_ATOUT.nom() && !P._essaiBalance?'<div class="av-joueur">'+texteProfil(PROFIL_ATOUT.nom())+'</div>':'')
+    +(PROFIL_ATOUT.nom() && !P._essaiBalance?'<div class="av-joueur">'+texteProfil(PROFIL_ATOUT.nom())+soloWinSummary()+'</div>':'')
     +'<div class="score">'+nous+' <span style="opacity:.4">—</span> '+eux+'</div>'
     +'<div class="donne">'+(P.donne?'☀️ DONNE DU '+libelleJour(P.donne).toUpperCase()+' · ':'')+'TABLE À 4 · TOI & NORD CONTRE EST & OUEST</div>'
     +(B.verdict==='equilibre'?tableauPiliersHTML(B,{nous:'Nous',eux:'Eux'})+'<p class="verdict-fin">'+phraseVerdict(B)+'</p>':'')
@@ -2872,16 +2872,16 @@ function animerCombinaison(type,bonus,suite){
       sources.push({el:source,v:source.style.visibility});source.style.visibility='hidden';
       animations.push(c.animate([{transform:'none',opacity:1},{offset:.25,transform:'translate(0,-18px) rotate(-8deg) scale(1.07)',opacity:1},{transform:'translate('+dx+'px,'+dy+'px) rotate(160deg) scale(.12)',opacity:0}],{duration:1500,fill:'both',easing:'ease-in-out'}));
       animations.push(emblem.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:0},{offset:.25,opacity:1,transform:'translate(-50%,-50%) scale(.65)'},{offset:.8,opacity:1,transform:'translate(-50%,-50%) scale(1.2)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.65)'}],{delay:1400,duration:1400,fill:'both'}));
-      apres(4800,function(){animations.push(c.animate([{transform:'translate('+dx+'px,'+dy+'px) scale(.2)',opacity:0},{offset:.35,transform:'translate('+dx+'px,'+dy+'px) scale(.72)',opacity:1},{offset:.7,transform:'translate('+dx+'px,'+dy+'px) rotateY(180deg) scale(.72)',opacity:1},{transform:'none',opacity:1}],{duration:5000,fill:'both',easing:'ease-in-out'}));});
+      apres(3840,function(){animations.push(c.animate([{transform:'translate('+dx+'px,'+dy+'px) scale(.2)',opacity:0},{offset:.35,transform:'translate('+dx+'px,'+dy+'px) scale(.72)',opacity:1},{offset:.7,transform:'translate('+dx+'px,'+dy+'px) rotateY(180deg) scale(.72)',opacity:1},{transform:'none',opacity:1}],{duration:4000,fill:'both',easing:'ease-in-out'}));});
     }else{c.remove();emblem.style.opacity='1';}
   });
-  apres(4700,function(){
+  apres(3760,function(){
     AUDIO.pose();AUDIO.fanfareCouleur();
     centres.forEach(function(o){
       if(!reduit)for(var j=0;j<18;j++){var e=document.createElement('i');e.className='combinaison-etincelle';e.style.cssText='left:'+o.x+'px;top:'+o.y+'px;--teinte:'+TEINTE[o.p];racine.appendChild(e);var angle=j*2.39996,d=35+j*5;animations.push(e.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'translate('+Math.cos(angle)*d+'px,'+Math.sin(angle)*d+'px) scale(.15)'}],{duration:750,fill:'both'}));}
     });
   });
-  apres(6900,function(){
+  apres(5520,function(){
     centres.filter(o=>accord||o.p===bonus.pilier).forEach(function(o){
       var g=document.createElement('b');g.className='combinaison-points';g.textContent='+'+bonus.points;g.style.cssText='left:'+o.x+'px;top:'+o.y+'px;--teinte:'+TEINTE[o.p];racine.appendChild(g);
       var score=document.querySelector('.sc.pil .drapeau[title="'+o.p+'"]');
@@ -2889,7 +2889,7 @@ function animerCombinaison(type,bonus,suite){
       if(!reduit)animations.push(g.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.5)'},{offset:.2,opacity:1,transform:'translate(-50%,-50%) scale(1.2)'},{offset:.65,opacity:1},{opacity:0,transform:'translate('+tx+'px,'+ty+'px) scale(.6)'}],{duration:1500,fill:'both'}));
     });AUDIO.pose();
   });
-  apres(10000,function(){fermer();suite();});
+  apres(8000,function(){fermer();suite();});
 }
 function animerCouleur(bonus,apresSpectacle){
   var racine=document.createElement("div"), teinte=TEINTE[bonus.pilier];
@@ -2908,7 +2908,7 @@ function animerCouleur(bonus,apresSpectacle){
     racine.remove();spectacleCouleur=null;
   }
   spectacleCouleur={fermer:fermer};
-  fin=setTimeout(function(){fermer();if(apresSpectacle)apresSpectacle();},10000);
+  fin=setTimeout(function(){fermer();if(apresSpectacle)apresSpectacle();},8000);
   if(reduit || !racine.animate)return;
 
   var cote=bonus.joueur===1?".rang.mienne":".rang:not(.mienne)";
@@ -2971,7 +2971,7 @@ function animerCouleur(bonus,apresSpectacle){
         {transform:"translate("+(s.left-gauche)+"px,"+(s.top-haut)+"px)",opacity:1}
       ],{duration:550,easing:"ease-out",fill:"both"}));
     });
-  },9450);
+  },7450);
 }
 
 function poser(id){
@@ -3427,12 +3427,21 @@ function carteHTML(c){
 function pilierCourt(p,pts,faible){
   return '<span class="pil'+(faible?' faible':'')+'" title="'+p+' '+pts+'"><i class="e-'+CLE[p]+'"></i>'+pts+'</span>';
 }
+function soloWinBadge(camp){
+  var st=STATS.etat(),n=camp===1||camp==='nous'?st.victoires:st.defaites;
+  var label=window.AVLanguage?.get()==='en'?'Lifetime wins':'Victoires cumulées';
+  return ' <small class="av-solo-wins" title="'+label+'">'+(Number(n)||0)+' V</small>';
+}
+function soloWinSummary(){
+ var st=STATS.etat(),en=window.AVLanguage?.get()==='en';
+ return ' <small class="av-solo-wins" title="'+(en?'Lifetime solo record':'Bilan solo cumulé')+'">🏆 '+(Number(st.victoires)||0)+' V · '+(Number(st.defaites)||0)+' '+(en?'L':'D')+'</small>';
+}
 function scoresEquilibreHTML(noms,milieu){
   var B=bilanPartie(P),c=B.camps,a=c[0],b=c[1];
   function camp(x,autre,droite){
     var t=B.totaux[x];
     return '<div class="camp'+(droite?' droite':'')+(B.equilibre[x]>B.equilibre[autre]?' mene':'')+'">'
-      +'<div class="tete"><span class="nom">'+noms[x]+'</span>'+vitrineHTML(B.trophees[x],x)+'</div>'
+      +'<div class="tete"><span class="nom">'+noms[x]+soloWinBadge(x)+'</span>'+vitrineHTML(B.trophees[x],x)+'</div>'
       +'<div class="ligne"><b>'+B.equilibre[x]+'</b><small>total '+B.total[x]+'</small></div>'
       +'<div class="pils">'+PILIERS.map(function(p){return pilierCourt(p,t[p],B.faibles[x].indexOf(p)>=0);}).join('')+'</div></div>';
   }
@@ -3465,7 +3474,7 @@ function drapeauxHTML(noms,milieu,classique=false){
   var B=bilanPartie(P),c=B.camps,a=c[0],b=c[1],v=B.piliers||verdictPiliers(B.totaux);
   var info=milieu.replace('<div class="mid">','').replace(/<\/div>$/,'').replace('<br>',' · ');
   function camp(x,droite,autre){
-    return '<div class="compte'+(droite?' droite':'')+((classique?B.total[x]>B.total[autre]:v.piliers[x].length>v.piliers[autre].length)?' mene':'')+'"><span>'+noms[x]+(classique?' · piliers '+P.piliersGagnes[x].length+'/4':'')+'</span><b>'+(classique?B.total[x]:v.piliers[x].length)+'</b></div>';
+    return '<div class="compte'+(droite?' droite':'')+((classique?B.total[x]>B.total[autre]:v.piliers[x].length>v.piliers[autre].length)?' mene':'')+'"><span>'+noms[x]+soloWinBadge(x)+(classique?' · piliers '+P.piliersGagnes[x].length+'/4':'')+'</span><b>'+(classique?B.total[x]:v.piliers[x].length)+'</b></div>';
   }
   return '<div class="sc pil">'+camp(a,false,b)
     +'<div class="fronts"><div class="info">'+info+'</div><div class="drapeaux">'
@@ -3890,7 +3899,7 @@ function palmaresHTML(){
   var maxP=0,favoris=[];PILIERS.forEach(function(p){var v=st.piliers[p]||0;if(v>maxP){maxP=v;favoris=[p];}else if(v===maxP&&v>0)favoris.push(p);});
   function ligne(l,v){return '<div class="stl"><span>'+l+'</span><b>'+v+'</b></div>';}
   return '<div class="voile"><div class="tableau"><h3>MON PALMARÈS</h3>'
-    +'<p class="av-joueur">'+texteProfil(PROFIL_ATOUT.nom())+'</p>'
+    +'<p class="av-joueur">'+texteProfil(PROFIL_ATOUT.nom())+soloWinSummary()+'</p>'
     +historiqueScoresHTML(true)
     +(n===0?'<div class="note">Termine une partie et elle s’inscrit ici.</div>':'')
     +ligne("Parties jouées",n)+ligne("Victoires",(st.victoires||0)+" · "+taux+" %")
@@ -4527,7 +4536,7 @@ function rendreFin(){
     '<div id="ciel"></div>'
     +'<div class="fin'+(equilibreQuatre?' eq4-fin':'')+'"><div class="titre">'
       +(equilibreQuatre?'RAZZIA !':nul?"ÉGALITÉ":(gagne?"VICTOIRE":"DÉFAITE"))+'</div>'
-    +(PROFIL_ATOUT.nom() && !P._essaiBalance?'<div class="av-joueur">'+texteProfil(PROFIL_ATOUT.nom())+'</div>':'')
+    +(PROFIL_ATOUT.nom() && !P._essaiBalance?'<div class="av-joueur">'+texteProfil(PROFIL_ATOUT.nom())+soloWinSummary()+'</div>':'')
     +'<div class="score">'+s1+' <span style="opacity:.4">—</span> '+s2+'</div>'
     +(equilibreQuatre?'<p class="eq4-verdict" role="status">'+(gagne?'Tu gagnes':'Elle gagne')+' avec les quatre piliers et quatre cartes en main.</p>'+spectacleEquilibreHTML(B.gagnant):'')
     +(P.donne?'<div class="donne">☀️ DONNE DU '+libelleJour(P.donne).toUpperCase()+(P._premiere?' · PREMIÈRE TENTATIVE':(gardee?' · ENTRAÎNEMENT — ta première tentative : '+gardee.s1+'–'+gardee.s2:''))+'</div>':'')
@@ -4691,4 +4700,4 @@ window.addEventListener("error",function(e){
     a.innerHTML='<div style="padding:40px 18px;text-align:center;color:#e05555;font-size:12px">'
       +'Erreur : '+(e.message||"inconnue")+'</div>';
 });
-</script><script src="pwa.js?v=1"></script><script src="online/presence.js?v=13"></script><script src="online/viewport-lock.js?v=2"></script><script src="online/joker-cinema.js?v=3"></script><script src="solo-voice.js?v=4"></script></body></html>
+</script><script src="pwa.js?v=1"></script><script src="online/presence.js?v=14"></script><script src="online/viewport-lock.js?v=2"></script><script src="online/joker-cinema.js?v=3"></script><script src="solo-voice.js?v=4"></script></body></html>
