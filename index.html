@@ -701,7 +701,7 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
 #app>.fin.av-end-screen>.actions .act,#app>.fin.av-end-screen>.actions a{min-height:34px;font-size:12px;padding:6px 9px;text-decoration:none}
 .av-end-details{color:#f1e9d0;background:#102136;border:1px solid #d2b776;border-radius:13px;width:min(94vw,700px);max-height:90dvh;max-width:94vw;padding:10px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;text-align:center}.av-end-details::backdrop{background:#000b}.av-end-details>header{position:sticky;top:-10px;display:flex;align-items:center;justify-content:space-between;background:#102136;z-index:2;padding:8px 0;gap:8px}.av-end-details>header h2{font-size:17px;margin:0}.av-end-details .bilan{margin-top:8px}.av-end-details .piliers-fin{max-width:100%}
 @media(max-height:470px){#app>.fin.av-end-screen{gap:3px;justify-content:safe center}#app>.fin.av-end-screen>.av-end-primary{min-height:35px;padding:5px;font-size:17px}#app>.fin.av-end-screen .titre{font-size:23px}#app>.fin.av-end-screen>.score{font-size:27px}#app>.fin.av-end-screen>.eq4-scene{height:65px}#app>.fin.av-end-screen>.actions .act,#app>.fin.av-end-screen>.actions a{min-height:28px;padding:4px 7px}}
-</style><script src="av-language.js?v=1"></script></head><body>
+</style><script src="av-language.js?v=1"></script><script src="av-voice-language.js?v=2"></script></head><body>
 <div id="accesPrive" class="voile" hidden><form class="tableau" onsubmit="validerAccesPrive(event)">
 <h3>ACCÈS PRIVÉ</h3><input id="codePrive" type="password" placeholder="Code maître" aria-label="Code maître" autocomplete="off">
 <p id="erreurPrive" role="status"></p><button class="fermer" type="submit">Ouvrir</button><button class="fermer" type="button" onclick="fermerAccesPrive()">Annuler</button></form></div>
@@ -1577,25 +1577,18 @@ var VOIX=(function(){
   var active=true;
   try{active=localStorage.getItem('atoutvie_voix')!=='non';}catch(e){}
   var dispo=typeof speechSynthesis!=='undefined' && typeof SpeechSynthesisUtterance!=='undefined';
-  var voixFr=null,file=[],annonceEnCours=null;
-  function choisirVoix(){
-    if(!dispo)return;
-    var liste=speechSynthesis.getVoices();
-    voixFr=liste.filter(function(v){return /^fr/i.test(v.lang)&&v.localService;})[0]
-        ||liste.filter(function(v){return /^fr/i.test(v.lang);})[0]||null;
-  }
-  if(dispo){choisirVoix();try{speechSynthesis.onvoiceschanged=choisirVoix;}catch(e){}}
+  var file=[],annonceEnCours=null;
   return {
     disponible:function(){return dispo;},
     active:function(){return active&&dispo;},
     regler:function(v){active=!!v;try{localStorage.setItem('atoutvie_voix',active?'oui':'non');}catch(e){}},
-    dire:function(texte){
+    dire:function(texte,englishText){
+      if(AVVoiceLanguage.en())texte=englishText||AVVoiceLanguage.english(texte);
       if(!active||!dispo||AUDIO.estMuet()||!texte||annonceEnCours)return;
       try{
         if(file.indexOf(texte)>=0)return;
         file.push(texte);if(file.length>4)file.shift();
-        var u=new SpeechSynthesisUtterance(texte);
-        u.lang='fr-FR';if(voixFr)u.voice=voixFr;u.rate=1;u.pitch=1;u.volume=1;
+        var u=AVVoiceLanguage.utterance(texte);if(!u){file.splice(file.indexOf(texte),1);return;}
         var retirer=function(){var i=file.indexOf(texte);if(i>=0)file.splice(i,1);};
         u.onend=retirer;u.onerror=retirer;
         speechSynthesis.speak(u);
@@ -1604,6 +1597,10 @@ var VOIX=(function(){
     speciale:function(nom,repli){
       if(!active || AUDIO.estMuet()) return Promise.resolve();
       this.taire();
+      if(AVVoiceLanguage.en()){
+        var msg=AVVoiceLanguage.specials[nom];if(msg)this.dire(msg,msg);
+        return Promise.resolve();
+      }
       var v=this;
       var annonce=AUDIO.jouerAnnonce(nom);
       annonceEnCours=annonce;
@@ -1619,6 +1616,7 @@ var VOIX=(function(){
     }
   };
 })();
+document.addEventListener('av-language-change',()=>VOIX.taire());
 function basculerVoix(){VOIX.regler(!VOIX.active());if(VOIX.active())VOIX.dire('Voix activée');else VOIX.taire();rendre();}
 function deDu(pilier){ return (/^[aeiouyàâéèêëîïôöùûü]/i.test(pilier)?'d’':'de ')+pilier; }
 /* Verdict Équilibre : les piliers que TON camp vient de conquérir — passés
@@ -4692,4 +4690,4 @@ window.addEventListener("error",function(e){
     a.innerHTML='<div style="padding:40px 18px;text-align:center;color:#e05555;font-size:12px">'
       +'Erreur : '+(e.message||"inconnue")+'</div>';
 });
-</script><script src="pwa.js?v=1"></script><script src="online/presence.js?v=13"></script><script src="online/viewport-lock.js?v=2"></script><script src="online/joker-cinema.js?v=3"></script><script src="solo-voice.js?v=2"></script></body></html>
+</script><script src="pwa.js?v=1"></script><script src="online/presence.js?v=13"></script><script src="online/viewport-lock.js?v=2"></script><script src="online/joker-cinema.js?v=3"></script><script src="solo-voice.js?v=4"></script></body></html>
