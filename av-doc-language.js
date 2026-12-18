@@ -14,7 +14,7 @@
     url.searchParams.delete('lang');
     history.replaceState(null,'',url.href);
   }
-  if(current!=='ar'&&current!==preferred){
+  if(page!=='a-propos'&&current!=='ar'&&current!==preferred){
     url.pathname=url.pathname.replace(/(?:-en)?\.html$/,preferred==='en'?'-en.html':'.html');
     location.replace(url.href);return;
   }
@@ -25,7 +25,7 @@
     });
   });
   window.addEventListener('storage',e=>{
-    if(e.key===key&&current!=='ar'&&['fr','en'].includes(e.newValue)&&current!==e.newValue){
+    if(page!=='a-propos'&&e.key===key&&current!=='ar'&&['fr','en'].includes(e.newValue)&&current!==e.newValue){
       url.pathname=url.pathname.replace(/(?:-en)?\.html$/,e.newValue==='en'?'-en.html':'.html');location.replace(url.href);
     }
   });
