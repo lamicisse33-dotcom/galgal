@@ -1,7 +1,7 @@
-/* ATOUT VIE — spectacle de victoire borné à 2 secondes. */
+/* ATOUT VIE — spectacle de victoire borné à 8 secondes. */
 (function(){
   'use strict';
-  var current=null;
+  var current=null, DURATION=8000;
   function stop(){
     if(!current)return;
     var run=current;current=null;
@@ -19,7 +19,7 @@
     canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.scale(dpr,dpr);
     var run={canvas:canvas,raf:0,timer:0};current=run;
     var colors=['#ffe6a0','#ffd05b','#fff8dc','#f77d70','#7ae3af','#bca6ff'];
-    var events=[[0,.17,.37],[0,.83,.37],[220,.50,.16],[420,.12,.69],[420,.88,.69],[720,.32,.26],[720,.68,.26],[1020,.50,.75],[1180,.20,.18],[1180,.80,.18]];
+    var events=[[0,.17,.37],[0,.83,.37],[220,.50,.16],[420,.12,.69],[420,.88,.69],[1250,.32,.26],[1250,.68,.26],[2050,.50,.75],[2850,.20,.18],[2850,.80,.18],[3650,.17,.55],[4250,.83,.55],[4950,.35,.24],[4950,.65,.24],[5800,.50,.68],[6800,.15,.32],[6800,.85,.32],[7000,.50,.20]];
     var particles=[],rings=[],next=0,beg=performance.now(),span=Math.min(width,height);
     function burst(t,x,y){
       var count=span<500?32:52,radius=Math.min(span*.34,250);
@@ -32,13 +32,13 @@
     function frame(now){
       if(current!==run)return;
       var elapsed=now-beg;
-      if(elapsed>=2000||!canvas.isConnected){stop();return;}
+      if(elapsed>=DURATION||!canvas.isConnected){stop();return;}
       while(next<events.length&&events[next][0]<=elapsed){
         var e=events[next++];burst(e[0],width*e[1],height*e[2]);
-        if(onBurst&&(next===1||next===5||next===8))try{onBurst();}catch(_){}
+        if(onBurst&&(next===1||next===5||next===8||next===16))try{onBurst();}catch(_){}
       }
       ctx.clearRect(0,0,width,height);
-      var fade=Math.min(1,(2000-elapsed)/400);ctx.globalCompositeOperation='lighter';
+      var fade=Math.min(1,(DURATION-elapsed)/400);ctx.globalCompositeOperation='lighter';
       for(var k=0;k<rings.length;k++){
         var r=rings[k],age=(elapsed-r.t)/600;if(age<0||age>=1)continue;
         ctx.globalAlpha=(1-age)*.46*fade;ctx.strokeStyle='#ffdb7b';ctx.lineWidth=2*(1-age)+.5;
@@ -54,7 +54,7 @@
       }
       ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';run.raf=requestAnimationFrame(frame);
     }
-    run.timer=setTimeout(function(){if(current===run)stop();},2000);
+    run.timer=setTimeout(function(){if(current===run)stop();},DURATION);
     run.raf=requestAnimationFrame(frame);
   }
   window.avVictoryCelebration={play:play,stop:stop};window.addEventListener('pagehide',stop);

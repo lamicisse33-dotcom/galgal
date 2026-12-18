@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#071323">
-<script src="online/victory-celebration.js?v=1"></script><script src="online/replay-table.js?v=4"></script><link rel="stylesheet" href="online/replay-table.css?v=4"><script>try{var avParams=new URLSearchParams(location.search);if(!avParams.has('solo')&&!avParams.has('essai'))location.replace('accueil.html');}catch(e){}</script>
+<script src="online/victory-celebration.js?v=2"></script><script src="online/replay-table.js?v=4"></script><link rel="stylesheet" href="online/replay-table.css?v=4"><script>try{var avParams=new URLSearchParams(location.search);if(!avParams.has('solo')&&!avParams.has('essai'))location.replace('accueil.html');}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ATOUT VIE">
@@ -3730,7 +3730,8 @@ function rendre(){
 }
 
 /* Célébration de victoire : une salve de deux secondes. */
-function lancerFeux(){window.avVictoryCelebration?.play(function(){AUDIO.gerbe();});}
+var victoiresCelebrees=new WeakSet();
+function lancerFeux(){if(!P||victoiresCelebrees.has(P))return;victoiresCelebrees.add(P);window.avVictoryCelebration?.play(function(){AUDIO.gerbe();});}
 
 /* ═══ LE TABLEAU DE BORD ═══════════════════════════════════════════════
    Les mêmes indicateurs que l'écran Statistiques du jeu : parties, taux de
