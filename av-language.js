@@ -4,6 +4,12 @@
 const key='atoutvie-language';
 let language='en';try{if(localStorage.getItem(key)==='fr')language='fr'}catch{}
 const dict=new Map(`Langue|Language
+Voix du jeu|Game voice
+Voix féminine|Female voice
+Voix masculine|Male voice
+Écouter la voix|Listen to voice
+Voix indisponible dans cette langue sur cet appareil.|Voice unavailable in this language on this device.
+Annonces brèves : événements importants uniquement.|Short announcements: important events only.
 Solo disponible hors connexion.|Solo available offline.
 Préparation du jeu hors connexion…|Preparing offline play…
 🌐 Langue|🌐 Language
@@ -308,7 +314,7 @@ function process(n){if(n.nodeType!==3||!n.parentElement||n.parentElement.closest
 function attributes(e){if(e.closest(skip)&&!e.matches('input'))return;let rec=attrs.get(e)||{};for(const a of ['title','aria-label','placeholder','alt']){if(!e.hasAttribute(a))continue;const val=e.getAttribute(a),old=rec[a],source=old&&old.shown===val?old.source:val,shown=language==='en'?translate(source):source;if(shown!==val)e.setAttribute(a,shown);rec[a]={source,shown}}attrs.set(e,rec);if(e.matches('a[href]')&&!e.hasAttribute('hreflang')){const original=e.getAttribute('href');const doc=original.match(/^(comment-jouer|a-propos|fiche-technique)(?:-en)?\.html$/);if(doc){e.dataset.avDoc=doc[1];if(doc[1]==='comment-jouer')e.dataset.avGuide='1';e.setAttribute('href',doc[1]+(language==='en'?'-en':'')+'.html')}}}
 function scan(root){if(root.nodeType===3){process(root);return}if(root.nodeType!==1&&root.nodeType!==9)return;if(root.nodeType===1){if(root.matches(skip)&&!root.matches('input'))return;attributes(root)}let w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);while(w.nextNode())process(w.currentNode);root.querySelectorAll('[title],[aria-label],[placeholder],[alt],a[href="comment-jouer.html"],a[href="comment-jouer-en.html"],a[href="a-propos.html"],a[href="a-propos-en.html"],a[href="fiche-technique.html"],a[href="fiche-technique-en.html"],a[data-av-doc]').forEach(attributes)}
 function set(v){if(!['fr','en'].includes(v))return;language=v;try{localStorage.setItem(key,v)}catch{}document.documentElement.lang=v;scan(document);document.querySelectorAll('[data-av-language]').forEach(s=>s.value=v);document.dispatchEvent(new CustomEvent('av-language-change',{detail:v}))}
-function picker(){return '<div class="av-language-picker" style="margin:12px 0"><label style="display:flex;align-items:center;justify-content:space-between;gap:12px"><b>Langue de l’interface</b><select data-av-language aria-label="Choisir la langue" style="font:inherit;color:inherit;background:#172334;border:1px solid #d2b879;border-radius:8px;padding:9px;max-width:54%"><option value="fr"'+(language==='fr'?' selected':'')+'>Français</option><option value="en"'+(language==='en'?' selected':'')+'>English</option></select></label><p style="font-size:12px;opacity:.8">Le choix est conservé sur cet appareil.</p></div>'}
+function picker(){return '<div class="av-language-picker" style="margin:12px 0"><label style="display:flex;align-items:center;justify-content:space-between;gap:12px"><b>Langue de l’interface</b><select data-av-language aria-label="Choisir la langue" style="font:inherit;color:inherit;background:#172334;border:1px solid #d2b879;border-radius:8px;padding:9px;max-width:54%"><option value="fr"'+(language==='fr'?' selected':'')+'>Français</option><option value="en"'+(language==='en'?' selected':'')+'>English</option></select></label><p style="font-size:12px;opacity:.8">Le choix est conservé sur cet appareil.</p></div>'+(window.AVVoiceLanguage?.picker()||'')}
 window.AVLanguage={get:()=>language,set,picker,translate:s=>language==='en'?translate(s):s};
 document.documentElement.lang=language;
 document.addEventListener('change',e=>{if(e.target.matches('[data-av-language]'))set(e.target.value)});
