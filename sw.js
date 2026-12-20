@@ -11,10 +11,10 @@ self.addEventListener("install",e=>e.waitUntil((async()=>{
  const c=await caches.open(VERSION);
  await Promise.all(CORE.map(async p=>{let url=href(p),r=await fetch(url,{cache:"reload"});if(!r.ok)throw Error("Offline asset unavailable: "+p);await c.put(url,r)}));
  // External cosmetics/audio are optional: a third-party outage cannot block play.
- await Promise.allSettled([MUSIC,FONT].map(async url=>{let r;try{r=await fetch(url,{mode:"cors",signal:AbortSignal.timeout(3500)})}catch{r=await fetch(url,{mode:"no-cors",signal:AbortSignal.timeout(3500)})}if(r.ok||r.type==="opaque")await c.put(url,r)}));
+ await Promise.allSettled([MUSIC,FONT].map(async url=>{let r;try{r=await network(url,3500,{mode:"cors"})}catch{r=await network(url,3500,{mode:"no-cors"})}if(r.ok||r.type==="opaque")await c.put(url,r)}));
 })()));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{for(let k of await caches.keys())if(k.startsWith("atout-vie-")&&k!==VERSION)await caches.delete(k);await self.clients.claim()})()));
-async function network(req,ms=4500){let ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);try{return await fetch(req,{signal:ac.signal})}finally{clearTimeout(t)}}
+async function network(req,ms=4500,init={}){let ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);try{return await fetch(req,{...init,signal:ac.signal})}finally{clearTimeout(t)}}
 async function partial(req,res){let range=req.headers.get("range");if(!range||!res||res.type==="opaque")return res;let m=/^bytes=(\d*)-(\d*)$/.exec(range);if(!m)return res;let a=await res.arrayBuffer(),len=a.byteLength,start=m[1]?Number(m[1]):Math.max(0,len-Number(m[2])),end=m[1]&&m[2]?Math.min(len-1,Number(m[2])):len-1;if(start>=len||end<start)return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+len}});return new Response(a.slice(start,end+1),{status:206,headers:{"Content-Type":res.headers.get("Content-Type")||"audio/mpeg","Content-Range":"bytes "+start+"-"+end+"/"+len,"Content-Length":String(end-start+1),"Accept-Ranges":"bytes"}})}
 self.addEventListener("fetch",e=>{
  const req=e.request,u=new URL(req.url),same=u.origin===self.location.origin,external=u.href===MUSIC||u.href===FONT||u.origin==="https://fonts.gstatic.com";
