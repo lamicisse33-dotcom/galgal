@@ -13,7 +13,8 @@ if(!solo){const header=document.querySelector('main>header');if(header){let dock
 if(solo){window.avToggleSoloPresence=()=>{if(data?.invites?.length){openInvitation();return}expanded=!expanded;root.hidden=!expanded;badge();if(expanded)poll()};let app=document.getElementById('app');if(app)new MutationObserver(badge).observe(app,{childList:true});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&expanded){expanded=false;root.hidden=true;badge()}})}
 if(homePage)document.addEventListener('keydown',e=>{if(e.key==='Escape'&&expanded){expanded=false;root.hidden=true;badge()}});
 function el(tag,txt){let x=document.createElement(tag);if(txt)x.textContent=txt;return x}
-async function req(path,body){let r=await fetch(apiBase+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,secret}),signal:AbortSignal.timeout(15000)});let v=await r.json();if(!r.ok)throw Error(v.error||'Connexion impossible');return v}
+async function fetchWithTimeout(url,options,ms){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);try{return await fetch(url,{...options,signal:controller.signal})}finally{clearTimeout(timer)}}
+async function req(path,body){let r=await fetchWithTimeout(apiBase+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,secret})},15000);let v=await r.json();if(!r.ok)throw Error(v.error||'Connexion impossible');return v}
 function message(t){let x=document.getElementById('presence-message');if(x)x.textContent=t}
 // A duel invitation is a background reservation, never an obligatory lobby.
 const PENDING_KEY='av_pending_duel_invitation';
@@ -22,7 +23,7 @@ let checkingPending=false,transitioning=false,pendingTimer=null;
 function saveSession(s){write('av_online_'+s.code,JSON.stringify(s));write('av_online_active',s.code)}
 async function roomRequest(path,method,body,token){
  const headers={'Content-Type':'application/json'};if(token)headers.Authorization='Bearer '+token;
- const res=await fetch(apiBase+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(12000)});
+ const res=await fetchWithTimeout(apiBase+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:'no-store'},12000);
  if(!res.ok)throw Object.assign(Error('Salon indisponible.'),{status:res.status});return res.json()
 }
 function pendingNotice(txt){

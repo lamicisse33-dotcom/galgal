@@ -14,7 +14,8 @@ window.avVoice=(()=>{
 
  }
  const valid=a=>active===a;
- async function request(a,data){const r=await fetch(a.url,{method:'POST',headers:{Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({...data,epoch:a.epoch}),cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Object.assign(Error('Vocal indisponible'),{status:r.status});return r.json()}
+ async function fetchWithTimeout(url,options,ms){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);try{return await fetch(url,{...options,signal:controller.signal})}finally{clearTimeout(timer)}}
+async function request(a,data){const r=await fetchWithTimeout(a.url,{method:'POST',headers:{Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({...data,epoch:a.epoch}),cache:'no-store'},8000);if(!r.ok)throw Object.assign(Error('Vocal indisponible'),{status:r.status});return r.json()}
  function closePeer(p){p.pc.close();p.audio.remove();clearTimeout(p.timeout)}
  function stop(notify=true){serial++;pending=false;let a=active;active=null;if(a){clearTimeout(a.timer);clearTimeout(a.relayTimer);a.audioContext?.close().catch(()=>{});a.stream.getTracks().forEach(t=>t.stop());for(const p of a.peers.values())closePeer(p);if(notify)void request(a,{action:'leave'}).catch(()=>{})}incoming=[];quiet(false);panel.hidden=true;label('Micro désactivé.');paint()}
  function sync(s,session,api){const allowed=s&&session&&['lobby','play','balance','decisive'].includes(s.phase);const next=allowed?{room:s.code,seat:s.seat,players:s.players,token:session.token,url:api+'/rooms/'+encodeURIComponent(s.code)+'/voice'}:null;if(context&&(!next||next.room!==context.room||next.token!==context.token)){stop();panel.hidden=true}context=next;if(!next){clearTimeout(watchTimer);incoming=[];}else if(!watchTimer&&!watching)void watch();paint()}
