@@ -46,16 +46,16 @@ function fourPlayerCase({families,values,missing=false}){
 }
 {
  const {p,h}=fourPlayerCase({families:['Spiritualité','Amour','Amour','Spiritualité'],values:[10,20,30,40]});
- assert.equal(h.bonusAlliance?.points,20);assert.equal(h.bonusTrilogie,null);assert.equal(h.bonusAscension, null);
- assert.equal(p.scores.eux,h.butin+20);assert.equal(h.sommetsBonus.length,4);
- assert.equal(e.totauxParPilier(p,'eux').Argent,h.butin+20);
- console.log('4 joueurs : Alliance déclenchée, points et historique corrects');
+ assert.equal(h.bonusAlliance?.points,20);assert.equal(h.bonusTrilogie,null);assert.equal(h.bonusAscension?.points,30);
+ assert.equal(p.scores.eux,h.butin+50);assert.equal(h.sommetsBonus.length,4);
+ assert.equal(e.totauxParPilier(p,'eux').Argent,h.butin+50);
+ console.log('4 joueurs : Alliance et Ascension cumulées, points et historique corrects');
 }
 {
  const {p,h}=fourPlayerCase({families:['Spiritualité','Spiritualité','Spiritualité','Argent'],values:[10,20,30,40]});
- assert.equal(h.bonusAlliance,null);assert.equal(h.bonusTrilogie?.points,15);assert.equal(h.bonusAscension,null);
- assert.equal(p.scores.eux,h.butin+15);assert.equal(e.totauxParPilier(p,'eux').Argent,h.butin+15);
- console.log('4 joueurs : Trilogie déclenchée, points et historique corrects');
+ assert.equal(h.bonusAlliance,null);assert.equal(h.bonusTrilogie?.points,15);assert.equal(h.bonusAscension?.points,30);
+ assert.equal(p.scores.eux,h.butin+45);assert.equal(e.totauxParPilier(p,'eux').Argent,h.butin+45);
+ console.log('4 joueurs : Trilogie et Ascension cumulées, points et historique corrects');
 }
 {
  const {p,h}=fourPlayerCase({families:['Spiritualité','Amour','Santé','Santé'],values:[10,20,30,40]});
