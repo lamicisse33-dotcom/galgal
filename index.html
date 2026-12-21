@@ -3225,11 +3225,9 @@ function dimensionsJeu(){
   var eq=P&&(P.mode!=='table4'||verdictDe(P)!=='classique');   // Équilibre et Piliers : une ligne de piliers en plus
   var entete=compact?36:Math.round(44*facteur), score=compact?(eq?54:40):Math.round((eq?66:52)*facteur), message=compact?52:Math.round(72*facteur), ecart=6;
   var contenu=Math.max(120,hauteur-entete-score-4*ecart-message);
-  // Portrait : quatre cartes par rangée, trois rangées au maximum. On réserve
-  // davantage de hauteur à la main au lieu de réduire les cartes pour tout faire tenir.
-  var colonnes=4, lignes=3;
+  var colonnes=P&&P.mode==='table4'?4:5, lignes=2;
   var largeurMain=large?(largeur-ecart)*.38:largeur;
-  var hautMain=large?contenu+message+ecart:Math.min(contenu*.72,3*((largeurMain-16)/colonnes)*1.4182+24);
+  var hautMain=large?contenu+message+ecart:Math.min(contenu*.47,2*((largeurMain-16)/colonnes)*1.4182+20);
   if(large){
     var maxCartes=P&&P.mode==='table4'?8:10, meilleur=0;
     for(var c=2;c<=5;c++){
