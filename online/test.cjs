@@ -23,8 +23,8 @@ console.log('120 parties achevées : 2/4 joueurs, Piliers/Classique');
 
 // Deterministic integration tests against the real four-player resolver.
 const P=['Spiritualité','Amour','Santé','Argent'];
-function fourPlayerCase({families,values,missing=false}){
- const p=e.nouvelleTable4({verdict:'classique',rnd:()=>0.5});
+function fourPlayerCase({families,values,missing=false,donne=false}){
+ const p=e.nouvelleTable4({verdict:'classique',rnd:()=>0.5,donne:donne?1:null});
  p.ouvreur=4;p.manche=1;p.historique=[];
  p.scores={nous:0,eux:0};p.piliersGagnes={nous:[],eux:[]};p.bonusEquilibre={nous:false,eux:false};
  p.jokers={1:[],2:[],3:[],4:[]};p.bouclier={1:null,2:null,3:null,4:null};p.pioche=[];
@@ -75,6 +75,57 @@ function fourPlayerCase({families,values,missing=false}){
  assert.equal(h.bonusAlliance,null);assert.equal(h.bonusTrilogie,null);assert.equal(h.bonusAscension,null);
  assert.equal(h.sommetsBonus,null);assert.equal(p.scores.eux,h.butin);
  console.log('4 joueurs : absence d’un pilier, aucun bonus');
+}
+
+// Deterministic integration tests against the real two-player resolver (solo and online duel engine).
+function twoPlayerCase({families,values,secondPillar='Spiritualité',donne=false}){
+ const p={
+  mode:'duel',initiative:1,manche:1,total:8,s1:0,s2:0,verdict:'classique',donne:donne?1:null,
+  mains:{1:[{id:'two-c1',pilier:'Argent',pts:60}],2:[{id:'two-c2',pilier:secondPillar,pts:values[3]}]},
+  pioche:[],jokers:{1:[],2:[]},bouclier:{1:null,2:null},
+  plis:Object.fromEntries(P.map(x=>[x,[]])),piliersGagnes:{1:[],2:[]},bonusEquilibre:{1:false,2:false},
+  historique:[],rnd:()=>0.5
+ };
+ for(let i=0;i<3;i++)p.plis[P[i]].push({id:'two-old-'+i,pilier:families[i],pts:values[i],gagnePar:1});
+ const h=e.resoudreManche(p,{pilier1:'Argent',carte1:'two-c1',pilier2:secondPillar,carte2:'two-c2'});
+ return {p,h};
+}
+{
+ const {p,h}=twoPlayerCase({families:['Spiritualité','Amour','Amour','Spiritualité'],values:[10,30,20,50]});
+ assert.equal(h.bonusAlliance?.points,20);assert.equal(h.bonusTrilogie,null);assert.equal(h.bonusAscension,null);
+ assert.equal(p.s1,h.butin+20);assert.equal(h.sommetsBonus.length,4);
+ assert.equal(e.totauxParPilier(p,1).Argent,h.butin+20);
+ console.log('Duel à deux : Alliance déclenchée, points et historique corrects');
+}
+{
+ const {p,h}=twoPlayerCase({families:['Spiritualité','Spiritualité','Amour','Spiritualité'],values:[10,30,20,50]});
+ assert.equal(h.bonusAlliance,null);assert.equal(h.bonusTrilogie?.points,15);assert.equal(h.bonusAscension,null);
+ assert.equal(p.s1,h.butin+15);assert.equal(e.totauxParPilier(p,1).Argent,h.butin+15);
+ console.log('Duel à deux : Trilogie déclenchée, points et historique corrects');
+}
+{
+ const {p,h}=twoPlayerCase({families:['Spiritualité','Amour','Santé','Santé'],values:[10,20,30,50],secondPillar:'Santé'});
+ assert.equal(h.bonusAlliance,null);assert.equal(h.bonusTrilogie,null);assert.equal(h.bonusAscension?.points,30);
+ assert.equal(h.bonusSuite,null);assert.equal(p.s1,h.butin+30);
+ console.log('Duel à deux : Ascension déclenchée sans suite existante');
+}
+{
+ const {p,h}=twoPlayerCase({families:['Spiritualité','Amour','Santé','Santé'],values:[10,20,30,40],secondPillar:'Santé'});
+ assert.equal(h.bonusSuite?.points,40);assert.equal(h.bonusAscension,null);
+ assert.equal(p.s1,h.butin+40);
+ console.log('Duel à deux : Ascension ne double pas Quatre à la suite');
+}
+{
+ const {p,h}=twoPlayerCase({families:['Spiritualité','Amour','Amour','Spiritualité'],values:[10,30,20,50],donne:true});
+ assert.equal(h.bonusAlliance,null);assert.equal(h.bonusTrilogie,null);assert.equal(h.bonusAscension,null);
+ assert.equal(h.sommetsBonus,null);assert.equal(p.s1,h.butin);
+ console.log('Duel à deux : Donne du jour désactive les nouvelles combinaisons');
+}
+{
+ const {p,h}=fourPlayerCase({families:['Spiritualité','Amour','Santé','Santé'],values:[10,20,30,40],donne:true});
+ assert.equal(h.bonusAlliance,null);assert.equal(h.bonusTrilogie,null);assert.equal(h.bonusAscension,null);
+ assert.equal(h.sommetsBonus,null);assert.equal(p.scores.eux,h.butin);
+ console.log('Table à quatre : Donne du jour désactive les nouvelles combinaisons');
 }
 
 // Unit checks for the same pure combination helpers used by the solo resolver.
