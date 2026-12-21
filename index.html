@@ -929,6 +929,13 @@ function cartesAuSommet(p,joueur){
     return null;
   });
 }
+function cartesAuSommetEquipe(p,equipe){
+  return PILIERS.map(function(pilier){
+    var pli=p.plis[pilier];
+    for(var i=pli.length-1;i>=0;i--) if(pli[i].gagnePar===equipe) return pli[i];
+    return null;
+  });
+}
 function sommetsDesPlis(p,joueur){
   return cartesAuSommet(p,joueur).map(c=>c?c.pilier:null);
 }
@@ -1268,6 +1275,9 @@ function totauxParPilier(p,camp,n){
     if(h.bonusCarre?.joueur===camp)t[h.bonusCarre.pilier]+=h.bonusCarre.points;
     if(h.bonusSuite?.joueur===camp)t[h.bonusSuite.pilier]+=h.bonusSuite.points;
     if(h.bonusAccord?.joueur===camp)PILIERS.forEach(function(pilier){t[pilier]+=h.bonusAccord.points;});
+    ["bonusAlliance","bonusTrilogie","bonusAscension"].forEach(function(k){
+      var b=h[k];if(b&&(b.equipe===camp||b.joueur===camp))t[b.pilier]+=b.points;
+    });
     (h.primes||[]).forEach(function(pr){if(pr.equipe===camp)t[pr.pilier]+=pr.montant;});
   });
   return t;
@@ -1670,7 +1680,7 @@ function phraseSuite(bonus){
 }
 
 function annoncerVerdict(d){
-  if(!d||d.bonusCouleur||d.bonusAccord||d.bonusSuite||d.bonusCarre)return;
+  if(!d||d.bonusCouleur||d.bonusAccord||d.bonusSuite||d.bonusCarre||d.bonusAlliance||d.bonusTrilogie||d.bonusAscension)return;
   var egal=d.egalite;
   if(P.mode==='table4'&&d.poses?.length){
     var max=Math.max(...d.poses.map(x=>x.valeur));
@@ -1965,8 +1975,25 @@ function resoudreManche4(p,coups){
   var bonus=0;
   if(verdictDe(p)==="classique"&&!p.bonusEquilibre[equipe]&&p.piliersGagnes[equipe].length===4){bonus=40;p.bonusEquilibre[equipe]=true;p.scores[equipe]+=bonus;}
 
+  // Les combinaisons de l'équipe se calculent sur sa dernière carte gagnée
+  // dans chacun des quatre piliers, et non sur les cartes encore en main.
+  var sommetsEquipe=cartesAuSommetEquipe(p,equipe);
+  var bonusAlliance=null,bonusTrilogie=null,bonusAscension=null;
+  var famillesEquipe=famillesCombinaison(sommetsEquipe);
+  if(famillesEquipe&&famillesEquipe.length===2&&famillesEquipe[0]===2&&famillesEquipe[1]===2){
+    bonusAlliance={joueur:gagnant.joueur,equipe:equipe,pilier:gagnant.pilier,points:20,valeurs:sommetsEquipe.map(c=>c.pts)};
+  }else if(famillesEquipe&&famillesEquipe.length===2&&famillesEquipe[0]===3&&famillesEquipe[1]===1){
+    bonusTrilogie={joueur:gagnant.joueur,equipe:equipe,pilier:gagnant.pilier,points:15,valeurs:sommetsEquipe.map(c=>c.pts)};
+  }
+  if(ascensionOrdonnee(sommetsEquipe)){
+    bonusAscension={joueur:gagnant.joueur,equipe:equipe,pilier:gagnant.pilier,points:30,valeurs:sommetsEquipe.map(c=>c.pts)};
+  }
+  var pointsCombinaisons=(bonusAlliance?.points||0)+(bonusTrilogie?.points||0)+(bonusAscension?.points||0);
+  if(pointsCombinaisons)p.scores[equipe]+=pointsCombinaisons;
+
   var h={manche:p.manche,ouvreur:p.ouvreur,poses:poses,gagnant:gagnant.joueur,equipe:equipe,
-         pilierGagnant:gagnant.pilier,butin:butin,bonus:bonus,primes:primes,protege:protege,bloque:bloque,perdu:perdu};
+         pilierGagnant:gagnant.pilier,butin:butin,bonus:bonus,primes:primes,protege:protege,bloque:bloque,perdu:perdu,
+         bonusAlliance,bonusTrilogie,bonusAscension,sommetsBonus:pointsCombinaisons?sommetsEquipe:null};
   p.historique.push(h);
   p.manche+=1;p.ouvreur=p.ouvreur%4+1;
   enregistrerReplay(p,avantReplay,h);
@@ -2309,6 +2336,9 @@ function revoirPliHTML(p,index){
   if(pli.bonusCarre)bonus.push('Carré de Vie · +'+pli.bonusCarre.points+' sur '+pli.bonusCarre.pilier);
   if(pli.bonusSuite)bonus.push(nomSuite(pli.bonusSuite)+' '+pli.bonusSuite.valeurs.join(' · ')+' · +'+pli.bonusSuite.points+' sur '+pli.bonusSuite.pilier);
   if(pli.bonusAccord)bonus.push((pli.bonusAccord.convergence?'Convergence':'Équilibre')+' · +'+pli.bonusAccord.points+' sur chaque pilier');
+  if(pli.bonusAlliance)bonus.push('Alliance · +'+pli.bonusAlliance.points+' points');
+  if(pli.bonusTrilogie)bonus.push('Trilogie · +'+pli.bonusTrilogie.points+' points');
+  if(pli.bonusAscension)bonus.push('Ascension · +'+pli.bonusAscension.points+' points');
   if(pli.bonus)bonus.push('Bonus Équilibre · +'+pli.bonus+' points au total');
   (pli.primes||[]).forEach(function(prime){
     bonus.push('Contestation '+prime.pilier+' · +'+prime.montant+' pour '+(prime.equipe==='nous'?'ton équipe':'leur équipe'));
@@ -2331,7 +2361,7 @@ function replaySoloHTML(f){
     return '<div class="slot'+(poses.length?' on':'')+'">'+pileHTML(pile,own?1:2)+poses.map((x,i)=>'<div class="dessus'+(i?' deux':'')+'">'+(x.joueur===1||f.poses.length===Object.keys(s.mains).length?carteHTML(x.carte):dosHTML())+'</div>').join('')+'</div>';
   }).join('')+'</div>';}
   var table='<div class="mat">'+row(b,false)+'<div class="medrang">'+PILIERS.map(p=>'<div class="med" data-p="'+p+'"><div class="rond e-'+CLE[p]+'"></div><div class="nb">'+s.mains[1].filter(c=>c.pilier===p).length+' cartes</div></div>').join('')+'</div>'+row(a,true)+'</div>';
-  var h=f.h, specials=h?[h.bonusCouleur?'Couleur +'+h.bonusCouleur.points:'',h.bonusSuite?nomSuite(h.bonusSuite)+' +'+h.bonusSuite.points:'',h.bonusAccord?(h.bonusAccord.convergence?'Convergence +':'Équilibre +')+h.bonusAccord.points+' par pilier':'',h.bonusCarre?'Carré de Vie +'+h.bonusCarre.points:'',h.bonus?'Équilibre +'+h.bonus:''].filter(Boolean):[];
+  var h=f.h, specials=h?[h.bonusCouleur?'Couleur +'+h.bonusCouleur.points:'',h.bonusSuite?nomSuite(h.bonusSuite)+' +'+h.bonusSuite.points:'',h.bonusAccord?(h.bonusAccord.convergence?'Convergence +':'Équilibre +')+h.bonusAccord.points+' par pilier':'',h.bonusCarre?'Carré de Vie +'+h.bonusCarre.points:'',h.bonusAlliance?'Alliance +'+h.bonusAlliance.points:'',h.bonusTrilogie?'Trilogie +'+h.bonusTrilogie.points:'',h.bonusAscension?'Ascension +'+h.bonusAscension.points:'',h.bonus?'Équilibre +'+h.bonus:''].filter(Boolean):[];
   var text=h?nomJoueur(h.gagnant)+' remporte le pli'+(h.butin!=null?' · +'+h.butin+' pts':'')+(specials.length?' · '+specials.join(' · '):''):f.turn?'Tour de '+nomJoueur(f.turn):f.label;
   var hand='<div class="main av-solo-replay-hand">'+s.mains[1].map(c=>'<div class="av-solo-replay-card">'+carteHTML(c)+'</div>').join('')+'</div>';
   var played=h?'<div class="av-solo-replay-played"><small>Cartes jouées dans ce pli</small><div>'+f.poses.map(x=>'<figure><div class="av-solo-replay-card">'+carteHTML(x.carte)+'</div><figcaption>'+nomJoueur(x.joueur)+' · '+(x.pilier||'')+'</figcaption></figure>').join('')+'</div></div>':'';
@@ -2773,7 +2803,7 @@ function volAimant(){
       aimantFait=manche.manche;
       // Le spectacle de la combinaison part des sommets retenus par le moteur.
       var pli=P.plis[manche.pilierGagnant];
-      var priseDessous=(manche.bonusAccord||manche.bonusCouleur||manche.bonusSuite||manche.bonusCarre) && !pli[pli.length-1].morte;
+      var priseDessous=(manche.bonusAccord||manche.bonusCouleur||manche.bonusSuite||manche.bonusCarre||manche.bonusAlliance||manche.bonusTrilogie||manche.bonusAscension) && !pli[pli.length-1].morte;
       var prise=document.createElement("div");
       prise.className="prise-arrivee"+(priseDessous?" prise-dessous":"");
       prise.innerHTML=carteHTML(carte);
@@ -3333,7 +3363,7 @@ function enchainer(){
     celebrerCombinaisons(dernier);
     if(spectacleCouleur){minuterie=setTimeout(avancer,80);return;}
     suivante();
-  },(dernier.bonusCouleur||dernier.bonusAccord||dernier.bonusSuite||dernier.bonusCarre)?4100:2200);
+  },(dernier.bonusCouleur||dernier.bonusAccord||dernier.bonusSuite||dernier.bonusCarre||dernier.bonusAlliance||dernier.bonusTrilogie||dernier.bonusAscension)?4100:2200);
 }
 
 /* La donne du jour : la même main pour tout le monde, et la Sage en face.
