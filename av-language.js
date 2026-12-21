@@ -170,7 +170,7 @@ KHALAM · CRÉATION ORIGINALE|KHALAM · ORIGINAL CREATION
 Quatre piliers. Une stratégie.|Four pillars. One strategy.
 La vie distribue les cartes.|Life deals the cards.
 L’intelligence construit la victoire.|Intelligence builds the victory.
-Jeu de cartes de stratégie original conçu par un créateur sénégalais et développé par KHALAM à Dakar. Anticipation, réflexion, six combinaisons et défis entre amis.|An original strategy card game designed by a Senegalese creator and developed by KHALAM in Dakar. Anticipation, tactics, six combinations and challenges with friends.
+Jeu de cartes de stratégie original conçu par un créateur sénégalais et développé par KHALAM à Dakar. Anticipation, réflexion, neuf combinaisons et défis entre amis.|An original strategy card game designed by a Senegalese creator and developed by KHALAM in Dakar. Anticipation, tactics, nine combinations and challenges with friends.
 ENTRAÎNEMENT & STRATÉGIE|TRAINING & STRATEGY
 Jouer en solo|Play solo
 Défie l’Apprentie ou la Sage.|Challenge the Apprentice or the Sage.
@@ -237,7 +237,7 @@ Tu poses ta carte…|You play your card…
 Elle pose sa carte…|AI plays its card…
 1. Les quatre piliers|1. The four pillars
 2. Remporter un pli|2. Win a trick
-3. Les six combinaisons|3. The six combinations
+3. Les neuf combinaisons|3. The nine combinations
 4. Les jokers|4. The jokers
 5. Les moments décisifs|5. Decisive moments
 6. Les modes de jeu|6. Game modes
@@ -259,7 +259,13 @@ Quatre à la suite – Désordre · +20|Four in a row – Unordered · +20
 Les mêmes valeurs dans un autre ordre. Au pilier du pli.|The same values in another order. Points go to the winning pillar.
 Carré de Vie · +80|Square of Life · +80
 Quatre valeurs identiques. Au pilier du pli gagné.|Four equal values. Points go to the winning pillar.
-Les légendes indiquent les positions des quatre piliers. Bonus compatibles cumulables et répétés si la combinaison reste présente après un pli gagné, en duel à deux hors Donne du jour.|Labels show the positions of the four pillars. Compatible bonuses stack and may repeat if the combination remains after a winning trick, in two-player games except the Daily Deal.
+Alliance · +20|Alliance · +20
+Deux cartes d’un pilier et deux cartes d’un autre. Au pilier du pli gagné.|Two cards from one pillar and two cards from another. Points go to the winning pillar.
+Trilogie · +15|Trilogy · +15
+Trois cartes d’un même pilier et une carte d’un autre. Au pilier du pli gagné.|Three cards from one pillar and one from another. Points go to the winning pillar.
+Ascension · +30|Ascension · +30
+Valeurs strictement croissantes dans l’ordre Spiritualité, Amour, Santé, Argent. Au pilier du pli gagné.|Strictly increasing values in Spirituality, Love, Health, Money order. Points go to the winning pillar.
+Les légendes indiquent les positions des quatre piliers. Bonus compatibles cumulables et répétés si la combinaison reste présente après un pli gagné. Les six combinaisons classiques s’appliquent en duel à deux hors Donne du jour ; Alliance, Trilogie et Ascension sont aussi actives à la table à quatre.|Labels show the positions of the four pillars. Compatible bonuses stack and may repeat if the combination remains after a winning trick. The six classic combinations apply in two-player games except the Daily Deal; Alliance, Trilogy and Ascension are also active at the four-player table.
 Remporte le pli même avec une carte plus faible.|Wins the trick even with a lower card.
 Double les points du pli pour le vainqueur, sauf protection adverse applicable.|Doubles the winner’s trick points unless blocked by the opposing Shield.
 Bloque le Brakeur adverse et protège contre son Multiplicateur pendant deux plis.|Blocks the opposing Brakeur and protects against its Multiplier for two tricks.
