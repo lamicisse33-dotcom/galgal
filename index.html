@@ -2238,7 +2238,7 @@ function rendre4(){
   h+='<div class="msg haute"><div class="msg-content">'+msg+'</div>'+boutonJokersHTML()+'</div>';
 
   var jouables=jouables4();
-  var aMontrer=(etape==="poser"&&choix4&&!choix4.conteste&&!choix4.morte)?P.mains[1].filter(function(c){return c.pilier===choix4.pilier;}):P.mains[1];
+  var aMontrer=((etape==="poser"&&choix4&&!choix4.conteste&&!choix4.morte)?P.mains[1].filter(function(c){return c.pilier===choix4.pilier;}):P.mains[1]).slice().sort(function(a,b){return PILIERS.indexOf(a.pilier)-PILIERS.indexOf(b.pilier);});
   var dimensions=dimensionsJeu(), largeurMain=dimensions.largeur;
   var hautMain=dimensions.hauteur;
   var zoom=(etape==="poser"&&aMontrer.length<=4);
@@ -3634,9 +3634,9 @@ function rendre(){
   // lisible. Une fois le pilier choisi, seules ses cartes restent, agrandies
   // pour remplir la bande — les autres s'effacent.
   var choixEnCours=(etape==="pilier");
-  var aMontrer=(etape==="poser")
+  var aMontrer=((etape==="poser")
     ? P.mains[1].filter(function(c){return c.pilier===pilJ;})
-    : P.mains[1];
+    : P.mains[1]).slice().sort(function(a,b){return PILIERS.indexOf(a.pilier)-PILIERS.indexOf(b.pilier);});
   /* LA MAIN NE CHANGE JAMAIS DE HAUTEUR.
      Au repos : cinq colonnes, deux rangées. Une fois le pilier choisi : une
      seule rangée, et les cartes occupent toute la hauteur des deux — donc
