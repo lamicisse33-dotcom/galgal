@@ -2368,7 +2368,7 @@ function replaySoloHTML(f){
   var table='<div class="mat">'+row(b,false)+'<div class="medrang">'+PILIERS.map(p=>'<div class="med" data-p="'+p+'"><div class="rond e-'+CLE[p]+'"></div><div class="nb">'+s.mains[1].filter(c=>c.pilier===p).length+' cartes</div></div>').join('')+'</div>'+row(a,true)+'</div>';
   var h=f.h, specials=h?[h.bonusCouleur?'Couleur +'+h.bonusCouleur.points:'',h.bonusSuite?nomSuite(h.bonusSuite)+' +'+h.bonusSuite.points:'',h.bonusAccord?(h.bonusAccord.convergence?'Convergence +':'Équilibre +')+h.bonusAccord.points+' par pilier':'',h.bonusCarre?'Carré de Vie +'+h.bonusCarre.points:'',h.bonusAlliance?'Alliance +'+h.bonusAlliance.points:'',h.bonusTrilogie?'Trilogie +'+h.bonusTrilogie.points:'',h.bonusAscension?'Ascension +'+h.bonusAscension.points:'',h.bonus?'Équilibre +'+h.bonus:''].filter(Boolean):[];
   var text=h?nomJoueur(h.gagnant)+' remporte le pli'+(h.butin!=null?' · +'+h.butin+' pts':'')+(specials.length?' · '+specials.join(' · '):''):f.turn?'Tour de '+nomJoueur(f.turn):f.label;
-  var hand='<div class="main av-solo-replay-hand">'+s.mains[1].map(c=>'<div class="av-solo-replay-card">'+carteHTML(c)+'</div>').join('')+'</div>';
+  var hand='<div class="main av-solo-replay-hand">'+s.mains[1].slice().sort((a,b)=>PILIERS.indexOf(a.pilier)-PILIERS.indexOf(b.pilier)).map(c=>'<div class="av-solo-replay-card">'+carteHTML(c)+'</div>').join('')+'</div>';
   var played=h?'<div class="av-solo-replay-played"><small>Cartes jouées dans ce pli</small><div>'+f.poses.map(x=>'<figure><div class="av-solo-replay-card">'+carteHTML(x.carte)+'</div><figcaption>'+nomJoueur(x.joueur)+' · '+(x.pilier||'')+'</figcaption></figure>').join('')+'</div></div>':'';
   if(f.balance)table='<div class="av-solo-replay-balance"><h3>⚖ Balance finale</h3><div>'+f.poses.map(x=>'<figure><div class="av-solo-replay-card">'+carteHTML(x.carte)+'</div><figcaption>'+nomJoueur(x.joueur)+'</figcaption></figure>').join('')+'</div><b>'+f.balance[1]+' — '+f.balance[2]+'</b></div>';
   return '<div class="av-solo-replay-layout">'+bar+table+'<div class="msg"><div class="msg-content">'+text+'</div><span class="acces-jokers">🃏 Jokers '+(s.jokers[1]||[]).length+'</span></div>'+hand+played+'</div>';
@@ -4507,7 +4507,7 @@ function rendreDecisive(){
   }else if(d.etape==="jouer"){
     var ok=jouablesDecisive(P,1).map(function(x){return x.id;});
     h+='<p>Choisis ta carte'+(P.mains[1].some(function(x){return x.pilier===d.pilier;})?' de '+d.pilier:' — tu n’as pas '+deDu(d.pilier)+', elle comptera quand même')+'.</p><div class="dec-main">'
-      +P.mains[1].map(function(x){var on=ok.indexOf(x.id)>=0;return '<div class="dec-k'+(on?' go':' off')+'"'+(on?' onclick="jouerDecisive(\''+x.id+'\')"':'')+'>'+carteHTML(x)+'</div>';}).join('')+'</div>';
+      +P.mains[1].slice().sort(function(a,b){return PILIERS.indexOf(a.pilier)-PILIERS.indexOf(b.pilier);}).map(function(x){var on=ok.indexOf(x.id)>=0;return '<div class="dec-k'+(on?' go':' off')+'"'+(on?' onclick="jouerDecisive(\''+x.id+'\')"':'')+'>'+carteHTML(x)+'</div>';}).join('')+'</div>';
     var connues=joueursDe(P).filter(function(j){return j!==1&&P.mains[j].some(function(x){return x.connue;});});
     if(connues.length)h+='<p class="note">Face connue : '+connues.map(function(j){return nomJoueur(j)+' — '+P.mains[j].map(function(x){return x.pts+' '+deDu(x.pilier);}).join(', ');}).join(' · ')+'</p>';
   }else{
