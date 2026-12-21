@@ -77,9 +77,21 @@ function fourPlayerCase({families,values,missing=false}){
  console.log('4 joueurs : absence d’un pilier, aucun bonus');
 }
 
-// UI wiring: the solo and online celebration queues must include all three names.
+// Unit checks for the same pure combination helpers used by the solo resolver.
+const sample=(pilier,pts)=>({pilier,pts});
+assert.deepEqual(e.famillesCombinaison([sample(P[0],10),sample(P[0],20),sample(P[1],30),sample(P[1],40)]),[2,2]);
+assert.deepEqual(e.famillesCombinaison([sample(P[0],10),sample(P[0],20),sample(P[0],30),sample(P[1],40)]),[3,1]);
+assert.equal(e.famillesCombinaison([sample(P[0],10),sample(P[0],20),null,sample(P[1],40)]),null);
+assert.equal(e.ascensionOrdonnee([sample(P[0],10),sample(P[1],20),sample(P[2],30),sample(P[3],50)]),true);
+assert.equal(e.ascensionOrdonnee([sample(P[0],30),sample(P[1],20),sample(P[2],10),sample(P[3],40)]),false);
+assert.deepEqual(e.valeursSuite([sample(P[0],10),sample(P[1],20),sample(P[2],30),sample(P[3],40)]),[10,20,30,40]);
+
+// UI wiring: the solo, local table-four and online celebration paths must include all three names.
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const client=fs.readFileSync(path.join(__dirname,'client.js'),'utf8');
 for(const name of ['alliance','trilogie','ascension'])assert(html.includes("['"+name+"',manche.bonus"+name[0].toUpperCase()+name.slice(1)+"]"),'solo celebration missing '+name);
 for(const name of ['Alliance','Trilogie','Ascension'])assert(client.includes("['"+name+"',h?.bonus"+name+"]"),'online celebration missing '+name);
-console.log('Célébrations solo et duel : trois nouvelles combinaisons reliées');
+assert(html.includes("P.mode==='table4'?'.rang'"),'table-four animation row missing');
+assert(html.includes("dernier?.sommetsBonus?.[i]"),'table-four animation cards missing');
+assert(html.includes("Alliance : +'+dernier.bonusAlliance.points"),'table-four verdict label missing');
+console.log('Célébrations solo, table à quatre et duel : trois nouvelles combinaisons reliées');
