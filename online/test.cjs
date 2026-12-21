@@ -1,4 +1,9 @@
-const assert=require('node:assert/strict');const {create,join,view,play,rooms}=require('./server.cjs');
+process.env.NODE_ENV='test';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {create,join,view,play,rooms,engineForTests:e}=require('./server.cjs');
+
 for(let size of [2,4])for(let verdict of ['piliers','classique'])for(let trial=0;trial<30;trial++){
  let a=create({size,verdict,name:'A'}),r=rooms.get(a.code);for(let i=1;i<size;i++)join(r,{name:'J'+i});
  let i=0;
@@ -15,3 +20,66 @@ console.log('120 parties achevées : 2/4 joueurs, Piliers/Classique');
 
 // Friend identity, invitation and real-player-only checks.
 {const {presence,invitePlayer,answerInvite,roomFriends}=require('./server.cjs');const a='a'.repeat(64),b='b'.repeat(64),pa=presence({secret:a,name:'Alice'}),pb=presence({secret:b,name:'Bob'});const r=create({size:2,name:'Alice',secret:a});const i=invitePlayer({secret:a,target:pb.me,room:r.code,token:r.token});assert.deepEqual(i.friend,{id:pb.me,name:'Bob'});assert.equal(presence({secret:b,name:'Bob'}).invites[0].fromId,pa.me);const j=answerInvite({secret:b,invite:i.invite,accept:true});assert.deepEqual(j.friend,{id:pa.me,name:'Alice'});assert.deepEqual(roomFriends(rooms.get(r.code),1),[{id:pb.me,name:'Bob'}]);assert.deepEqual(roomFriends(rooms.get(r.code),2),[{id:pa.me,name:'Alice'}]);const r2=create({size:2,name:'Alice',secret:a});join(rooms.get(r2.code),{name:'Bob',secret:b});assert.deepEqual(roomFriends(rooms.get(r2.code),1),[{id:pb.me,name:'Bob'}]);assert.deepEqual(roomFriends(rooms.get(r2.code),2),[{id:pa.me,name:'Alice'}]);const r3=create({size:2,name:'Alice',secret:a});const bot=invitePlayer({secret:a,target:'bot-0',room:r3.code,token:r3.token});assert.equal(bot.virtual,true);assert.equal(bot.friend,undefined);assert.deepEqual(roomFriends(rooms.get(r3.code),1),[]);console.log('Friend identity, invitation, join code and bot exclusion OK');}
+
+// Deterministic integration tests against the real four-player resolver.
+const P=['Spiritualité','Amour','Santé','Argent'];
+function fourPlayerCase({families,values,missing=false}){
+ const p=e.nouvelleTable4({verdict:'classique',rnd:()=>0.5});
+ p.ouvreur=4;p.manche=1;p.historique=[];
+ p.scores={nous:0,eux:0};p.piliersGagnes={nous:[],eux:[]};p.bonusEquilibre={nous:false,eux:false};
+ p.jokers={1:[],2:[],3:[],4:[]};p.bouclier={1:null,2:null,3:null,4:null};p.pioche=[];
+ p.plis=Object.fromEntries(P.map(x=>[x,[]]));
+ for(let i=0;i<(missing?2:3);i++)p.plis[P[i]].push({id:'old-'+i,pilier:families[i],pts:values[i],gagnePar:'eux'});
+ p.mains={
+  1:[{id:'c1',pilier:'Spiritualité',pts:10}],
+  2:[{id:'c2',pilier:'Amour',pts:20}],
+  3:[{id:'c3',pilier:families[3],pts:values[3]}],
+  4:[{id:'c4',pilier:'Argent',pts:50}]
+ };
+ const h=e.resoudreManche4(p,[
+  {joueur:4,pilier:'Argent',carte:'c4'},
+  {joueur:1,pilier:'Spiritualité',carte:'c1'},
+  {joueur:2,pilier:'Amour',carte:'c2'},
+  {joueur:3,pilier:'Santé',carte:'c3'}
+ ]);
+ return {p,h};
+}
+{
+ const {p,h}=fourPlayerCase({families:['Spiritualité','Amour','Amour','Spiritualité'],values:[10,20,30,40]});
+ assert.equal(h.bonusAlliance?.points,20);assert.equal(h.bonusTrilogie,null);assert.equal(h.bonusAscension, null);
+ assert.equal(p.scores.eux,h.butin+20);assert.equal(h.sommetsBonus.length,4);
+ assert.equal(e.totauxParPilier(p,'eux').Argent,h.butin+20);
+ console.log('4 joueurs : Alliance déclenchée, points et historique corrects');
+}
+{
+ const {p,h}=fourPlayerCase({families:['Spiritualité','Spiritualité','Spiritualité','Argent'],values:[10,20,30,40]});
+ assert.equal(h.bonusAlliance,null);assert.equal(h.bonusTrilogie?.points,15);assert.equal(h.bonusAscension,null);
+ assert.equal(p.scores.eux,h.butin+15);assert.equal(e.totauxParPilier(p,'eux').Argent,h.butin+15);
+ console.log('4 joueurs : Trilogie déclenchée, points et historique corrects');
+}
+{
+ const {p,h}=fourPlayerCase({families:['Spiritualité','Amour','Santé','Santé'],values:[10,20,30,40]});
+ assert.equal(h.bonusAlliance,null);assert.equal(h.bonusTrilogie,null);assert.equal(h.bonusAscension?.points,30);
+ assert.equal(p.scores.eux,h.butin+30);assert.equal(h.sommetsBonus.length,4);
+ assert.equal(e.totauxParPilier(p,'eux').Argent,h.butin+30);
+ console.log('4 joueurs : Ascension déclenchée, points et historique corrects');
+}
+{
+ const {p,h}=fourPlayerCase({families:['Spiritualité','Amour','Santé','Santé'],values:[30,20,10,40]});
+ assert.equal(h.bonusAlliance,null);assert.equal(h.bonusTrilogie,null);assert.equal(h.bonusAscension,null);
+ assert.equal(p.scores.eux,h.butin);
+ console.log('4 joueurs : suite décroissante refusée');
+}
+{
+ const {p,h}=fourPlayerCase({families:['Spiritualité','Amour','Santé','Santé'],values:[10,20,30,40],missing:true});
+ assert.equal(h.bonusAlliance,null);assert.equal(h.bonusTrilogie,null);assert.equal(h.bonusAscension,null);
+ assert.equal(h.sommetsBonus,null);assert.equal(p.scores.eux,h.butin);
+ console.log('4 joueurs : absence d’un pilier, aucun bonus');
+}
+
+// UI wiring: the solo and online celebration queues must include all three names.
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const client=fs.readFileSync(path.join(__dirname,'client.js'),'utf8');
+for(const name of ['alliance','trilogie','ascension'])assert(html.includes("['"+name+"',manche.bonus"+name[0].toUpperCase()+name.slice(1)+"]"),'solo celebration missing '+name);
+for(const name of ['Alliance','Trilogie','Ascension'])assert(client.includes("['"+name+"',h?.bonus"+name+"]"),'online celebration missing '+name);
+console.log('Célébrations solo et duel : trois nouvelles combinaisons reliées');
