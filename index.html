@@ -3596,6 +3596,9 @@ function rendre(){
       +(dernier.bonusCouleur?'<br><b class="couleur-annonce">Couleur '+dernier.bonusCouleur.pilier+' ! +'+dernier.bonusCouleur.points+'</b>':'')
       +(dernier.bonusCarre?'<br><b class="couleur-annonce">Carré de Vie ! +'+dernier.bonusCarre.points+' sur '+dernier.bonusCarre.pilier+'</b>':'')
       +(dernier.bonusSuite?'<br><b class="couleur-annonce">'+nomSuite(dernier.bonusSuite)+' '+dernier.bonusSuite.valeurs.join(' · ')+' ! +'+dernier.bonusSuite.points+' sur '+dernier.bonusSuite.pilier+'</b>':'')
+      +(dernier.bonusAlliance?'<br><b class="couleur-annonce">Alliance ! +'+dernier.bonusAlliance.points+' points</b>':'')
+      +(dernier.bonusTrilogie?'<br><b class="couleur-annonce">Trilogie ! +'+dernier.bonusTrilogie.points+' points</b>':'')
+      +(dernier.bonusAscension?'<br><b class="couleur-annonce">Ascension ! +'+dernier.bonusAscension.points+' points</b>':'')
       +(dernier.bonus?'<br><b style="color:#F0D060">Équilibre des 4 piliers : +40 points !</b>':'')
       +(dernier.egalite?'<br><i style="font-size:11px">égalité — avantage à celui qui a ouvert</i>':'')
       +(function(){var g=dernier.gagnant===dernier.ouvreur?dernier['c'+dernier.ouvreur]:dernier['c'+(dernier.ouvreur===1?2:1)];
