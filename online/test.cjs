@@ -79,12 +79,12 @@ function fourPlayerCase({families,values,missing=false}){
 
 // Unit checks for the same pure combination helpers used by the solo resolver.
 const sample=(pilier,pts)=>({pilier,pts});
-assert.deepEqual(e.famillesCombinaison([sample(P[0],10),sample(P[0],20),sample(P[1],30),sample(P[1],40)]),[2,2]);
-assert.deepEqual(e.famillesCombinaison([sample(P[0],10),sample(P[0],20),sample(P[0],30),sample(P[1],40)]),[3,1]);
+assert.deepEqual(Array.from(e.famillesCombinaison([sample(P[0],10),sample(P[0],20),sample(P[1],30),sample(P[1],40)])),[2,2]);
+assert.deepEqual(Array.from(e.famillesCombinaison([sample(P[0],10),sample(P[0],20),sample(P[0],30),sample(P[1],40)])),[3,1]);
 assert.equal(e.famillesCombinaison([sample(P[0],10),sample(P[0],20),null,sample(P[1],40)]),null);
 assert.equal(e.ascensionOrdonnee([sample(P[0],10),sample(P[1],20),sample(P[2],30),sample(P[3],50)]),true);
 assert.equal(e.ascensionOrdonnee([sample(P[0],30),sample(P[1],20),sample(P[2],10),sample(P[3],40)]),false);
-assert.deepEqual(e.valeursSuite([sample(P[0],10),sample(P[1],20),sample(P[2],30),sample(P[3],40)]),[10,20,30,40]);
+assert.deepEqual(Array.from(e.valeursSuite([sample(P[0],10),sample(P[1],20),sample(P[2],30),sample(P[3],40)])),[10,20,30,40]);
 
 // UI wiring: the solo, local table-four and online celebration paths must include all three names.
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
