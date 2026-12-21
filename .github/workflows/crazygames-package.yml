@@ -1,0 +1,31 @@
+name: Package Atout Vie for CrazyGames
+
+on:
+  push:
+    branches:
+      - crazygames
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out CrazyGames branch
+        uses: actions/checkout@v4
+        with:
+          ref: crazygames
+      - name: Create ZIP with index.html at the archive root
+        run: |
+          mkdir -p dist
+          zip -r dist/ATOUT_VIE_CrazyGames.zip . \
+            -x ".git/*" ".github/*" "tests/*" "README.md" "CRAZYGAMES.md" "node_modules/*" "dist/*"
+      - name: Upload CrazyGames ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATOUT_VIE_CrazyGames
+          path: dist/ATOUT_VIE_CrazyGames.zip
+          if-no-files-found: error
+          retention-days: 30
