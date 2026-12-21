@@ -106,7 +106,7 @@ function twoPlayerCase({families,values,secondPillar='Spiritualité',donne=false
 {
  const {p,h}=twoPlayerCase({families:['Amour','Amour','Spiritualité','Santé'],values:[10,20,30,50],secondPillar:'Santé'});
  assert.equal(h.bonusAlliance,null);assert.equal(h.bonusTrilogie,null);assert.equal(h.bonusAscension?.points,30);
- assert.equal(h.bonusSuite,null);assert.equal(p.s1,h.butin+30);
+ console.log('DEBUG ASCENSION',JSON.stringify({s1:p.s1,butin:h.butin,bonus:h.bonus,piliers:p.piliersGagnes,accord:h.bonusAccord,couleur:h.bonusCouleur,suite:h.bonusSuite,carre:h.bonusCarre,alliance:h.bonusAlliance,trilogie:h.bonusTrilogie,ascension:h.bonusAscension}));assert.equal(h.bonusSuite,null);assert.equal(p.s1,h.butin+30);
  console.log('Duel à deux : Ascension déclenchée sans suite existante');
 }
 {
