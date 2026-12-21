@@ -1979,14 +1979,16 @@ function resoudreManche4(p,coups){
   // dans chacun des quatre piliers, et non sur les cartes encore en main.
   var sommetsEquipe=cartesAuSommetEquipe(p,equipe);
   var bonusAlliance=null,bonusTrilogie=null,bonusAscension=null;
-  var famillesEquipe=famillesCombinaison(sommetsEquipe);
-  if(famillesEquipe&&famillesEquipe.length===2&&famillesEquipe[0]===2&&famillesEquipe[1]===2){
-    bonusAlliance={joueur:gagnant.joueur,equipe:equipe,pilier:gagnant.pilier,points:20,valeurs:sommetsEquipe.map(c=>c.pts)};
-  }else if(famillesEquipe&&famillesEquipe.length===2&&famillesEquipe[0]===3&&famillesEquipe[1]===1){
-    bonusTrilogie={joueur:gagnant.joueur,equipe:equipe,pilier:gagnant.pilier,points:15,valeurs:sommetsEquipe.map(c=>c.pts)};
-  }
-  if(ascensionOrdonnee(sommetsEquipe)){
-    bonusAscension={joueur:gagnant.joueur,equipe:equipe,pilier:gagnant.pilier,points:30,valeurs:sommetsEquipe.map(c=>c.pts)};
+  if(!p.donne){
+    var famillesEquipe=famillesCombinaison(sommetsEquipe);
+    if(famillesEquipe&&famillesEquipe.length===2&&famillesEquipe[0]===2&&famillesEquipe[1]===2){
+      bonusAlliance={joueur:gagnant.joueur,equipe:equipe,pilier:gagnant.pilier,points:20,valeurs:sommetsEquipe.map(c=>c.pts)};
+    }else if(famillesEquipe&&famillesEquipe.length===2&&famillesEquipe[0]===3&&famillesEquipe[1]===1){
+      bonusTrilogie={joueur:gagnant.joueur,equipe:equipe,pilier:gagnant.pilier,points:15,valeurs:sommetsEquipe.map(c=>c.pts)};
+    }
+    if(ascensionOrdonnee(sommetsEquipe)){
+      bonusAscension={joueur:gagnant.joueur,equipe:equipe,pilier:gagnant.pilier,points:30,valeurs:sommetsEquipe.map(c=>c.pts)};
+    }
   }
   var pointsCombinaisons=(bonusAlliance?.points||0)+(bonusTrilogie?.points||0)+(bonusAscension?.points||0);
   if(pointsCombinaisons)p.scores[equipe]+=pointsCombinaisons;
