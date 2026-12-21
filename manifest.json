@@ -1,8 +1,8 @@
 {
-  "name": "ATOUT VIE — par KHALAM",
+  "name": "ATOUT VIE — by KHALAM",
   "short_name": "ATOUT VIE",
-  "description": "Quatre piliers. Une stratégie. La vie distribue les cartes, l’intelligence construit la victoire.",
-  "lang": "fr",
+  "description": "Four pillars. One strategy. Life deals the cards; intelligence builds the victory.",
+  "lang": "en",
   "start_url": "./accueil.html",
   "scope": "./",
   "display": "standalone",
