@@ -21,7 +21,7 @@ jobs:
         run: |
           mkdir -p dist
           zip -r dist/ATOUT_VIE_CrazyGames.zip . \
-            -x ".git/*" ".github/*" "tests/*" "README.md" "CRAZYGAMES.md" "node_modules/*" "dist/*"
+            -x ".git/*" ".github/*" "tests/*" "README.md" "CRAZYGAMES.md" "node_modules/*" "dist/*" "online/*.cjs"
       - name: Upload CrazyGames ZIP
         uses: actions/upload-artifact@v4
         with:
