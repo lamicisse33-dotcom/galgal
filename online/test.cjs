@@ -104,13 +104,13 @@ function twoPlayerCase({families,values,secondPillar='Spiritualité',donne=false
  console.log('Duel à deux : Trilogie déclenchée, points et historique corrects');
 }
 {
- const {p,h}=twoPlayerCase({families:['Spiritualité','Amour','Santé','Santé'],values:[10,20,30,50],secondPillar:'Santé'});
+ const {p,h}=twoPlayerCase({families:['Amour','Amour','Spiritualité','Santé'],values:[10,20,30,50],secondPillar:'Santé'});
  assert.equal(h.bonusAlliance,null);assert.equal(h.bonusTrilogie,null);assert.equal(h.bonusAscension?.points,30);
  assert.equal(h.bonusSuite,null);assert.equal(p.s1,h.butin+30);
  console.log('Duel à deux : Ascension déclenchée sans suite existante');
 }
 {
- const {p,h}=twoPlayerCase({families:['Spiritualité','Amour','Santé','Santé'],values:[10,20,30,40],secondPillar:'Santé'});
+ const {p,h}=twoPlayerCase({families:['Amour','Amour','Spiritualité','Santé'],values:[10,20,30,40],secondPillar:'Santé'});
  assert.equal(h.bonusSuite?.points,40);assert.equal(h.bonusAscension,null);
  assert.equal(p.s1,h.butin+40);
  console.log('Duel à deux : Ascension ne double pas Quatre à la suite');
