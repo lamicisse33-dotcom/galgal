@@ -1,12 +1,15 @@
 # ATOUT VIE — CrazyGames edition
 
-This branch is a separate CrazyGames submission build based on the current public ATOUT VIE source.
+This is a separate portal build. The public KHALAM website and the `main` branch are not changed.
 
 - Source branch: `main`
 - Submission branch: `crazygames`
-- Game entry point: `index.html` (routes to the game menu in `accueil.html`)
-- Default interface language: English on a fresh browser profile; players can still choose French.
-- CrazyGames-specific changes: PWA installation/update overlays and KHALAM's own install/usage telemetry are disabled for this edition. The live KHALAM site on `main` is unchanged.
-- Game rules and core gameplay are inherited from the current ATOUT VIE release.
+- Portal entry point: `index.html` (the game menu, no redirect wrapper)
+- Solo game engine: `solo.html` (direct same-tab navigation; no query-string gate)
+- Multiplayer: `online.html`
+- Fresh-profile interface language: English; players can choose French.
+- PWA installation and offline-preparation UI are disabled in this portal build.
+- KHALAM attribution appears on the menu, solo interface, and every dynamically rendered card face and back.
+- The package workflow excludes test-only HTML pages and unused PWA/site-hosting files.
 
-Before submitting, test this branch in desktop Chrome and on at least one mobile device. Complete a full game with an independent tester. This file records the build intent; it is not a CrazyGames approval.
+The ZIP is not ready for submission until the menu-to-solo flow and a complete game have been verified in the actual CrazyGames test environment. A successful ZIP build alone is not proof of gameplay approval.
