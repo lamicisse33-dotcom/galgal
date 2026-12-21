@@ -2240,6 +2240,9 @@ function rendre4(){
       msg+='<br><span style="font-size:11px;color:#ff8a8a">⚔ '+pr.pilier+' : '+(pr.tenu?nomDe(pr.gagnant)+' tient':nomDe(pr.gagnant)+' l’emporte')+' · +'+pr.montant+' pour '+(pr.equipe==="nous"?"nous":"eux")+'</span>';
     });
     if(dernier.bonus)msg+='<br><b style="color:#F0D060">Équilibre des 4 piliers : +40 !</b>';
+    if(dernier.bonusAlliance)msg+='<br><b class="couleur-annonce">Alliance : +'+dernier.bonusAlliance.points+' points pour '+(dernier.equipe==="nous"?"notre équipe":"leur équipe")+' !</b>';
+    if(dernier.bonusTrilogie)msg+='<br><b class="couleur-annonce">Trilogie : +'+dernier.bonusTrilogie.points+' points pour '+(dernier.equipe==="nous"?"notre équipe":"leur équipe")+' !</b>';
+    if(dernier.bonusAscension)msg+='<br><b class="couleur-annonce">Ascension : +'+dernier.bonusAscension.points+' points pour '+(dernier.equipe==="nous"?"notre équipe":"leur équipe")+' !</b>';
     var notes=[];dernier.poses.forEach(function(x){
       if(x.joker){var n=JOKERS_EFFET[x.joker]?JOKERS_EFFET[x.joker].nom:x.joker;notes.push(nomDe(x.joueur)+' : '+n+(dernier.bloque[x.joueur]?(dernier.perdu[x.joueur]?' (brisé)':' (bloqué, revient)'):''));}
     });
@@ -2823,6 +2826,7 @@ function volAimant(){
 
 function sommetVisibleDuPli(slot){
   if(!slot)return null;
+  if(P&&P.mode==='table4'){var dessus=slot.querySelectorAll('.dessus');if(dessus.length)return dessus[dessus.length-1];}
   var prise=slot.querySelector('.prise-arrivee');
   if(prise)return prise.classList.contains('prise-dessous')?slot.querySelector('.dessus'):prise;
   var cartes=slot.querySelectorAll('.pile .c');
@@ -2851,14 +2855,16 @@ function animerCombinaison(type,bonus,suite){
   var reduit=matchMedia('(prefers-reduced-motion: reduce)').matches, ferme=false;
   racine.className='combinaison-scene';racine.dataset.type=type;racine.dataset.ordre=String(!!bonus.ordre);
   var titreCombinaison=accord?(bonus.convergence?'Convergence':'Équilibre'):type==='carre'?'Carré de Vie':type==='alliance'?'Alliance':type==='trilogie'?'Trilogie':type==='ascension'?'Ascension':nomSuite(bonus);
-  racine.innerHTML='<div class="combinaison-titre" role="status"><strong>'+titreCombinaison+' !</strong><span>'+(bonus.joueur===1?'Pour toi':'Pour elle')+' · '+(accord?'+'+(bonus.points*4)+' points':bonus.valeurs.join(' · ')+' · +'+bonus.points+' sur '+bonus.pilier)+'</span></div>';
+  var gagnantCombinaison=P.mode==='table4'?(bonus.equipe==='nous'?'Pour ton équipe':'Pour leur équipe'):(bonus.joueur===1?'Pour toi':'Pour elle');
+  var pointsCombinaison=accord?'+'+(bonus.points*4)+' points':(P.mode==='table4'?'+'+bonus.points+' points':bonus.valeurs.join(' · ')+' · +'+bonus.points+' sur '+bonus.pilier);
+  racine.innerHTML='<div class="combinaison-titre" role="status"><strong>'+titreCombinaison+' !</strong><span>'+gagnantCombinaison+' · '+pointsCombinaison+'</span></div>';
   document.body.appendChild(racine);
   function apres(ms,fn){timers.push(setTimeout(function(){if(!ferme)fn();},ms));}
   function fermer(){if(ferme)return;ferme=true;timers.forEach(clearTimeout);animations.forEach(a=>a.cancel());sources.forEach(x=>x.el.style.visibility=x.v);racine.remove();spectacleCouleur=null;}
   spectacleCouleur={fermer:fermer};
   VOIX.speciale(accord?(bonus.convergence?'convergence':'equilibre'):type==='carre'?'carre':type==='alliance'?'alliance':type==='trilogie'?'trilogie':type==='ascension'?'ascension':bonus.ordre?'suite-ordre':'suite-desordre','');
   AUDIO.glisse();
-  var cote=bonus.joueur===1?'.rang.mienne':'.rang:not(.mienne)';
+  var cote=P.mode==='table4'?'.rang':(bonus.joueur===1?'.rang.mienne':'.rang:not(.mienne)');
   var centres=[];
   PILIERS.forEach(function(p,i){
     var slot=document.querySelector(cote+' .slot[data-p="'+p+'"]'), med=document.querySelector('.mat .med[data-p="'+p+'"] .rond')||document.querySelector('.mat .med[data-p="'+p+'"]');
@@ -2871,7 +2877,9 @@ function animerCombinaison(type,bonus,suite){
     emblem.style.cssText='left:'+x+'px;top:'+y+'px;width:'+size+'px;height:'+size+'px;--teinte:'+TEINTE[p];racine.appendChild(emblem);
     var c=document.createElement('div');c.className='couleur-carte-vol';
     c.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;--teinte:'+TEINTE[p];
-    var visibles=plisVisibles(p,bonus.joueur); c.innerHTML=carteHTML(visibles[visibles.length-1])||source.innerHTML;racine.appendChild(c);
+    var visibles=plisVisibles(p,bonus.joueur);
+    var carteCelebration=P.mode==='table4'?(dernier?.sommetsBonus?.[i]||null):visibles[visibles.length-1];
+    c.innerHTML=carteHTML(carteCelebration)||source.innerHTML;racine.appendChild(c);
     var dx=x-r.left-r.width/2,dy=y-r.top-r.height/2;
     centres.push({x,y,p,emblem});
     if(type!=='accord'){emblem.textContent=bonus.valeurs[i];emblem.classList.add('combinaison-chiffre');}
