@@ -940,6 +940,14 @@ function valeursSuite(cartes){
 function suiteOrdonnee(v){return v.every((n,i)=>i===0||n-v[i-1]===10)||v.every((n,i)=>i===0||n-v[i-1]===-10);}
 function nomSuite(b){return 'Quatre à la suite — '+(b.ordre?'Ordre':'Désordre');}
 function valeurCarre(c){return c.length===4&&c.every(x=>x&&x.pts===c[0]?.pts)?c[0].pts:null;}
+function famillesCombinaison(cartes){
+  if(cartes.length!==4||cartes.some(c=>!c))return null;
+  var compte={};cartes.forEach(c=>compte[c.pilier]=(compte[c.pilier]||0)+1);
+  return Object.values(compte).sort((a,b)=>b-a);
+}
+function ascensionOrdonnee(cartes){
+  return cartes.length===4&&cartes.every((c,i)=>c&&Number.isFinite(c.pts)&&(i===0||c.pts>cartes[i-1].pts));
+}
 
 function instantReplay(p){
   var camps=campsDe(p);
@@ -1056,6 +1064,7 @@ function resoudreManche(p, coup) {
 
   if (defi) p.dernierDefiUtilise = true;
   var bonusCouleur=null, bonusAccord=null, bonusSuite=null, bonusCarre=null;
+  var bonusAlliance=null, bonusTrilogie=null, bonusAscension=null;
   if(!p.donne){
     var cartesDessus=cartesAuSommet(p,gagnant);
     var sommets=cartesDessus.map(c=>c?c.pilier:null);
@@ -1074,13 +1083,25 @@ function resoudreManche(p, coup) {
     }
     var carre=valeurCarre(cartesDessus);
     if(carre!==null)bonusCarre={joueur:gagnant,pilier:pilierGagnant,points:80,valeurs:[carre,carre,carre,carre]};
-    var pointsSpeciaux=(bonusCouleur?bonusCouleur.points:0)+(bonusAccord?bonusAccord.points*PILIERS.length:0)+(bonusSuite?.points||0)+(bonusCarre?.points||0);
+    var familles=famillesCombinaison(cartesDessus);
+    if(familles&&familles.length===2&&familles[0]===2&&familles[1]===2){
+      bonusAlliance={joueur:gagnant,pilier:pilierGagnant,points:20,valeurs:cartesDessus.map(c=>c.pts)};
+    }else if(familles&&familles.length===2&&familles[0]===3&&familles[1]===1){
+      bonusTrilogie={joueur:gagnant,pilier:pilierGagnant,points:15,valeurs:cartesDessus.map(c=>c.pts)};
+    }
+    // Une suite déjà récompensée par « Quatre à la suite » ne rapporte pas
+    // une seconde fois le bonus Ascension pour la même progression.
+    if(ascensionOrdonnee(cartesDessus)&&!(bonusSuite&&suiteOrdonnee(suite))){
+      bonusAscension={joueur:gagnant,pilier:pilierGagnant,points:30,valeurs:cartesDessus.map(c=>c.pts)};
+    }
+    var pointsSpeciaux=(bonusCouleur?bonusCouleur.points:0)+(bonusAccord?bonusAccord.points*PILIERS.length:0)+(bonusSuite?.points||0)+(bonusCarre?.points||0)+(bonusAlliance?.points||0)+(bonusTrilogie?.points||0)+(bonusAscension?.points||0);
     if(gagnant===1)p.s1+=pointsSpeciaux;
     else p.s2+=pointsSpeciaux;
   }
   p.historique.push({
     bonusCouleur, bonusAccord, bonusSuite, bonusCarre,
-    sommetsBonus:(bonusCouleur||bonusAccord||bonusSuite||bonusCarre)?cartesAuSommet(p,gagnant):null,
+    bonusAlliance, bonusTrilogie, bonusAscension,
+    sommetsBonus:(bonusCouleur||bonusAccord||bonusSuite||bonusCarre||bonusAlliance||bonusTrilogie||bonusAscension)?cartesAuSommet(p,gagnant):null,
     dernierDefi: defi,
     manche: p.manche, ouvreur, gagnant, butin, bonus, pilierGagnant, joker, jokers: jok, protege, bloque, perdu,
     [`p${ouvreur}`]: pilO, [`p${second}`]: pilS,
@@ -2780,9 +2801,9 @@ function sommetVisibleDuPli(slot){
 
 var spectacleCouleur=null, mancheCouleurAnimee=null;
 function celebrerCombinaisons(manche){
-  if(!manche || mancheCouleurAnimee===manche || !(manche.bonusAccord||manche.bonusCouleur||manche.bonusSuite||manche.bonusCarre))return;
+  if(!manche || mancheCouleurAnimee===manche || !(manche.bonusAccord||manche.bonusCouleur||manche.bonusSuite||manche.bonusCarre||manche.bonusAlliance||manche.bonusTrilogie||manche.bonusAscension))return;
   mancheCouleurAnimee=manche;
-  var file=[['accord',manche.bonusAccord],['couleur',manche.bonusCouleur],['suite',manche.bonusSuite],['carre',manche.bonusCarre]].filter(x=>x[1]);
+  var file=[['accord',manche.bonusAccord],['couleur',manche.bonusCouleur],['suite',manche.bonusSuite],['carre',manche.bonusCarre],['alliance',manche.bonusAlliance],['trilogie',manche.bonusTrilogie],['ascension',manche.bonusAscension]].filter(x=>x[1]);
   function prochain(){
     if(dernier!==manche||etape!=='verdict'||!file.length)return;
     var [type,bonus]=file.shift();
@@ -2799,12 +2820,13 @@ function animerCombinaison(type,bonus,suite){
   var accord=type==='accord', racine=document.createElement('div'), animations=[], sources=[], timers=[];
   var reduit=matchMedia('(prefers-reduced-motion: reduce)').matches, ferme=false;
   racine.className='combinaison-scene';racine.dataset.type=type;racine.dataset.ordre=String(!!bonus.ordre);
-  racine.innerHTML='<div class="combinaison-titre" role="status"><strong>'+(accord?(bonus.convergence?'Convergence !':'Équilibre !'):type==='carre'?'Carré de Vie !':nomSuite(bonus)+' !')+'</strong><span>'+(bonus.joueur===1?'Pour toi':'Pour elle')+' · '+(accord?'+'+(bonus.points*4)+' points':bonus.valeurs.join(' · ')+' · +'+bonus.points+' sur '+bonus.pilier)+'</span></div>';
+  var titreCombinaison=accord?(bonus.convergence?'Convergence':'Équilibre'):type==='carre'?'Carré de Vie':type==='alliance'?'Alliance':type==='trilogie'?'Trilogie':type==='ascension'?'Ascension':nomSuite(bonus);
+  racine.innerHTML='<div class="combinaison-titre" role="status"><strong>'+titreCombinaison+' !</strong><span>'+(bonus.joueur===1?'Pour toi':'Pour elle')+' · '+(accord?'+'+(bonus.points*4)+' points':bonus.valeurs.join(' · ')+' · +'+bonus.points+' sur '+bonus.pilier)+'</span></div>';
   document.body.appendChild(racine);
   function apres(ms,fn){timers.push(setTimeout(function(){if(!ferme)fn();},ms));}
   function fermer(){if(ferme)return;ferme=true;timers.forEach(clearTimeout);animations.forEach(a=>a.cancel());sources.forEach(x=>x.el.style.visibility=x.v);racine.remove();spectacleCouleur=null;}
   spectacleCouleur={fermer:fermer};
-  VOIX.speciale(accord?(bonus.convergence?'convergence':'equilibre'):type==='carre'?'carre':bonus.ordre?'suite-ordre':'suite-desordre','');
+  VOIX.speciale(accord?(bonus.convergence?'convergence':'equilibre'):type==='carre'?'carre':type==='alliance'?'alliance':type==='trilogie'?'trilogie':type==='ascension'?'ascension':bonus.ordre?'suite-ordre':'suite-desordre','');
   AUDIO.glisse();
   var cote=bonus.joueur===1?'.rang.mienne':'.rang:not(.mienne)';
   var centres=[];
