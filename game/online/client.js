@@ -71,7 +71,7 @@ function render(){if(!state)return;window.GP?.room(state);if(["play","balance","
  let s=state;if(s.phase!=='fin'||reveal)window.avVictoryCelebration?.stop();document.body.classList.toggle('result-screen',s.phase==='fin'&&!reveal);let pause=document.getElementById('pause-game');if(pause)pause.hidden=true;
  if(s.phase==='abandoned'){closePauseMenu();exitRoom();return}
  updateWaiting(s);
- if(s.phase==='lobby'){document.body.classList.remove('playing');updateInstall();screen.innerHTML='<section class="panel"><h2>Salon · '+s.players.length+'/'+s.size+'</h2>'+seats()+'<button class="primary av-invite-link" id="share">Inviter un ami à jouer avec moi</button><p id="av-share-status" role="status" class="muted">'+escape(shareFeedback)+'</p><p class="muted">La partie commence dès que tous les joueurs ont rejoint.</p></section>';document.getElementById('share').onclick=share;return}
+ if(s.phase==='lobby'){document.body.classList.remove('playing');updateInstall();screen.innerHTML='<section class="panel"><h2>Salon · '+s.players.length+'/'+s.size+'</h2>'+seats()+'<p class="muted">Use the Invite friends button in the GamePix player.</p><p id="av-share-status" role="status" class="muted">'+escape(shareFeedback)+'</p><p class="muted">La partie commence dès que tous les joueurs ont rejoint.</p></section>';return}
  let camps=s.size===4?['nous','eux']:[1,2],mine=s.size===4?(s.seat%2?'nous':'eux'):s.seat,other=camps.find(x=>x!==mine);
  let can=canPlay(s),active=s.phase!=='fin'||!!reveal,last=s.history.at(-1);
  document.body.classList.toggle('playing',active);updateInstall();
