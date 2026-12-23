@@ -3,7 +3,42 @@
 'use strict';
 const key='atoutvie-language';
 let language='en';try{if(localStorage.getItem(key)==='fr')language='fr'}catch{}
-const dict=new Map(`Langue|Language
+const dict=new Map(`Attends ton tour|Wait for your turn
+Les cartes jouées apparaîtront ici.|Played cards will appear here.
+Choisis une carte|Choose a card
+Choisis un pilier|Choose a pillar
+Ton nom|Your name
+Choisis ton mode de jeu|Choose your game mode
+Deux équipes de deux|Two teams of two
+Face à un autre joueur|Against another player
+⚔ Duel à 2|⚔ Two-player duel
+♟ Table à 4|♟ Four-player table
+Rejoindre mon salon précédent|Return to my previous room
+Reprendre mon salon précédent|Return to my previous room
+Un ami t’invite à jouer à ATOUT VIE.|A friend invites you to play ATOUT VIE.
+La partie commence dès que tous les joueurs ont rejoint.|The match starts when all players have joined.
+Rejoindre une partie|Join a match
+Rejoindre la partie|Join match
+Inviter des amis|Invite friends
+Inviter un ami à jouer avec moi|Create a room
+Partie en pause|Game paused
+Quitter la partie|Leave match
+Que souhaites-tu faire ?|What would you like to do?
+Un autre joueur a mis la partie en pause.|Another player paused the match.
+Invitation de revanche reçue.|Rematch invitation received.
+Invitation envoyée · en attente de la réponse…|Invitation sent · waiting for a reply…
+La série est terminée.|The series is over.
+Terminer la série|End series
+Tu remportes la série|You win the series
+Braqueur|Thief
+Connexion au serveur…|Connecting to the server…
+Connexion au salon…|Connecting to the room…
+Connexion interrompue. Reconnexion automatique…|Connection lost. Reconnecting automatically…
+En attente…|Waiting…
+La partie reprendra automatiquement au retour du joueur (10 minutes maximum).|The match resumes automatically when the player returns (up to 10 minutes).
+Quitter le duel|Leave duel
+En attente|Waiting
+Langue|Language
 Voix du jeu|Game voice
 Voix féminine|Female voice
 Voix masculine|Male voice
@@ -297,6 +332,12 @@ Entraîne-toi en solo, puis défie les joueurs connectés.|Practise solo, then c
 En cas d’égalité, la Balance départage les joueurs.|In a tie, the Balance decides the winner.
 `.trim().split('\n').map(x=>x.trim().split('|')));
 const patterns=[
+ [/^Partie (\d+) · Pli (\d+)\/(\d+)$/,"Game $1 · Trick $2/$3"],
+ [/^(.+) \(toi\)(.*)$/,"$1 (you)$2"],
+ [/^(.*?) · (Spiritualité|Amour|Santé|Argent)$/,(m,n,p)=>n+" · "+dict.get(p)],
+ [/^(\d+) \/ (\d+) joueurs prêts$/,"$1 / $2 players ready"],
+ [/^(\d+) \/ (\d+) parties$/,"$1 / $2 games"],
+
  [/^(\d+) manches?$/,'$1 tricks'],[/^1 carte$/,'1 card'],[/^(\d+) cartes?$/,'$1 cards'],
  [/^🃏 Mes jokers \((\d+)\)$/,'🃏 My jokers ($1)'],[/^Salon · (.*)$/,'Lobby · $1'],
  [/^Tour de (.*)$/,'Turn: $1'],[/^En attente de (.*)$/,'Waiting for $1'],
