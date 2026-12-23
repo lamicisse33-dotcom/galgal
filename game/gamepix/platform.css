@@ -8,3 +8,6 @@ body{touch-action:manipulation}
 html[data-av-locale=ar] .carte .n,html[data-av-locale=ar] .hero-card .carte .n{font-family:Arial,"Noto Naskh Arabic",sans-serif;letter-spacing:0;direction:rtl;unicode-bidi:isolate;line-height:1.2}
 html[data-av-locale=zh] .carte .n,html[data-av-locale=ko] .carte .n,html[data-av-locale=ja] .carte .n{font-family:system-ui,sans-serif;letter-spacing:0;line-height:1.2}
 html[data-av-locale=ar] .av-language-picker,html[data-av-locale=ar] .panel h2,html[data-av-locale=ar] .panel p{direction:rtl}
+
+#app .med[data-p-display]::after{content:attr(data-p-display)}
+html[data-av-locale=ar] #app .med::after{font-family:Arial,sans-serif;direction:rtl;unicode-bidi:isolate}
