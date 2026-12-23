@@ -22,9 +22,9 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:10000/health && break || sleep 1; done
           curl -fsS -H 'Origin: https://play.gamepix.com' -D - http://127.0.0.1:10000/health | grep -i 'access-control-allow-origin: https://play.gamepix.com'
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Origin: https://gamepix.com.evil.example' http://127.0.0.1:10000/health)" = 403
-          node locale-browser.cjs
+          node duel-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: gamepix-qa-screens
-          path: locale-*.png
+          name: gamepix-duel-screens
+          path: duel-*.png
