@@ -1,6 +1,0 @@
-# ATOUT VIE — atoutvie.khalam.app
-# Un jeu de KHALAM. Tout est public.
-User-agent: *
-Allow: /
-
-Sitemap: https://atoutvie.khalam.app/sitemap.xml

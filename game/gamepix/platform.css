@@ -1,0 +1,5 @@
+#install,#poser,#install-note,[data-av-install],.av-aide-qr,.av-share-dialog{display:none!important}
+#gp-pause-overlay{display:none;position:fixed;inset:0;z-index:2147483647;place-items:center;color:white;background:#071323c9;font:bold 24px Georgia,serif}
+.gp-paused #gp-pause-overlay{display:grid}
+.gp-paused *{animation-play-state:paused!important}
+body{touch-action:manipulation}
