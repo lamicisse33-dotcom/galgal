@@ -59,13 +59,14 @@ function score(v,locale){
  return points;
 }
 function voice(){
- const lang=en()?'en':'fr',locale=en()?'en-US':'fr-FR';
+ const lang=window.AVLanguage?.get()||'en',locale=window.AVLanguage?.locale?.()||'en-US';
  const voices=window.speechSynthesis?.getVoices()||[];
- return voices.filter(v=>v.lang.toLowerCase().split('-')[0]===lang&&(gender()==='male'?male(v,lang):female(v,lang))&&!(/espeak|festival|flite|robot/i.test(v.name||'')))
+ return voices.filter(v=>v.lang.toLowerCase().split('-')[0]===lang&&(!['fr','en'].includes(lang)||(gender()==='male'?male(v,lang):female(v,lang)))&&!(/espeak|festival|flite|robot/i.test(v.name||'')))
  .sort((a,b)=>score(b,locale)-score(a,locale)||a.name.localeCompare(b.name))[0]||null;
 }
 function utterance(t){
  const v=voice();if(!v||!t)return null;
+ const lang=window.AVLanguage?.get();if(!['fr','en'].includes(lang)){const mapped=window.AVLanguage.translate(t);if(mapped===t&&!/[\u0600-\u06ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(t))return null;t=mapped;}
  const u=new SpeechSynthesisUtterance(t);
  u.lang=v.lang;u.voice=v;u.rate=1;u.pitch=1;u.volume=1;return u;
 }
@@ -75,7 +76,7 @@ function cancel(){try{window.speechSynthesis?.cancel()}catch{}}
 function syncGender(){document.querySelectorAll('[data-av-voice-gender]').forEach(x=>x.value=gender());document.querySelectorAll('[data-av-voice-status]').forEach(x=>x.textContent='')}
 document.addEventListener('change',e=>{if(!e.target.matches('[data-av-voice-gender]'))return;const v=e.target.value;if(!['female','male'].includes(v))return;try{localStorage.setItem(genderKey,v)}catch{}cancel();syncGender();document.dispatchEvent(new CustomEvent('av-voice-change'))});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-av-voice-test]');if(!b)return;const status=b.parentElement.querySelector('[data-av-voice-status]');const u=utterance(en()?'Welcome to Atout Vie.':'Bienvenue dans Atout Vie.');if(!u){status.textContent='Voix indisponible dans cette langue sur cet appareil.';return}status.textContent='';cancel();speechSynthesis.speak(u)});
-document.addEventListener('av-language-change',syncGender);
+document.addEventListener('av-language-change',()=>{cancel();syncGender()});
 window.addEventListener('storage',e=>{if(e.key===genderKey){cancel();syncGender();document.dispatchEvent(new CustomEvent('av-voice-change'))}});
 window.AVVoiceLanguage={en,pillar,specials,special,english,voice,utterance,gender,picker};
 })();
