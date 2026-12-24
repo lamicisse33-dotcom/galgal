@@ -1600,6 +1600,169 @@ function jokerSage(carte,gain,moi,logique){
   if(a('j4') && !bouclierEngage(P,moi) && (gain>=0.6 && carte.pts>=30 || P.manche>=P.total-1))return 'j4';
   return null;
 }
+/* AI v2 — pure public-information evaluation. The daily challenge keeps its
+   previous policy so that existing daily scores remain comparable. */
+function avComboValue(p,camp,pilier,carte,table4){
+  if(p.donne||!carte)return 0;
+  var sommet=cartesAuSommet(p,camp).slice(),i=PILIERS.indexOf(pilier);
+  if(i<0)return 0;
+  sommet[i]=carte;
+  var filled=sommet.filter(Boolean).length;
+  // Reward building a missing summit even before a combination is complete.
+  if(filled<4){
+    var couleurs=sommet.filter(Boolean).map(function(c){return c.pilier;});
+    return 2*filled+(new Set(couleurs).size===1?3:0);
+  }
+  var familles=famillesCombinaison(sommet),suite=valeursSuite(sommet),v=0;
+  if(familles&&familles.length===2)v+=familles[0]===2?20:15;
+  if(ascensionOrdonnee(sommet)&&(table4||!(suite&&suiteOrdonnee(suite))))v+=30;
+  if(!table4){
+    if(familles&&familles.length===1)v+=40;
+    if(sommet.every(function(c,j){return c.pilier===PILIERS[j];}))v+=40;
+    else if(new Set(sommet.map(function(c){return c.pilier;})).size===4)v+=20;
+    if(suite)v+=suiteOrdonnee(suite)?40:20;
+    if(valeurCarre(sommet)!==null)v+=80;
+  }
+  return v;
+}
+function avStrategicDuelHeuristic(p,interdit,moi,advanced){
+  // Only the actor's cards/jokers, public piles and public scores enter the policy.
+  var saved=P;P=p;
+  try {
+    var base=sageChoisit(interdit,moi,p.verdict);
+    if(!advanced||p.donne){base.joker=jokerSage(base.carte,base.gain,moi,p.verdict);return base;}
+    var adv=3-moi,ouvre=p.initiative===moi,inc=inconnuesPour(moi),pil=p.verdict==='piliers';
+    var tm=totauxParPilier(p,moi),ta=totauxParPilier(p,adv),sac=pil?pilierSacrifie(tm,ta):null;
+    var main=p.mains[moi],restantes=p.total-p.manche+1;
+    var cartes=main.filter(function(c){return c.pilier!==interdit;});
+    if(!cartes.length)cartes=main.slice();
+    if(p.jokers[moi].some(function(j){return j.id==='j5';}))PILIERS.forEach(function(x){
+      if(x!==interdit&&!cartes.some(function(c){return c.pilier===x;}))cartes.push({id:'fantome',pilier:x,pts:27.5,fantome:true});
+    });
+    var best=null;
+    cartes.forEach(function(c){
+      var targets=ouvre?PILIERS.filter(function(x){return x!==c.pilier;}):[interdit];
+      var est=estimerManche(c.pts,inc,targets,ouvre),pot=c.pts+est.attendu;
+      var mal=pil?moyenneDe(targets.map(function(q){return q===sac?POIDS_PIL.malSacrifie:poidsFront(ta,tm,q,pot,null);})):1;
+      var utile=pil?poidsFront(tm,ta,c.pilier,pot,sac):1;
+      var bonus=avComboValue(p,moi,c.pilier,c,false);
+      // The visible summit can be either captured card; do not assume a hidden value.
+      var avBonus=moyenneDe(targets.map(function(q){
+        return moyenneDe(inc[q].filter(function(v){return c.pts>v||(ouvre&&c.pts===v);}).map(function(v){return avComboValue(p,moi,c.pilier,{pilier:q,pts:v},false);}));
+      }));
+      var combo=Math.max(bonus,avBonus)*0.32;
+      var value=est.gain*(pot*utile+combo)-(1-est.gain)*pot*mal*(pil?POIDS_PIL.mal:1);
+      // A high card is a resource: keep it if a similar, cheaper action works.
+      value-=restantes>1?c.pts*.12:0;
+      // In the final round, the exact number of controlled fronts matters more than raw points.
+      if(pil&&restantes<=2){
+        var before=menes(tm,ta)-menes(ta,tm);
+        var win=Object.assign({},tm);win[c.pilier]+=pot;
+        var afterWin=menes(win,ta)-menes(ta,win);
+        var lose=moyenneDe(targets.map(function(q){var x=Object.assign({},ta);x[q]+=pot;return menes(tm,x)-menes(x,tm);}));
+        value+=18*(est.gain*(afterWin-before)+(1-est.gain)*(lose-before));
+      }
+      if(!best||value>best.value)best={pil:c.pilier,carte:c,gain:est.gain,value:value};
+    });
+    // Keep the tested sacrifice rule, except when a combination changes the value.
+    if(!best||best.value<0)return Object.assign(base,{joker:jokerSage(base.carte,base.gain,moi,p.verdict)});
+    best.joker=jokerSage(best.carte,best.gain,moi,p.verdict);
+    // Never waste an attack on a publicly active opposing shield.
+    if(best.joker==='j1'&&bouclierEngage(p,adv))best.joker=null;
+    if(best.joker==='j2'&&bouclierEngage(p,adv))best.joker=null;
+    return best;
+  }finally{P=saved;}
+}
+
+/* Limited endgame search: reconstruct hypothetical hands exclusively from
+   exposed cards and our own hand. Never access rival hand, joker or RNG. */
+function avEndgameDuel(p,interdit,moi,base){
+  var remaining=p.total-p.manche+1;
+  if(p.donne||remaining>4||remaining<1||!base.carte)return base;
+  var adv=3-moi,seen=new Set(),hand=p.mains[moi],ownJ=p.jokers[moi];
+  hand.forEach(function(c){seen.add(c.id);});
+  PILIERS.forEach(function(q){p.plis[q].forEach(function(c){seen.add(c.id);});});
+  var unseen=PAQUET_REFERENCE.filter(function(c){return !seen.has(c.id);});
+  // The size of the deck is deduced from the public number of draws.
+  var played=p.historique.reduce(function(n,h){return n+[1,2].filter(function(j){return h['c'+j]&&!h['c'+j].fantome;}).length;},0);
+  var deckN=Math.max(0,12-played),oppN=unseen.length-deckN;
+  if(oppN<1)return base;
+  var ownIds=new Set(ownJ.map(function(j){return j.id;})),spent=new Set();
+  p.historique.forEach(function(h){
+    var my=h.jokers&&h.jokers[moi],their=h.jokers&&h.jokers[adv];
+    if(my)ownIds.add(my);
+    if(h['c'+moi]?.fantome)ownIds.add('j5');
+    if(their&&(!h.bloque?.[adv]||h.perdu?.[adv]))spent.add(their);
+    if(h['c'+adv]?.fantome)spent.add('j5');
+  });
+  var rivalPool=JOKERS.filter(function(j){return !ownIds.has(j.id)&&!spent.has(j.id);});
+  var allowed=hand.filter(function(c){return c.pilier!==interdit;});
+  if(!allowed.length)allowed=hand.slice();
+  if(ownJ.some(function(j){return j.id==='j5';}))PILIERS.forEach(function(q){if(q!==interdit)allowed.push({id:'fantome',pilier:q,pts:27.5,fantome:true});});
+  var candidates=[],keys=new Set();
+  function add(c,j){if(!c)return;var k=c.id+':'+c.pilier+':'+j;if(!keys.has(k)){keys.add(k);candidates.push({pil:c.pilier,carte:c,joker:j,gain:base.gain});}}
+  add(base.carte,base.joker||null);
+  add(base.carte,null);
+  allowed.forEach(function(c){
+    add(c,null);
+    if(!c.fantome)ownJ.forEach(function(j){if(j.id!=='j5')add(c,j.id);});
+  });
+  if(candidates.length<=1)return base;
+  // Public deterministic samples: same player and revealed state => same search.
+  var seed=(p.manche*2654435761+moi*67+hand.reduce(function(n,c){return (n*33+c.pts+PILIERS.indexOf(c.pilier))>>>0;},0))>>>0;
+  var sampleN=6, scores=candidates.map(function(){return 0;}),valid=candidates.map(function(){return 0;});
+  var saved=P;
+  function choose(s,j,forbid){P=s;var d=sageChoisit(forbid,j,s.verdict);d.joker=jokerSage(d.carte,d.gain,j,s.verdict);return d;}
+  function resolve(s,o,first,second){
+    var t=3-o,c={['pilier'+o]:first.pil,['carte'+o]:first.carte.id,['pilier'+t]:second.pil,['carte'+t]:second.carte.id};
+    if(first.joker)c[o===1?'joker':'joker2']=first.joker;if(second.joker)c[t===1?'joker':'joker2']=second.joker;
+    resoudreManche(s,c);
+  }
+  try{
+    for(var k=0;k<sampleN;k++){
+      var rng=tirage((seed+k*104729)>>>0),pool=melanger(unseen,rng),opp=pool.slice(0,oppN),deck=pool.slice(oppN);
+      var rivalJ=melanger(rivalPool,rng).slice(0,Math.max(0,2-spent.size));
+      var first=null;
+      if(interdit){
+        var legalFirst=opp.filter(function(c){return c.pilier===interdit;});
+        if(legalFirst.length){
+          legalFirst.sort(function(a,b){return a.pts-b.pts;});
+          var ix=Math.floor(Math.sqrt(rng())*legalFirst.length),cc=legalFirst[Math.min(legalFirst.length-1,ix)];
+          first={pil:interdit,carte:cc,joker:null};
+        }else if(rivalJ.some(function(j){return j.id==='j5';}))first={pil:interdit,carte:{id:'fantome',pilier:interdit,fantome:true,pts:27.5},joker:null};
+        else continue;
+      }
+      candidates.forEach(function(candidate,i){
+        // Explicit whitelist: no cloning of the real hidden game state.
+        var s=JSON.parse(JSON.stringify({manche:p.manche,total:p.total,initiative:p.initiative,s1:p.s1,s2:p.s2,
+          mains:{[moi]:hand,[adv]:opp},pioche:deck,jokers:{[moi]:ownJ,[adv]:rivalJ},plis:p.plis,bouclier:p.bouclier,
+          piliersGagnes:p.piliersGagnes,bonusEquilibre:p.bonusEquilibre,historique:p.historique,donne:null,verdict:p.verdict}));
+        s.rnd=tirage((seed+k*104729+11)>>>0);
+        try{
+          if(first){P=s;var a=Object.assign({},first);if(!a.carte.fantome)a.joker=jokerSage(a.carte,estimerManche(a.carte.pts,inconnuesPour(adv),PILIERS.filter(function(q){return q!==interdit;}),true).gain,adv,s.verdict);resolve(s,adv,a,candidate);}
+          else resolve(s,moi,candidate,choose(s,adv,candidate.pil));
+          while(!manchesJouees(s)&&!gagnantEquilibreQuatre(s)){var o=s.initiative,f=choose(s,o,null),z=choose(s,3-o,f.pil);resolve(s,o,f,z);}
+          var b=bilanPartie(s),w=b.gagnant;
+          var margin=p.verdict==='piliers'?b.principal[moi]-b.principal[adv]:(b.total[moi]-b.total[adv])/150;
+          scores[i]+=(w===moi?1:w===adv?0:.5)+.035*Math.max(-4,Math.min(4,margin));
+          valid[i]++;
+        }catch(err){/* A hypothetical deal inconsistent with public play is discarded. */}
+      });
+    }
+  }finally{P=saved;}
+  var best=0,rank=valid[0]?scores[0]/valid[0]:-Infinity;
+  candidates.forEach(function(c,i){
+    if(valid[i]<Math.max(2,valid[0]))return;
+    var value=scores[i]/valid[i]-(c.joker?0.008:0);
+    if(value>rank+.035){best=i;rank=value;}
+  });
+  return candidates[best];
+}
+
+function avStrategicDuel(p,interdit,moi,advanced){
+  var base=avStrategicDuelHeuristic(p,interdit,moi,advanced);
+  return advanced?avEndgameDuel(p,interdit,moi,base):base;
+}
 var NIVEAUX={apprentie:"Apprentie",sage:"Sage"};
 var niveau='apprentie';
 try{var nv=localStorage.getItem('atoutvie_niveau');if(NIVEAUX[nv])niveau=nv;}catch(e){}
@@ -1706,7 +1869,7 @@ function jokerIA(carte,moi){
 }
 function preparerIA(interdit){
   if(planIA)return;
-  if(niveauEffectif()==='sage'){planIA=sageChoisit(interdit);pilIA=planIA.pil;planIA.joker=jokerSage(planIA.carte,planIA.gain);}
+  if(niveauEffectif()==='sage'){planIA=avStrategicDuel(P,interdit,2,!P.donne);pilIA=planIA.pil;}
   else{planIA=iaChoisit(interdit);pilIA=planIA.pil;planIA.joker=jokerIA(planIA.carte);}
 }
 /* ═══ LA PARTIE NE SE PERD PLUS ════════════════════════════════════════
@@ -2030,7 +2193,7 @@ function distribution4(inc,pilier){
 function chanceDeBattre(v,d,gagneEgalite){var s=0;d.forEach(function(e){if(v>e.v||(gagneEgalite&&v===e.v))s+=e.w;});return s;}
 function esperance(d){var s=0;d.forEach(function(e){s+=e.v*e.w;});return s;}
 
-function ia4(p,joueur,coups,logique){
+function ia4(p,joueur,coups,logique,advanced){
   var o=options4(p,joueur,coups),inc=inconnues4(p,joueur);
   /* Verdict Équilibre : le pot va au pilier de la carte gagnante. Il vaut
      pour l'équipe selon que ce pilier est l'un de ses deux plus faibles ;
@@ -2108,6 +2271,11 @@ function ia4(p,joueur,coups,logique){
       choix.push({pilier:pil,carte:{id:"fantome",pilier:pil,pts:27.5,nom:"Fantôme",fantome:true},gain:g,ev:(eq?evEq(g,27.5+potAutres,pil):(2*g-1)*(27.5+potAutres))-4,conteste:o.contestables.indexOf(pil)>=0});
     });
   }
+  if(advanced&&!p.donne)choix.forEach(function(x){
+    if(x.carte.fantome)return;
+    x.ev+=x.gain*avComboValue(p,equipe,x.pilier,x.carte,true)*0.20;
+    if(p.manche<p.total)x.ev-=x.carte.pts*.10;
+  });
   var meilleur=null;choix.forEach(function(x){if(!meilleur||x.ev>meilleur.ev)meilleur=x;});
   if(!meilleur){
     // Aucune carte d'un pilier libre : carte morte, la plus faible, sur le premier pilier libre.
@@ -2168,7 +2336,7 @@ function avancer4(){
   clearTimeout(minuterie4);
   minuterie4=setTimeout(function(){
     if(etape!=="attente"||coups4.length!==i)return;
-    var d=ia4(P,j,coups4);
+    var d=ia4(P,j,coups4.map(function(c){return {joueur:c.joueur,pilier:c.pilier};}),undefined,true);
     coups4.push({joueur:j,pilier:d.pilier,carte:d.carte.id,joker:d.joker,conteste:!!d.conteste});
     AUDIO.pose();avancer4();
   },i===0?500:900);
