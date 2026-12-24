@@ -213,3 +213,24 @@ console.log('Célébrations solo, table à quatre et duel : trois nouvelles comb
  allowed=false;elements.get('voice-online').onclick();assert.equal(elements.get('voice-status').textContent,'Vous avez désactivé les conversations audio.');assert.equal(micRequests,0);
  console.log('Client blocks real-player and own opt-out without microphone access');
 }
+
+// Five-language UI: all cards, pillars, combinations, audio controls and live counters.
+{
+ const vm=require('node:vm'),values=new Map(),document={readyState:'loading',documentElement:{},head:{append(){}},createElement:()=>({}),addEventListener(){},createTreeWalker:()=>({nextNode:()=>false}),querySelectorAll:()=>[],dispatchEvent(){}};
+ const window={addEventListener(){},speechSynthesis:{getVoices:()=>[{lang:'ar-SA',name:'Arabic'},{lang:'es-ES',name:'Spanish'},{lang:'zh-CN',name:'Chinese'}]}};
+ const ctx={window,document,localStorage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)},NodeFilter:{SHOW_TEXT:4},CustomEvent:function(){}};
+ for(const file of ['av-language-pack.js','av-language.js','av-voice-language.js'])vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),ctx);
+ const cards=Function('return '+html.match(/const CARTES = (\[[\s\S]*?\n\]);/)[1])();
+ assert.equal(cards.length,32);
+ for(const [lang,locale,card,counter] of [['ar','ar-SA','الثقة','1000 لاعب دائم متصل'],['es','es-ES','Confianza','1000 jugadores permanentes conectados'],['zh','zh-CN','信任','1000 位常驻玩家在线']]){
+  window.AVLanguage.set(lang);assert.equal(window.AVLanguage.get(),lang);assert.equal(values.get('atoutvie-language'),lang);assert.equal(document.documentElement.lang,lang);assert(window.AVLanguage.picker().includes('value="'+lang+'" selected'));
+  const tr=window.AVLanguage.translate;assert.equal(tr('Confiance'),card);assert.equal(tr('1000 joueurs permanents connectés'),counter);
+  const names=cards.map(c=>tr(c[2]));assert.equal(new Set(names).size,32);
+  assert(cards.every((c,i)=>names[i]!==c[2]&&tr(c[3])!==c[3]));
+  for(const phrase of ['Spiritualité','Santé','Argent','Paramètres','Conversations audio','Mes amis (3)','Ce joueur a désactivé les conversations audio','Partie 1 · Pli 4/16','Carré de Vie','Alliance','Trilogie','Ascension','Bouclier'])assert.notEqual(tr(phrase),phrase);
+  assert(tr('🟢 Mila vient de se connecter.').includes('Mila'));
+  assert.equal(window.AVVoiceLanguage.locale(),locale);assert.equal(window.AVVoiceLanguage.voice().lang,locale);assert(window.AVVoiceLanguage.special('alliance'));
+ }
+ window.AVLanguage.set('fr');assert.equal(window.AVLanguage.translate('Spiritualité'),'Spiritualité');window.AVLanguage.set('en');assert.equal(window.AVLanguage.translate('Spiritualité'),'Spirituality');
+ console.log('Five selectable languages: 32 unique card names and quotations in each new language, UI counters and local speech locales');
+}

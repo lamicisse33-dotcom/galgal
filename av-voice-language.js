@@ -1,11 +1,11 @@
 (()=> {
-const en=()=>window.AVLanguage?.get()==='en';
+const lang=()=>window.AVLanguage?.get()||'en',en=()=>lang()==='en',locale=()=>({fr:'fr-FR',en:'en-US',ar:'ar-SA',es:'es-ES',zh:'zh-CN'}[lang()]||'en-US');
 const pillar=p=>({Spiritualité:'Spirituality',Amour:'Love',Santé:'Health',Argent:'Money',Nord:'North',Est:'East',Ouest:'West'}[p]||p);
 const specialText={
- accord:['Harmonie !','Harmony!'],balance:['Verdict de la Balance !','Balance verdict!'],carre:['Carré de Vie !','Square of Life!'],convergence:['Convergence !','Convergence!'],equilibre:['Équilibre !','Balance!'],razzia:['Razzia !','Razzia!'],'dernier-defi':['Dernier défi !','Final challenge!'],'suite-ordre':['Suite !','Sequence!'],'suite-desordre':['Suite !','Sequence!'],'couleur-amo':['Couleur !','Colour!'],'couleur-arg':['Couleur !','Colour!'],'couleur-san':['Couleur !','Colour!'],'couleur-spi':['Couleur !','Colour!']
+ alliance:['Alliance !','Alliance!'],trilogie:['Trilogie !','Trilogy!'],ascension:['Ascension !','Ascension!'],accord:['Harmonie !','Harmony!'],balance:['Verdict de la Balance !','Balance verdict!'],carre:['Carré de Vie !','Square of Life!'],convergence:['Convergence !','Convergence!'],equilibre:['Équilibre !','Balance!'],razzia:['Razzia !','Razzia!'],'dernier-defi':['Dernier défi !','Final challenge!'],'suite-ordre':['Suite !','Sequence!'],'suite-desordre':['Suite !','Sequence!'],'couleur-amo':['Couleur !','Colour!'],'couleur-arg':['Couleur !','Colour!'],'couleur-san':['Couleur !','Colour!'],'couleur-spi':['Couleur !','Colour!']
 };
 const specials=Object.fromEntries(Object.entries(specialText).map(([k,v])=>[k,v[1]]));
-function special(n){return specialText[n]?.[en()?1:0]||''}
+function special(n){const item=specialText[n];if(!item)return '';if(en())return item[1];if(lang()==='fr')return item[0];return window.AVLanguage?.translate(item[0])||''}
 const genderKey='atoutvie-voice-gender';
 function gender(){try{return localStorage.getItem(genderKey)==='male'?'male':'female'}catch{return 'female'}}
 const maleNames={en:/\b(?:alex|daniel|fred|tom|oliver|rishi|gordon|arthur|guy|ryan|davis|tony|jason|christopher|andrew|brian|eric|roger|david|mark|george|james|aaron|nathan|matthew|william|liam|thomas|paul|samuel|steffan|kevin)\b/i,fr:/\b(?:thomas|nicolas|henri|remy|rémy|alain|claude|paul|benjamin|antoine|jean|luc|louis|mathieu|olivier|hugo|pierre)\b/i};
@@ -40,14 +40,14 @@ function female(v,lang){
  const name=(v.name||'')+' '+(v.voiceURI||'');
  if(/\b(?:male|masculin|homme)\b/i.test(name))return false;
  return /\b(?:female|feminine|f[eé]minine|woman)\b/i.test(name)||
- femaleNames[lang].test(name)||
+ (femaleNames[lang]||/$a/).test(name)||
  (lang==='en'&&/^Google US English$/i.test(v.name))||
  (lang==='fr'&&/^Google français$/i.test(v.name));
 }
 function male(v,lang){
  const name=(v.name||'')+' '+(v.voiceURI||'');
  if(/\b(?:female|feminine|f[eé]minine|woman)\b/i.test(name))return false;
- return /\b(?:male|masculin|homme|man)\b/i.test(name)||(!female(v,lang)&&maleNames[lang].test(name));
+ return /\b(?:male|masculin|homme|man)\b/i.test(name)||(!female(v,lang)&&(maleNames[lang]||/$a/).test(name));
 }
 function score(v,locale){
  const n=(v.name||'')+' '+(v.voiceURI||'');
@@ -59,10 +59,7 @@ function score(v,locale){
  return points;
 }
 function voice(){
- const lang=en()?'en':'fr',locale=en()?'en-US':'fr-FR';
- const voices=window.speechSynthesis?.getVoices()||[];
- return voices.filter(v=>v.lang.toLowerCase().split('-')[0]===lang&&(gender()==='male'?male(v,lang):female(v,lang))&&!(/espeak|festival|flite|robot/i.test(v.name||'')))
- .sort((a,b)=>score(b,locale)-score(a,locale)||a.name.localeCompare(b.name))[0]||null;
+ const l=lang(),loc=locale(),voices=(window.speechSynthesis?.getVoices()||[]).filter(v=>v.lang.toLowerCase().split(/[-_]/)[0]===l&&!(/espeak|festival|flite|robot/i.test(v.name||'')));const named=voices.filter(v=>gender()==='male'?male(v,l):female(v,l));const eligible=named.length?named:!['en','fr'].includes(l)?voices:[];return eligible.sort((a,b)=>score(b,loc)-score(a,loc)||a.name.localeCompare(b.name))[0]||null;
 }
 function utterance(t){
  const v=voice();if(!v||!t)return null;
@@ -74,8 +71,9 @@ function picker(){return '<div class="av-voice-picker" style="margin:12px 0"><la
 function cancel(){try{window.speechSynthesis?.cancel()}catch{}}
 function syncGender(){document.querySelectorAll('[data-av-voice-gender]').forEach(x=>x.value=gender());document.querySelectorAll('[data-av-voice-status]').forEach(x=>x.textContent='')}
 document.addEventListener('change',e=>{if(!e.target.matches('[data-av-voice-gender]'))return;const v=e.target.value;if(!['female','male'].includes(v))return;try{localStorage.setItem(genderKey,v)}catch{}cancel();syncGender();document.dispatchEvent(new CustomEvent('av-voice-change'))});
-document.addEventListener('click',e=>{const b=e.target.closest?.('[data-av-voice-test]');if(!b)return;const status=b.parentElement.querySelector('[data-av-voice-status]');const u=utterance(en()?'Welcome to Atout Vie.':'Bienvenue dans Atout Vie.');if(!u){status.textContent='Voix indisponible dans cette langue sur cet appareil.';return}status.textContent='';cancel();speechSynthesis.speak(u)});
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-av-voice-test]');if(!b)return;const status=b.parentElement.querySelector('[data-av-voice-status]');const u=utterance(window.AVLanguage?.translate('Bienvenue dans Atout Vie.')||'Bienvenue dans Atout Vie.');if(!u){status.textContent='Voix indisponible dans cette langue sur cet appareil.';return}status.textContent='';cancel();speechSynthesis.speak(u)});
 document.addEventListener('av-language-change',syncGender);
 window.addEventListener('storage',e=>{if(e.key===genderKey){cancel();syncGender();document.dispatchEvent(new CustomEvent('av-voice-change'))}});
-window.AVVoiceLanguage={en,pillar,specials,special,english,voice,utterance,gender,picker};
+function localize(t,englishText){if(lang()==='fr')return t;if(en())return englishText||english(t);if(englishText===t)return t;const translated=window.AVLanguage?.translate(t);return translated&&translated!==t?translated:''}
+window.AVVoiceLanguage={lang,locale,en,pillar,specials,special,english,localize,voice,utterance,gender,picker};
 })();

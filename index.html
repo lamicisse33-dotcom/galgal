@@ -701,7 +701,7 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
 #app>.fin.av-end-screen>.actions .act,#app>.fin.av-end-screen>.actions a{min-height:34px;font-size:12px;padding:6px 9px;text-decoration:none}
 .av-end-details{color:#f1e9d0;background:#102136;border:1px solid #d2b776;border-radius:13px;width:min(94vw,700px);max-height:90dvh;max-width:94vw;padding:10px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;text-align:center}.av-end-details::backdrop{background:#000b}.av-end-details>header{position:sticky;top:-10px;display:flex;align-items:center;justify-content:space-between;background:#102136;z-index:2;padding:8px 0;gap:8px}.av-end-details>header h2{font-size:17px;margin:0}.av-end-details .bilan{margin-top:8px}.av-end-details .piliers-fin{max-width:100%}
 @media(max-height:470px){#app>.fin.av-end-screen{gap:3px;justify-content:safe center}#app>.fin.av-end-screen>.av-end-primary{min-height:35px;padding:5px;font-size:17px}#app>.fin.av-end-screen .titre{font-size:23px}#app>.fin.av-end-screen>.score{font-size:27px}#app>.fin.av-end-screen>.eq4-scene{height:65px}#app>.fin.av-end-screen>.actions .act,#app>.fin.av-end-screen>.actions a{min-height:28px;padding:4px 7px}}
-</style><script src="av-audio-settings.js?v=1"></script><script src="av-language.js?v=3"></script><script src="av-voice-language.js?v=3"></script><style>.av-solo-wins{font:700 clamp(9px,1.8vw,12px)/1.1 Georgia,serif;color:#f4d583;white-space:nowrap;display:inline-block;margin-left:2px}</style><script src="av-wins.js?v=1"></script><style id="khalam-legacy-viewport">html,body{min-height:100vh;}@supports(height:100dvh){html,body{min-height:100dvh;}}@supports not (height:100dvh){.playing{height:100vh!important;min-height:100vh!important;}}</style></head><body>
+</style><script src="av-audio-settings.js?v=1"></script><script src="av-language-pack.js?v=1"></script><script src="av-language.js?v=4"></script><script src="av-voice-language.js?v=4"></script><style>.av-solo-wins{font:700 clamp(9px,1.8vw,12px)/1.1 Georgia,serif;color:#f4d583;white-space:nowrap;display:inline-block;margin-left:2px}</style><script src="av-wins.js?v=1"></script><style id="khalam-legacy-viewport">html,body{min-height:100vh;}@supports(height:100dvh){html,body{min-height:100dvh;}}@supports not (height:100dvh){.playing{height:100vh!important;min-height:100vh!important;}}</style></head><body>
 <div id="accesPrive" class="voile" hidden><form class="tableau" onsubmit="validerAccesPrive(event)">
 <h3>ACCÈS PRIVÉ</h3><input id="codePrive" type="password" placeholder="Code maître" aria-label="Code maître" autocomplete="off">
 <p id="erreurPrive" role="status"></p><button class="fermer" type="submit">Ouvrir</button><button class="fermer" type="button" onclick="fermerAccesPrive()">Annuler</button></form></div>
@@ -1614,7 +1614,7 @@ var VOIX=(function(){
     active:function(){return active&&dispo;},
     regler:function(v){active=!!v;try{localStorage.setItem('atoutvie_voix',active?'oui':'non');}catch(e){}},
     dire:function(texte,englishText,prioritaire){
-      if(AVVoiceLanguage.en())texte=englishText||AVVoiceLanguage.english(texte);
+      texte=AVVoiceLanguage.localize(texte,englishText);
       if(!active||!dispo||AUDIO.estMuet()||!texte||document.hidden||window.avSoloVoiceQuiet?.())return;
       try{
         var now=Date.now();
@@ -3224,7 +3224,7 @@ function reglagesHTML(){
     +(VOIX.disponible()?'<button class="fermer" onclick="basculerVoix()">'+(VOIX.active()?'🗣️ Voix : activée — couper':'🗣️ Voix : coupée — activer')+'</button><div class="note">Annonces brèves : événements importants uniquement.</div>':'')+AVVoiceLanguage.picker();
   else contenu="<div class=\"av-menu-grid\"><button class=\"av-menu-entry\" onclick=\"ouvrirRubriqueReglages('solo')\"><span><b>♟ Solo</b><small>Difficulté · Verdict · Nombre de manches</small></span><span aria-hidden=\"true\">›</span></button><button class=\"av-menu-entry\" onclick=\"ouvrirRubriqueReglages('multi')\"><span><b>🌐 Multijoueur</b><small>Duel à deux · Table à quatre</small></span><span aria-hidden=\"true\">›</span></button><button class=\"av-menu-entry\" onclick=\"ouvrirRubriqueReglages('apparence')\"><span><b>🂠 Apparence</b><small>Choisir un dos de carte</small></span><span aria-hidden=\"true\">›</span></button><button class=\"av-menu-entry\" onclick=\"ouvrirRubriqueReglages('son')\"><span><b>♫ Son</b><small>Musique · Effets · Voix</small></span><span aria-hidden=\"true\">›</span></button></div>"
     +(window.AVAudioPreferences?.picker()||'')
-    +'<button class="av-menu-entry" style="width:100%;margin-bottom:10px" onclick="ouvrirRubriqueReglages(\'langue\')"><span><b>🌐 Langue</b><small>Français / English</small></span><span aria-hidden="true">›</span></button>'
+    +'<button class="av-menu-entry" style="width:100%;margin-bottom:10px" onclick="ouvrirRubriqueReglages(\'langue\')"><span><b>🌐 Langue</b><small>Français · English · العربية · Español · 中文</small></span><span aria-hidden="true">›</span></button>'
     +'<button class="fermer or" onclick="donneDuJour()">☀️ Donne du jour · '+libelleJour(graineDuJour().jour)+(resultatDuJour()?' — jouée : '+resultatDuJour().s1+'–'+resultatDuJour().s2:'')+'</button>'
     +'<button class="fermer" onclick="reglagesOuverts=false;palmaresOuvert=true;rendre()">🏆 Mon palmarès</button>'
     +'<button class="fermer" onclick="reglagesOuverts=false;aideOuverte=true;rendre()">Comment jouer</button>'
@@ -4720,4 +4720,4 @@ window.addEventListener("error",function(e){
     a.innerHTML='<div style="padding:40px 18px;text-align:center;color:#e05555;font-size:12px">'
       +'Erreur : '+(e.message||"inconnue")+'</div>';
 });
-</script><script src="pwa.js?v=2"></script><script src="online/presence.js?v=18"></script><script src="online/viewport-lock.js?v=2"></script><script src="online/joker-cinema.js?v=3"></script><script src="solo-voice.js?v=6"></script></body></html>
+</script><script src="pwa.js?v=2"></script><script src="online/presence.js?v=19"></script><script src="online/viewport-lock.js?v=2"></script><script src="online/joker-cinema.js?v=3"></script><script src="solo-voice.js?v=7"></script></body></html>
