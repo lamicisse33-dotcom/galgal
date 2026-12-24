@@ -114,9 +114,9 @@ function closeArrival(){
 function showNextArrival(){
  if(arrivalClosing||arrivalTimer||!arrivalQueue.length||document.hidden)return;
  const p=arrivalQueue.shift();if(!arrivalToast){arrivalToast=el('aside');arrivalToast.id='av-arrival-toast';arrivalToast.setAttribute('role','status');arrivalToast.setAttribute('aria-live','polite');document.body.append(arrivalToast)}
- arrivalToast.replaceChildren();arrivalToast.append(el('p',p.virtual?'🟢 '+p.name+' rejoint les joueurs permanents.':'🟢 '+p.name+' vient de se connecter.'));const actions=el('div');actions.className='av-arrival-actions';const invite=el('button',p.virtual?'Défier':'Inviter'),dismiss=el('button','×');dismiss.setAttribute('aria-label','Ignorer');invite.type=dismiss.type='button';
+ arrivalToast.replaceChildren();arrivalToast.append(el('p','🟢 '+p.name+' a rejoint le jeu'));const actions=el('div');actions.className='av-arrival-actions';const invite=el('button',p.virtual?'Défier':'Inviter'),dismiss=el('button','×');dismiss.setAttribute('aria-label','Ignorer');invite.type=dismiss.type='button';
  const canInvite=()=>(p.virtual?data?.bots:data?.players)?.some(x=>x.id===p.id)&&(!onlinePage||!window.avPresenceBusy?.()||window.avPresenceCanInvite?.());
- invite.disabled=!canInvite();if(invite.disabled)invite.textContent='Indisponible';
+ invite.disabled=!canInvite();if(invite.disabled)invite.hidden=true;
  invite.onclick=async()=>{if(working||!canInvite())return;working=true;invite.disabled=true;dismiss.disabled=true;clearTimeout(arrivalTimer);try{await sendPlayerInvite(p);arrivalToast.querySelector('p').textContent=p.virtual?p.name+' a rejoint le salon.':'Invitation envoyée à '+p.name+'.';invite.textContent=p.virtual?'Défi lancé':'Envoyée';clearTimeout(arrivalTimer);arrivalTimer=setTimeout(closeArrival,1600)}catch(e){arrivalToast.querySelector('p').textContent=e.message;invite.disabled=!canInvite();arrivalTimer=setTimeout(closeArrival,3200)}finally{working=false;dismiss.disabled=false}};
  dismiss.onclick=closeArrival;actions.append(invite,dismiss);arrivalToast.append(actions);arrivalToast.hidden=false;ting();arrivalTimer=setTimeout(closeArrival,3200);
 }

@@ -621,6 +621,7 @@ const templates=[
 [/^Afficher (\d+) joueurs? de plus$/,'Show $1 more players','عرض $1 لاعبين إضافيين','Mostrar $1 jugadores más','再显示 $1 位玩家'],
 [/^Retirer (.+) de mes amis$/,'Remove $1 from my friends','إزالة $1 من أصدقائي','Quitar a $1 de mis amigos','从好友中移除 $1'],
 [/^Retirer (.+) de tes amis \?$/,'Remove $1 from your friends?','إزالة $1 من أصدقائك؟','¿Quitar a $1 de tus amigos?','从好友中移除 $1？'],
+[/^🟢 (.+) a rejoint le jeu$/,'🟢 $1 joined the game','🟢 $1 انضم إلى اللعبة','🟢 $1 se ha unido al juego','🟢 $1 已加入游戏'],
 [/^🟢 (.+) rejoint les joueurs permanents\.$/,'🟢 $1 joins the permanent players.','🟢 انضم $1 إلى اللاعبين الدائمين.','🟢 $1 se une a los jugadores permanentes.','🟢 $1 加入常驻玩家。'],
 [/^🟢 (.+) vient de se connecter\.$/,'🟢 $1 has just connected.','🟢 اتصل $1 للتو.','🟢 $1 acaba de conectarse.','🟢 $1 刚刚上线。'],
 [/^(.+) t'invite à jouer à (\d+) joueurs\.$/,'$1 invites you to a $2-player game.','يدعوك $1 إلى مباراة من $2 لاعبين.','$1 te invita a una partida de $2 jugadores.','$1 邀请你参加 $2 人游戏。'],
