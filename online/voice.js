@@ -3,9 +3,9 @@ window.avVoice=(()=>{
  const button=document.getElementById('voice-online'),panel=document.getElementById('voice-panel'),message=document.getElementById('voice-status'),leave=document.getElementById('voice-leave'),mic=document.getElementById('voice-mic');
  let context=null,active=null,pending=false,serial=0,incoming=[],watchTimer=null,watching=false,blockedNotice=false,blockedTimer=null;
  const quiet=v=>window.avOnlineSound?.voiceQuiet(v);
- const blockedMessage='Ce joueur a bloqué les appels téléphoniques';
+ const blockedMessage='Ce joueur a désactivé les conversations audio';
  const onlyPermanent=c=>{const others=(c?.players||[]).filter(p=>p.seat!==c.seat);return others.length>0&&others.every(p=>p.virtual)};
- function label(t){message.textContent=t;panel.title=t;button.title=t;message.classList.toggle('av-voice-error',/refus|indisponible|interrompu|impossible|non pris|bloqué/i.test(t));}
+ function label(t){message.textContent=t;panel.title=t;button.title=t;message.classList.toggle('av-voice-error',/refus|indisponible|interrompu|impossible|non pris|bloqué|conversations audio/i.test(t));}
  function paint(){
   button.hidden=!context||!!active||pending;button.textContent=incoming.length?'🎙 Accepter l’appel':'🎙 Vocal';button.classList.toggle('av-voice-ringing',!active&&!pending&&incoming.length>0);button.setAttribute('aria-label',incoming.length?'Accepter l’appel vocal':'Appeler');
   const enabled=!!active?.stream.getAudioTracks()[0]?.enabled;

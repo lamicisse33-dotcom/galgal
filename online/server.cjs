@@ -145,7 +145,7 @@ function voice(r,player,b){
  if(typeof b.epoch!=='string'||!/^[a-z0-9-]{10,64}$/.test(b.epoch))fail('Session vocale invalide.');
  let me=v.get(j);
  if(b.action==='join'){
-  const others=r.players.filter(p=>p.seat!==j);if(others.length&&others.every(p=>p.virtual))fail('Ce joueur a bloqué les appels téléphoniques',403);
+  const others=r.players.filter(p=>p.seat!==j);if(others.length&&others.every(p=>p.virtual))fail('Ce joueur a désactivé les conversations audio',403);
   if(!me||me.epoch!==b.epoch){me={epoch:b.epoch,seen:now,queue:[],audio:[],relay:false};v.set(j,me)}
   return {ok:true};
  }
