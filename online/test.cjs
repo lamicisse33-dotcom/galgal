@@ -164,3 +164,11 @@ console.log('Célébrations solo, table à quatre et duel : trois nouvelles comb
  elements.get('voice-online').onclick();assert.equal(elements.get('voice-status').textContent,'Ce joueur a bloqué les appels téléphoniques');assert.equal(elements.get('voice-panel').hidden,false);assert.equal(micRequests,0);assert.equal(networkRequests,0);
  console.log('Permanent friends survive reload; blocked call is displayed without microphone or network');
 }
+
+// The online badge includes available and busy real users plus permanent profiles.
+{
+ const src=fs.readFileSync(path.join(__dirname,'presence.js'),'utf8'),a=src.indexOf('function badge()'),b=src.indexOf('\nif(!solo)',a);
+ const count={textContent:'0'},button={querySelector:()=>count,dataset:{},setAttribute(){}};
+ const scope={document:{querySelectorAll:()=>[button]},data:{connections:[{available:false},{available:true}],players:[{}],bots:Array(1000).fill({}),invites:[]},unavailable:false,expanded:false,pendingDuel:()=>null,invitationOpen:false};
+ const run=new Function('scope','with(scope){'+src.slice(a,b)+';badge()}');run(scope);assert.equal(count.textContent,'1002');scope.data.bots.pop();run(scope);assert.equal(count.textContent,'1001');scope.unavailable=true;run(scope);assert.equal(count.textContent,'—');console.log('Online count includes real and permanent players and updates dynamically');
+}
