@@ -123,8 +123,30 @@ function botDirectory(){let initial=Math.min(BOT_INITIAL,BOT_LIMIT),ticks=Math.m
  if(ticks<=growth)count=initial+ticks;else if(!spread)count=BOT_LIMIT;else{let phase=(ticks-growth)%(2*spread);count=BOT_LIMIT-Math.min(phase,2*spread-phase)}
  return Array.from({length:count},(_,i)=>findBot('bot-'+i))}
 function findBot(id){let m=/^bot-(\d{1,3})$/.exec(String(id));if(!m||+m[1]>=BOT_LIMIT)return null;let i=+m[1];return {id:'bot-'+i,name:BOT_NAMES[i],virtual:true,level:1+i%4}}
-function chooseBot(r,j){let options=legal(r,j),level=r.players.find(p=>p.seat===j)?.level||1;if(!options.length)return null;let pool=options.filter(m=>!m.defi&&m.card!=='fantome');if(!pool.length||Math.random()<.08)pool=options;let p=r.p,hand=r.phase==='balance'?p.balance.mains[j]:p.mains[j],own=e.totauxParPilier(p,r.size===4?(j%2?'nous':'eux'):j),other=e.totauxParPilier(p,r.size===4?(j%2?'eux':'nous'):3-j);
+function chooseBotLegacy(r,j){let options=legal(r,j),level=r.players.find(p=>p.seat===j)?.level||1;if(!options.length)return null;let pool=options.filter(m=>!m.defi&&m.card!=='fantome');if(!pool.length||Math.random()<.08)pool=options;let p=r.p,hand=r.phase==='balance'?p.balance.mains[j]:p.mains[j],own=e.totauxParPilier(p,r.size===4?(j%2?'nous':'eux'):j),other=e.totauxParPilier(p,r.size===4?(j%2?'eux':'nous'):3-j);
  let ranked=pool.map(m=>{let c=hand.find(x=>x?.id===m.card),v=c?.pts||27,delta=(own[m.pilier]||0)-(other[m.pilier]||0);return {m,value:v*(.32+level*.17)+(Math.abs(delta)<65?8:0)+(delta<0?4:0)+Math.random()*(45-level*8)}}).sort((a,b)=>b.value-a.value);let m=ranked[0].m,jokers=r.phase==='play'?p.jokers[j]:[],joker=null;if(m.card!=='fantome'&&Math.random()<.12+level*.025){let choices=jokers.filter(x=>x.id!=='j5');if(choices.length)joker=choices[Math.floor(Math.random()*choices.length)].id}return {...m,joker,version:r.version}}
+// The online AI now uses the same public-information strategy as the local game.
+function chooseBot(r,j){
+ const options=legal(r,j);if(!options.length)return null;
+ const level=r.players.find(p=>p.seat===j)?.level||1;
+ if(r.phase==='balance'||r.phase==='decisive'){
+   const hand=r.phase==='balance'?r.p.balance.mains[j]:r.p.mains[j];
+   const move=r.phase==='balance'?options[0]:options.reduce((best,x)=>(hand.find(c=>c?.id===x.card)?.pts||0)>(hand.find(c=>c?.id===best.card)?.pts||0)?x:best);
+   return {...move,joker:null,version:r.version};
+ }
+ // Levels 1/2 remain accessible; 3/4 use the actual strategic engine.
+ if(level===1 || (level===2&&Math.random()<.45))return chooseBotLegacy(r,j);
+ let q;
+ if(r.size===4){
+   // Deliberately redact every concealed card and joker of the current trick.
+   const publicMoves=r.moves.map(x=>({joueur:x.joueur,pilier:x.pilier}));
+   q=e.ia4(r.p,j,publicMoves,r.verdict,level>=4);
+ }else q=e.avStrategicDuel(r.p,r.moves[0]?.pilier||null,j,level>=4);
+ const card=q?.carte,move=card&&options.find(x=>x.card===card.id&&x.pilier===(q.pil||q.pilier)&&!x.defi);
+ if(!move)return chooseBotLegacy(r,j);
+ const joker=q.joker&&card.id!=='fantome'&&r.p.jokers[j].some(x=>x.id===q.joker)?q.joker:null;
+ return {...move,joker,version:r.version};
+}
 function scheduleBot(r){if(r.botTimer){clearTimeout(r.botTimer);r.botTimer=null}if(r.pausedBy||r.waitingFor?.length||!r.p||r.phase==='fin'||r.phase==='abandoned'||r.phase==='lobby')return;let j=current(r),bot=r.players.find(p=>p.seat===j&&p.virtual);if(!bot)return;let version=r.version;r.botTimer=setTimeout(()=>{r.botTimer=null;if(rooms.get(r.code)!==r||r.version!==version||r.pausedBy||r.waitingFor?.length)return;try{let m=chooseBot(r,j);if(m)play(r,j,m)}catch(err){console.error('Virtual opponent move failed',err.message)}},900+Math.random()*1900);r.botTimer.unref?.()}
 function profileId(secret){if(typeof secret!=='string'||! /^[a-f0-9]{64}$/.test(secret))fail('Identité invalide.',401);return crypto.createHash('sha256').update(secret).digest('hex').slice(0,24)}
 function presence(b){let k=profileId(b.secret),now=Date.now();if(!profiles.has(k)&&profiles.size>=5000)fail('Annuaire temporairement complet.',503);let old=profiles.get(k),me={id:k,name:name(b.name),seen:now,busy:!!b.busy,audioEnabled:typeof b.audioEnabled==='boolean'?b.audioEnabled:old?.audioEnabled!==false,connectedAt:old&&now-old.seen<35000?(old.connectedAt||old.seen):now};profiles.set(k,me);let connections=[...profiles.values()].filter(p=>p.id!==k&&now-p.seen<35000).map(({id,name,connectedAt,busy})=>({id,name,connectedAt,available:!busy})),players=connections.filter(p=>p.available).map(({id,name})=>({id,name}));return {me:k,players,connections,bots:botDirectory(players.length),invites:[...invitations.values()].filter(i=>i.target===k&&i.expiry>now&&rooms.get(i.room)?.phase==='lobby').map(({id,from,fromId,room,size})=>({id,from,fromId,room,size}))}}
@@ -252,4 +274,4 @@ setInterval(()=>{for(const r of rooms.values())checkAttendance(r)},1000).unref()
 setInterval(()=>{let now=Date.now();for(const r of rooms.values())if(r.voice){for(const [seat,p] of r.voice){if(now-p.seen>15000){if(r.size===2){r.voice.clear();break}r.voice.delete(seat)}else p.audio=(p.audio||[]).filter(f=>now-f.at<2000)}}},3000).unref();
 setInterval(()=>{let now=Date.now();lobbyClean(now);for(let [k,r] of rooms)if(now-r.updated>12*3600000)rooms.delete(k);for(let [k,p] of profiles)if(now-p.seen>120000)profiles.delete(k);for(let [k,i] of invitations)if(now>i.expiry||rooms.get(i.room)?.phase!=='lobby')invitations.delete(k);for(let [k,x] of attempts)if(now-x.time>60000)attempts.delete(k);for(let [k,x] of joinAttempts)if(now-x.time>60000)joinAttempts.delete(k)},60000).unref();
 if(require.main===module)server.listen(Number(process.env.PORT)||10000,'0.0.0.0');
-module.exports={gameLobby,server,create,join,view,play,rooms,attendance,checkAttendance,presence,invitePlayer,answerInvite,roomFriends,...(process.env.NODE_ENV==='test'?{engineForTests:e,voiceForTests:voice}:{})};
+module.exports={gameLobby,server,create,join,view,play,rooms,attendance,checkAttendance,presence,invitePlayer,answerInvite,roomFriends,...(process.env.NODE_ENV==='test'?{engineForTests:e,voiceForTests:voice,chooseBotForTests:chooseBot,legacyBotForTests:chooseBotLegacy,legalForTests:legal,currentForTests:current}:{})};
