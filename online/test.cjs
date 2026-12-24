@@ -172,3 +172,44 @@ console.log('Célébrations solo, table à quatre et duel : trois nouvelles comb
  const scope={document:{querySelectorAll:()=>[button]},data:{connections:[{available:false},{available:true}],players:[{}],bots:Array(1000).fill({}),invites:[]},unavailable:false,expanded:false,pendingDuel:()=>null,invitationOpen:false};
  const run=new Function('scope','with(scope){'+src.slice(a,b)+';badge()}');run(scope);assert.equal(count.textContent,'1002');scope.data.bots.pop();run(scope);assert.equal(count.textContent,'1001');scope.unavailable=true;run(scope);assert.equal(count.textContent,'—');console.log('Online count includes real and permanent players and updates dynamically');
 }
+
+// Audio preferences: the server honors both participants, clears active signaling on opt-out,
+ // and re-enabling restores normal real-player calls without touching game state.
+{
+ const {voiceForTests:voice}=require('./server.cjs'),a=create({size:2,name:'Appelant',audioEnabled:true}),r=rooms.get(a.code);
+ join(r,{name:'Correspondant',audioEnabled:false});const [caller,recipient]=r.players,epoch='test-epoch-123';
+ assert.equal(view(r,1).players[1].audioEnabled,false);
+ assert.equal(voice(r,caller,{action:'status',audioEnabled:true}).blocked,true);
+ assert.throws(()=>voice(r,caller,{action:'join',epoch}),/Ce joueur a désactivé les conversations audio/);
+ assert.throws(()=>voice(r,recipient,{action:'join',epoch}),/Vous avez désactivé les conversations audio/);
+ voice(r,recipient,{action:'status',audioEnabled:true});
+ assert.equal(voice(r,caller,{action:'status'}).blocked,false);
+ assert.deepEqual(voice(r,caller,{action:'join',epoch}),{ok:true});
+ assert.deepEqual(voice(r,recipient,{action:'status'}).incoming,[1]);
+ assert.deepEqual(voice(r,recipient,{action:'join',epoch:'other-epoch-123'}),{ok:true});
+ assert.equal(r.voice.size,2);
+ assert.deepEqual(voice(r,recipient,{action:'status',audioEnabled:false}).incoming,[]);
+ assert.equal(r.voice.has(2),false);
+ assert.throws(()=>voice(r,caller,{action:'poll',epoch}),/Ce joueur a désactivé les conversations audio/);
+ assert.equal(r.voice.size,0);
+ voice(r,recipient,{action:'status',audioEnabled:true});
+ assert.deepEqual(voice(r,caller,{action:'join',epoch}),{ok:true});
+ console.log('Real-player preference blocks incoming calls, ends ongoing calls and permits re-enabling');
+}
+{
+ const vm=require('node:vm'), values=new Map(), localStorage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)},window={addEventListener(){},dispatchEvent(){}},document={addEventListener(){},querySelectorAll:()=>[]};
+ const script=fs.readFileSync(path.join(__dirname,'..','av-audio-settings.js'),'utf8'),ctx={window,document,localStorage,Event:function(){}};
+ vm.runInNewContext(script,ctx);assert.equal(window.AVAudioPreferences.enabled(),true);window.AVAudioPreferences.set(false);assert.equal(window.AVAudioPreferences.enabled(),false);
+ vm.runInNewContext(script,ctx);assert.equal(window.AVAudioPreferences.enabled(),false);assert(window.AVAudioPreferences.picker().includes('Désactivées'));
+ window.AVAudioPreferences.set(true);assert(window.AVAudioPreferences.picker().includes('checked'));
+ console.log('Audio preference switch persists across page reloads');
+}
+{
+ const vm=require('node:vm'),elements=new Map(),node=()=>({classList:{toggle(){}},setAttribute(){},hidden:true});let micRequests=0,allowed=true;
+ const win={addEventListener(){},RTCPeerConnection:function(){},AVAudioPreferences:{enabled:()=>allowed}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'voice.js'),'utf8'),{window:win,document:{getElementById(id){if(!elements.has(id))elements.set(id,node());return elements.get(id)},addEventListener(){}},navigator:{mediaDevices:{getUserMedia(){micRequests++;throw Error('unexpected microphone access')}}},fetch(){throw Error('unexpected network')},clearTimeout(){},setTimeout(){return 1}});
+ win.avVoice.sync({code:'TEST',seat:1,phase:'play',players:[{seat:1},{seat:2,virtual:false,audioEnabled:false}]},{token:'test'},'https://test.invalid');
+ elements.get('voice-online').onclick();assert.equal(elements.get('voice-status').textContent,'Ce joueur a désactivé les conversations audio');assert.equal(micRequests,0);
+ allowed=false;elements.get('voice-online').onclick();assert.equal(elements.get('voice-status').textContent,'Vous avez désactivé les conversations audio.');assert.equal(micRequests,0);
+ console.log('Client blocks real-player and own opt-out without microphone access');
+}
