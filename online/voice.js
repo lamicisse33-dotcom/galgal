@@ -1,9 +1,11 @@
 /* Opt-in voice: WebRTC first; temporary HTTPS PCM relay on the existing server if direct ICE fails. */
 window.avVoice=(()=>{
  const button=document.getElementById('voice-online'),panel=document.getElementById('voice-panel'),message=document.getElementById('voice-status'),leave=document.getElementById('voice-leave'),mic=document.getElementById('voice-mic');
- let context=null,active=null,pending=false,serial=0,incoming=[],watchTimer=null,watching=false;
+ let context=null,active=null,pending=false,serial=0,incoming=[],watchTimer=null,watching=false,blockedNotice=false,blockedTimer=null;
  const quiet=v=>window.avOnlineSound?.voiceQuiet(v);
- function label(t){message.textContent=t;panel.title=t;button.title=t;message.classList.toggle('av-voice-error',/refus|indisponible|interrompu|impossible|non pris/i.test(t));}
+ const blockedMessage='Ce joueur a bloqué les appels téléphoniques';
+ const onlyPermanent=c=>{const others=(c?.players||[]).filter(p=>p.seat!==c.seat);return others.length>0&&others.every(p=>p.virtual)};
+ function label(t){message.textContent=t;panel.title=t;button.title=t;message.classList.toggle('av-voice-error',/refus|indisponible|interrompu|impossible|non pris|bloqué/i.test(t));}
  function paint(){
   button.hidden=!context||!!active||pending;button.textContent=incoming.length?'🎙 Accepter l’appel':'🎙 Vocal';button.classList.toggle('av-voice-ringing',!active&&!pending&&incoming.length>0);button.setAttribute('aria-label',incoming.length?'Accepter l’appel vocal':'Appeler');
   const enabled=!!active?.stream.getAudioTracks()[0]?.enabled;
@@ -17,9 +19,9 @@ window.avVoice=(()=>{
  async function fetchWithTimeout(url,options,ms){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);try{return await fetch(url,{...options,signal:controller.signal})}finally{clearTimeout(timer)}}
 async function request(a,data){const r=await fetchWithTimeout(a.url,{method:'POST',headers:{Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({...data,epoch:a.epoch}),cache:'no-store'},8000);if(!r.ok)throw Object.assign(Error('Vocal indisponible'),{status:r.status});return r.json()}
  function closePeer(p){p.pc.close();p.audio.remove();clearTimeout(p.timeout)}
- function stop(notify=true){serial++;pending=false;let a=active;active=null;if(a){clearTimeout(a.timer);clearTimeout(a.relayTimer);a.audioContext?.close().catch(()=>{});a.stream.getTracks().forEach(t=>t.stop());for(const p of a.peers.values())closePeer(p);if(notify)void request(a,{action:'leave'}).catch(()=>{})}incoming=[];quiet(false);panel.hidden=true;label('Micro désactivé.');paint()}
- function sync(s,session,api){const allowed=s&&session&&['lobby','play','balance','decisive'].includes(s.phase);const next=allowed?{room:s.code,seat:s.seat,players:s.players,token:session.token,url:api+'/rooms/'+encodeURIComponent(s.code)+'/voice'}:null;if(context&&(!next||next.room!==context.room||next.token!==context.token)){stop();panel.hidden=true}context=next;if(!next){clearTimeout(watchTimer);incoming=[];}else if(!watchTimer&&!watching)void watch();paint()}
- async function watch(){clearTimeout(watchTimer);watchTimer=null;if(!context||watching)return;const c=context;watching=true;try{if(!active&&!pending){const d=await request(c,{action:'status'});if(context?.room===c.room&&context?.token===c.token&&!active&&!pending){incoming=d.incoming||[];if(incoming.length)label('Appel vocal entrant — appuie sur le micro pour accepter.');else if(!panel.hidden)label('Micro désactivé.');paint()}}}catch{}finally{watching=false;if(context)watchTimer=setTimeout(watch,1200)}}
+ function stop(notify=true){clearTimeout(blockedTimer);blockedNotice=false;serial++;pending=false;let a=active;active=null;if(a){clearTimeout(a.timer);clearTimeout(a.relayTimer);a.audioContext?.close().catch(()=>{});a.stream.getTracks().forEach(t=>t.stop());for(const p of a.peers.values())closePeer(p);if(notify)void request(a,{action:'leave'}).catch(()=>{})}incoming=[];quiet(false);panel.hidden=true;label('Micro désactivé.');paint()}
+ function sync(s,session,api){const allowed=s&&session&&['lobby','play','balance','decisive'].includes(s.phase);const next=allowed?{room:s.code,seat:s.seat,players:s.players,token:session.token,url:api+'/rooms/'+encodeURIComponent(s.code)+'/voice'}:null;if(context&&(!next||next.room!==context.room||next.token!==context.token)){stop();panel.hidden=true}context=next;if(blockedNotice&&!onlyPermanent(next)){clearTimeout(blockedTimer);blockedNotice=false;panel.hidden=true;label('Micro désactivé.')}if(!next){clearTimeout(watchTimer);incoming=[];}else if(!watchTimer&&!watching)void watch();paint()}
+ async function watch(){clearTimeout(watchTimer);watchTimer=null;if(!context||watching)return;const c=context;watching=true;try{if(!active&&!pending&&!onlyPermanent(c)){const d=await request(c,{action:'status'});if(context?.room===c.room&&context?.token===c.token&&!active&&!pending&&!blockedNotice){incoming=d.incoming||[];if(incoming.length)label('Appel vocal entrant — appuie sur le micro pour accepter.');else if(!panel.hidden)label('Micro désactivé.');paint()}}}catch{}finally{watching=false;if(context)watchTimer=setTimeout(watch,1200)}}
  function gathered(pc){if(pc.iceGatheringState==='complete')return Promise.resolve();return new Promise(resolve=>{let timer=setTimeout(done,4500);function done(){clearTimeout(timer);pc.removeEventListener('icegatheringstatechange',change);resolve()}function change(){if(pc.iceGatheringState==='complete')done()}pc.addEventListener('icegatheringstatechange',change)})}
  async function sendDescription(a,p){await gathered(p.pc);if(valid(a)&&a.peers.get(p.seat)===p)await request(a,{action:'signal',to:p.seat,targetEpoch:p.epoch,description:p.pc.localDescription.toJSON()})}
  function peer(a,info){
@@ -91,6 +93,8 @@ async function request(a,data){const r=await fetchWithTimeout(a.url,{method:'POS
  }
  async function start(){
   if(!context||active||pending)return;
+  if(onlyPermanent(context)){blockedNotice=true;incoming=[];panel.hidden=false;label(blockedMessage);paint();clearTimeout(blockedTimer);blockedTimer=setTimeout(()=>{if(blockedNotice){blockedNotice=false;panel.hidden=true;label('Micro désactivé.');paint()}},5000);return}
+  blockedNotice=false;
   if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){label('Vocal non pris en charge par cet appareil.');return}
   pending=true;paint();const n=++serial,c=context,ac=audioContext();quiet(false);label('Autorise le microphone…');
   try{const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});

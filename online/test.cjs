@@ -18,8 +18,8 @@ for(let size of [2,4])for(let verdict of ['piliers','classique'])for(let trial=0
 }
 console.log('120 parties achevées : 2/4 joueurs, Piliers/Classique');
 
-// Friend identity, invitation and real-player-only checks.
-{const {presence,invitePlayer,answerInvite,roomFriends}=require('./server.cjs');const a='a'.repeat(64),b='b'.repeat(64),pa=presence({secret:a,name:'Alice'}),pb=presence({secret:b,name:'Bob'});const r=create({size:2,name:'Alice',secret:a});const i=invitePlayer({secret:a,target:pb.me,room:r.code,token:r.token});assert.deepEqual(i.friend,{id:pb.me,name:'Bob'});assert.equal(presence({secret:b,name:'Bob'}).invites[0].fromId,pa.me);const j=answerInvite({secret:b,invite:i.invite,accept:true});assert.deepEqual(j.friend,{id:pa.me,name:'Alice'});assert.deepEqual(roomFriends(rooms.get(r.code),1),[{id:pb.me,name:'Bob'}]);assert.deepEqual(roomFriends(rooms.get(r.code),2),[{id:pa.me,name:'Alice'}]);const r2=create({size:2,name:'Alice',secret:a});join(rooms.get(r2.code),{name:'Bob',secret:b});assert.deepEqual(roomFriends(rooms.get(r2.code),1),[{id:pb.me,name:'Bob'}]);assert.deepEqual(roomFriends(rooms.get(r2.code),2),[{id:pa.me,name:'Alice'}]);const r3=create({size:2,name:'Alice',secret:a});const bot=invitePlayer({secret:a,target:'bot-0',room:r3.code,token:r3.token});assert.equal(bot.virtual,true);assert.equal(bot.friend,undefined);assert.deepEqual(roomFriends(rooms.get(r3.code),1),[]);console.log('Friend identity, invitation, join code and bot exclusion OK');}
+// Friend identity, invitation and permanent-player checks.
+{const {presence,invitePlayer,answerInvite,roomFriends}=require('./server.cjs');const a='a'.repeat(64),b='b'.repeat(64),pa=presence({secret:a,name:'Alice'}),pb=presence({secret:b,name:'Bob'});const r=create({size:2,name:'Alice',secret:a});const i=invitePlayer({secret:a,target:pb.me,room:r.code,token:r.token});assert.deepEqual(i.friend,{id:pb.me,name:'Bob'});assert.equal(presence({secret:b,name:'Bob'}).invites[0].fromId,pa.me);const j=answerInvite({secret:b,invite:i.invite,accept:true});assert.deepEqual(j.friend,{id:pa.me,name:'Alice'});assert.deepEqual(roomFriends(rooms.get(r.code),1),[{id:pb.me,name:'Bob'}]);assert.deepEqual(roomFriends(rooms.get(r.code),2),[{id:pa.me,name:'Alice'}]);const r2=create({size:2,name:'Alice',secret:a});join(rooms.get(r2.code),{name:'Bob',secret:b});assert.deepEqual(roomFriends(rooms.get(r2.code),1),[{id:pb.me,name:'Bob'}]);assert.deepEqual(roomFriends(rooms.get(r2.code),2),[{id:pa.me,name:'Alice'}]);const r3=create({size:2,name:'Alice',secret:a});const bot=invitePlayer({secret:a,target:'bot-0',room:r3.code,token:r3.token});assert.equal(bot.virtual,true);assert.deepEqual(bot.friend,{id:'bot-0',name:bot.friend.name,virtual:true});assert.deepEqual(roomFriends(rooms.get(r3.code),1),[bot.friend]);const match=rooms.get(r3.code),{voiceForTests}=require('./server.cjs');assert.throws(()=>voiceForTests(match,match.players[0],{action:'join',epoch:'test-epoch-123'}),/Ce joueur a bloqué les appels téléphoniques/);const r4=create({size:4,name:'Alice',secret:a}),table=rooms.get(r4.code);join(table,{name:'Bob',secret:b});join(table,{name:'Carole',secret:'c'.repeat(64)});invitePlayer({secret:a,target:'bot-1',room:r4.code,token:r4.token});assert.equal(roomFriends(table,2).length,3);assert.equal(roomFriends(table,2).filter(p=>p.virtual).length,1);assert.deepEqual(voiceForTests(table,table.players[0],{action:'join',epoch:'test-epoch-123'}),{ok:true});console.log('Friend identity, invitation, join code, permanent friends and voice refusal OK');}
 
 // Deterministic integration tests against the real four-player resolver.
 const P=['Spiritualité','Amour','Santé','Argent'];
@@ -146,3 +146,21 @@ assert(html.includes("P.mode==='table4'?'.rang'"),'table-four animation row miss
 assert(html.includes("dernier?.sommetsBonus?.[i]"),'table-four animation cards missing');
 assert(html.includes("Alliance : +'+dernier.bonusAlliance.points"),'table-four verdict label missing');
 console.log('Célébrations solo, table à quatre et duel : trois nouvelles combinaisons reliées');
+
+// Verify permanent friends persist and call rejection never requests microphone permission.
+{
+ const source=fs.readFileSync(path.join(__dirname,'presence.js'),'utf8'), storage=new Map();
+ const start=source.indexOf('const friendsKey='),end=source.indexOf('window.avRememberFriends=');
+ const make=new Function('secret','read','write','data','let previous="";'+source.slice(start,end)+';return {friends,rememberFriends}');
+ const read=k=>storage.get(k),write=(k,v)=>storage.set(k,v);
+ const api=make('test',read,write,null);api.rememberFriends([{id:'bot-999',name:'Maya K.',virtual:true},{id:'a'.repeat(24),name:'Alice'}]);
+ api.rememberFriends([{id:'bot-999',name:'Maya K.',virtual:true}]);
+ const restored=make('test',read,write,null).friends();assert.equal(restored.length,2);assert.equal(restored[0].virtual,true);assert.equal(restored[0].id,'bot-999');
+ const vm=require('node:vm'),elements=new Map(),node=()=>({classList:{toggle(){}},setAttribute(){},hidden:true});
+ let micRequests=0,networkRequests=0;
+ const win={addEventListener(){},RTCPeerConnection:function(){}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'voice.js'),'utf8'),{window:win,document:{getElementById(id){if(!elements.has(id))elements.set(id,node());return elements.get(id)},addEventListener(){}},navigator:{mediaDevices:{getUserMedia(){micRequests++;throw Error('unexpected microphone access')}}},fetch(){networkRequests++;throw Error('unexpected network')},clearTimeout(){},setTimeout(){return 1}});
+ win.avVoice.sync({code:'TEST',seat:1,phase:'play',players:[{seat:1},{seat:2,virtual:true}]},{token:'test'},'https://test.invalid');
+ elements.get('voice-online').onclick();assert.equal(elements.get('voice-status').textContent,'Ce joueur a bloqué les appels téléphoniques');assert.equal(elements.get('voice-panel').hidden,false);assert.equal(micRequests,0);assert.equal(networkRequests,0);
+ console.log('Permanent friends survive reload; blocked call is displayed without microphone or network');
+}
