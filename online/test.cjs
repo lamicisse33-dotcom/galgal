@@ -234,3 +234,40 @@ console.log('Célébrations solo, table à quatre et duel : trois nouvelles comb
  window.AVLanguage.set('fr');assert.equal(window.AVLanguage.translate('Spiritualité'),'Spiritualité');window.AVLanguage.set('en');assert.equal(window.AVLanguage.translate('Spiritualité'),'Spirituality');
  console.log('Five selectable languages: 32 unique card names and quotations in each new language, UI counters and local speech locales');
 }
+
+// Shared virtual roster: no simultaneous arrivals, stable identities and hard active cap.
+{
+ const {botScheduleForTests:schedule,botDirectoryForTests:directory,botSlotsForTests:slots,botEpochForTests:epoch}=require('./server.cjs');
+ let previous=directory(epoch),names=new Set(previous.map(p=>p.name));
+ assert.equal(previous.length,6);
+ let last=-Infinity;
+ for(let w=0;w<100;w++){
+  let times=slots(w);assert.equal(times.length,4);
+  for(const at of times){
+   let ms=w*600000+at;assert(ms-last>=60000);last=ms;
+   let before=directory(epoch+ms-1),after=directory(epoch+ms);
+   assert(after.length>=6&&after.length<=30);
+   assert.equal(Math.abs(after.length-before.length),1);
+   const a=new Set(before.map(p=>p.id)),b=new Set(after.map(p=>p.id));
+   assert.equal([...a].filter(x=>!b.has(x)).length+[...b].filter(x=>!a.has(x)).length,1);
+   assert.deepEqual(after,directory(epoch+ms));
+   after.forEach(p=>names.add(p.name));
+  }
+ }
+ assert.equal(directory(epoch+3600000).length,30);
+ assert(names.has('Mei Lin')&&names.has('Emily')&&names.has('Awa')&&names.has('Youssef')&&names.has('Jules'));
+ console.log('Virtual roster: 6–30, four staggered slots/10 min, stable IDs, diverse names and one-at-a-time rotation');
+}
+
+{
+ const src=fs.readFileSync(path.join(__dirname,'presence.js'),'utf8');
+ const start=src.indexOf('function detectArrivals('),end=src.indexOf('\n}',start)+2;
+ let clock=100000, queue=[];
+ const api=new Function('Date','arrivalQueue','showNextArrival','let knownConnections=null,knownBots=null,lastBotSnapshot=0;'+src.slice(start,end)+';return detectArrivals')({now:()=>clock},queue,()=>{});
+ const payload=ids=>({connections:[],bots:ids.map(id=>({id,virtual:true,name:id}))});
+ api(payload(['a']));assert.equal(queue.length,0);
+ clock+=5000;api(payload(['a','b']));assert.equal(queue.length,1);queue.length=0;
+ clock+=120000;api(payload(['a','b','c','d']));assert.equal(queue.length,0);
+ clock+=5000;api(payload(['a','b','c','d','e','f']));assert.equal(queue.length,0);
+ console.log('Virtual notifications do not replay missed arrivals after reconnect');
+}

@@ -93,7 +93,7 @@ function showInvitation(){
 }
 // Human and permanent-opponent arrivals: initial snapshots are silent, repeat heartbeats
 // and busy transitions never create duplicate notifications.
-let knownConnections=null,knownBots=null,arrivalQueue=[],arrivalToast=null,arrivalTimer=null,chimeContext=null,arrivalClosing=false;
+let knownConnections=null,knownBots=null,lastBotSnapshot=0,arrivalQueue=[],arrivalToast=null,arrivalTimer=null,chimeContext=null,arrivalClosing=false;
 function unlockChime(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!chimeContext)chimeContext=new C();if(chimeContext.state==='suspended')void chimeContext.resume().catch(()=>{})}catch{}}
 document.addEventListener('pointerdown',unlockChime,{passive:true});document.addEventListener('keydown',unlockChime);
 function ting(){try{if(read('av_online_muted')==='1'&&onlinePage)return;if(solo&&typeof AUDIO!=='undefined'&&AUDIO.estMuet())return;unlockChime();if(!chimeContext||chimeContext.state!=='running')return;let c=chimeContext,t=c.currentTime;for(const [hz,vol,d] of [[988,.16,0],[1480,.09,.035],[1976,.035,.05]]){let o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(vol,t+d+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d+.55);o.connect(g);g.connect(c.destination);o.start(t+d);o.stop(t+d+.57)}}catch{}}
@@ -125,8 +125,10 @@ function detectArrivals(next){
  const now=new Map(list.map(p=>[p.id,p.connectedAt]));
  const bots=Array.isArray(next?.bots)?next.bots.filter(p=>p.virtual):[],botNow=new Set(bots.map(p=>p.id));
  if(knownConnections)for(const p of list)if(p.connectedAt&&knownConnections.get(p.id)!==p.connectedAt){arrivalQueue.push(p);if(arrivalQueue.length>5)arrivalQueue.shift()}
- if(knownBots)for(const p of bots)if(!knownBots.has(p.id)&&arrivalQueue.length<5)arrivalQueue.push(p);
- knownConnections=now;knownBots=botNow;showNextArrival();
+ // A returning tab silently catches up instead of replaying old virtual arrivals.
+ const snapshotAt=Date.now(),newBots=knownBots?bots.filter(p=>!knownBots.has(p.id)):[];
+ if(newBots.length===1&&snapshotAt-lastBotSnapshot<60000&&arrivalQueue.length<5)arrivalQueue.push(newBots[0]);
+ lastBotSnapshot=snapshotAt;knownConnections=now;knownBots=botNow;showNextArrival();
 }
 
 const friendStyle=el('style');friendStyle.textContent=`#presence .av-friends{margin:10px 0 15px;text-align:left;border-top:1px solid #b9985555;padding-top:9px}#presence .av-friends h3{margin:5px 0;color:#f4d583;font-size:16px}#presence .av-friend-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #ffffff15}#presence .av-friend-label{flex:1;min-width:0;overflow-wrap:anywhere}#presence .av-friend-label b{display:block;color:#d2d5d9}#presence .av-friend-label small{font:12px system-ui,sans-serif;color:#a6aab0}#presence .av-friend-online .av-friend-label b,#presence .av-friend-online .av-friend-label small{color:#8df3a8}#presence .av-friend-dot{width:10px;height:10px;border-radius:50%;flex:none;background:#92979e}#presence .av-friend-online .av-friend-dot{background:#52e77f;box-shadow:0 0 8px #52e77788}#presence .av-friend-row button:disabled{opacity:.45;cursor:default}#presence .av-friend-remove{min-width:32px;padding:5px!important;background:transparent!important;color:#b9bfc6!important;border:1px solid #99a1aa55!important}`;document.head.append(friendStyle);
