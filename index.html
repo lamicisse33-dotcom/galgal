@@ -701,7 +701,7 @@ body{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;paddin
 #app>.fin.av-end-screen>.actions .act,#app>.fin.av-end-screen>.actions a{min-height:34px;font-size:12px;padding:6px 9px;text-decoration:none}
 .av-end-details{color:#f1e9d0;background:#102136;border:1px solid #d2b776;border-radius:13px;width:min(94vw,700px);max-height:90dvh;max-width:94vw;padding:10px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;text-align:center}.av-end-details::backdrop{background:#000b}.av-end-details>header{position:sticky;top:-10px;display:flex;align-items:center;justify-content:space-between;background:#102136;z-index:2;padding:8px 0;gap:8px}.av-end-details>header h2{font-size:17px;margin:0}.av-end-details .bilan{margin-top:8px}.av-end-details .piliers-fin{max-width:100%}
 @media(max-height:470px){#app>.fin.av-end-screen{gap:3px;justify-content:safe center}#app>.fin.av-end-screen>.av-end-primary{min-height:35px;padding:5px;font-size:17px}#app>.fin.av-end-screen .titre{font-size:23px}#app>.fin.av-end-screen>.score{font-size:27px}#app>.fin.av-end-screen>.eq4-scene{height:65px}#app>.fin.av-end-screen>.actions .act,#app>.fin.av-end-screen>.actions a{min-height:28px;padding:4px 7px}}
-</style><script src="av-audio-settings.js?v=1"></script><script src="av-language-pack.js?v=2"></script><script src="av-language.js?v=5"></script><script src="av-voice-language.js?v=4"></script><style>.av-solo-wins{font:700 clamp(9px,1.8vw,12px)/1.1 Georgia,serif;color:#f4d583;white-space:nowrap;display:inline-block;margin-left:2px}</style><script src="av-wins.js?v=1"></script><style id="khalam-legacy-viewport">html,body{min-height:100vh;}@supports(height:100dvh){html,body{min-height:100dvh;}}@supports not (height:100dvh){.playing{height:100vh!important;min-height:100vh!important;}}</style></head><body>
+</style><script src="av-adaptive-music.js?v=1"></script><script src="av-audio-settings.js?v=1"></script><script src="av-language-pack.js?v=2"></script><script src="av-language.js?v=5"></script><script src="av-voice-language.js?v=4"></script><style>.av-solo-wins{font:700 clamp(9px,1.8vw,12px)/1.1 Georgia,serif;color:#f4d583;white-space:nowrap;display:inline-block;margin-left:2px}</style><script src="av-wins.js?v=1"></script><style id="khalam-legacy-viewport">html,body{min-height:100vh;}@supports(height:100dvh){html,body{min-height:100dvh;}}@supports not (height:100dvh){.playing{height:100vh!important;min-height:100vh!important;}}</style></head><body>
 <div id="accesPrive" class="voile" hidden><form class="tableau" onsubmit="validerAccesPrive(event)">
 <h3>ACCÈS PRIVÉ</h3><input id="codePrive" type="password" placeholder="Code maître" aria-label="Code maître" autocomplete="off">
 <p id="erreurPrive" role="status"></p><button class="fermer" type="submit">Ouvrir</button><button class="fermer" type="button" onclick="fermerAccesPrive()">Annuler</button></form></div>
@@ -1906,6 +1906,7 @@ function gagnantEquilibreQuatre(p){
 }
 
 function tour(){
+  MUSIQUE.actualise();
   P.equilibreQuatre=gagnantEquilibreQuatre(P);
   if(P.equilibreQuatre) return rendreFin();
   if(P.balance || besoinBalance(P))return ouvrirBalance();
@@ -2786,60 +2787,32 @@ var AUDIO = (function(){
   };
 })();
 
-/* Musique de partie identique à Équilibre des choix. Les effets de cartes
-   restent indépendants. Lecture après un geste, pause immédiate en arrière-plan. */
+/* Bande originale KHALAM — phases adaptatives, effets inchangés. */
 var MUSIQUE = (function(){
-  var pistes={}, courante=null, volume=0.18;
-  var urls={
-    jeu:"https://equilibredeschoix.khalam.app/assets/audio/equilibre-heritage-theme-v2.mp3",
-    balance:"/sons-combinaisons/balance-tension.mp3"
-  };
-  function niveau(mode){
-    var intensite=mode==="balance"?1.55+0.15*Math.min(P?.balance?.poses.length||0,3):1;
-    return Math.min(1,volume*intensite);
-  }
-  function obtenir(mode){
-    if(!pistes[mode] && typeof Audio!=="undefined"){
-      var piste=new Audio(urls[mode]);
-      piste.loop=true;
-      piste.preload="none";
-      piste.volume=niveau(mode);
-      pistes[mode]=piste;
+  var moteur=null, volume=.18, active=false, partie=null;
+  function actualise(){
+    if(!active || !P || window.avSoloVoiceQuiet?.() || AUDIO.estMuet() || document.hidden || !volume ||
+       etape==="fin" || etape==="accueil" || (etape==="balance" && P?.balance?.jouee)){
+      moteur?.stop();active=false;return;
     }
-    return pistes[mode];
+    if(!window.AVMusic)return;
+    if(!moteur)moteur=window.AVMusic.create(()=>AUDIO.contexte());
+    if(partie!==P){moteur.stop(true);partie=P;}
+    var final=etape==="balance"||!!P.decisive;
+    var phase=window.AVMusic.phase(P.manche,P.total,final);
+    moteur.update(phase,volume);
   }
   return {
-    demarre:function(){
-      if(window.avSoloVoiceQuiet?.() || AUDIO.estMuet() || document.hidden || !volume || etape==="fin" || etape==="accueil" ||
-         (etape==="balance" && P?.balance?.jouee))return;
-      var mode=etape==="balance"?"balance":"jeu";
-      if(courante && courante!==mode)pistes[courante].pause();
-      courante=mode;
-      var piste=obtenir(mode);
-      if(!piste)return;
-      piste.volume=niveau(mode);
-      if(!piste.paused)return;
-      var debut=piste.play();
-      if(debut?.catch)debut.catch(function(){});
-    },
-    arrete:function(reinitialiser){
-      if(courante && pistes[courante]){
-        var piste=pistes[courante];
-        piste.pause();
-        if(reinitialiser)piste.currentTime=0;
-      }
-    },
+    demarre:function(){active=true;actualise();},
+    actualise:actualise,
+    arrete:function(reset){active=false;moteur?.stop(reset);},
     volume:function(v){
-      if(v!==undefined){
-        volume=Math.max(0,Math.min(1,Number(v)||0));
-        Object.keys(pistes).forEach(function(mode){pistes[mode].volume=niveau(mode);});
-      }
+      if(v!==undefined){volume=Math.max(0,Math.min(1,Number(v)||0));if(active)actualise();}
       return volume;
     },
-    tourne:function(){return !!(courante && pistes[courante] && !pistes[courante].paused);}
+    tourne:function(){return !!moteur?.playing();}
   };
 })();
-
 /* Elle s'arrête si l'on quitte l'application ou si l'on change d'onglet. */
 document.addEventListener("visibilitychange",function(){
   if(document.hidden) MUSIQUE.arrete(); else if(!AUDIO.estMuet()) MUSIQUE.demarre();
@@ -4644,6 +4617,7 @@ function ouvrirDecisive(){
   var neuve=!P.decisive;
   preparerDecisive(P);sauverPartie();clearTimeout(minuterie4);
   if(neuve)annoncerDecisive();
+  MUSIQUE.demarre();
   rendreDecisive();
 }
 function annoncerDecisive(){ VOIX.dire('Dernier défi !','Final challenge!',true); }

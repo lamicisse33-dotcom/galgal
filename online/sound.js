@@ -164,18 +164,27 @@ var AUDIO = (function(){
 
 
 // Online only: same solo soundtrack and card timbres; polished interface clicks.
-let voiceQuiet=false,muted=false,game=null,track=null,trackMode=null,timers=new Set(),unlocked=false;
+let voiceQuiet=false,muted=false,game=null,musicEngine=null,musicMatch=null,timers=new Set(),unlocked=false;
 try{muted=localStorage.getItem('av_online_muted')==='1'}catch{}AUDIO.muet(muted);
-const urls={jeu:"https://equilibredeschoix.khalam.app/assets/audio/equilibre-heritage-theme-v2.mp3",balance:"/sons-combinaisons/balance-tension.mp3"};
+
 function later(fn,ms){let t=setTimeout(()=>{timers.delete(t);if(!muted&&!document.hidden)fn()},ms);timers.add(t)}
-function stop(){for(let t of timers)clearTimeout(t);timers.clear();AUDIO.arreterAnnonce();try{speechSynthesis.cancel()}catch{};if(track)track.pause()}
-function music(){if(voiceQuiet||muted||!unlocked||document.hidden||!game||game.pausedBy||!['play','balance','decisive'].includes(game.phase)){if(track)track.pause();return}let mode=game.phase==='balance'?'balance':'jeu';if(!track||trackMode!==mode){if(track)track.pause();track=new Audio(urls[mode]);track.loop=true;track.preload='none';trackMode=mode}track.volume=mode==='balance'?Math.min(1,.18*(1.55+.15*Math.min(game.balance?.poses.length||0,3))):.18;if(track.paused)track.play().catch(()=>{})}
+function stop(){for(let t of timers)clearTimeout(t);timers.clear();AUDIO.arreterAnnonce();try{speechSynthesis.cancel()}catch{};musicEngine?.stop()}
+function music(){
+ if(!game||game.phase==='fin'||game.phase==='lobby'||game.phase==='abandoned'){musicEngine?.stop(true);musicMatch=null;return;}
+ if(voiceQuiet||muted||!unlocked||document.hidden||game.pausedBy||!['play','balance','decisive'].includes(game.phase)){musicEngine?.stop();return;}
+ if(!window.AVMusic)return;
+ if(!musicEngine)musicEngine=window.AVMusic.create(()=>AUDIO.contexte());
+ let match=game.code+':'+(game.series?.match||1);
+ if(musicMatch!==match){musicEngine.stop(true);musicMatch=match;}
+ let phase=window.AVMusic.phase(game.round,game.total,game.phase==='balance'||game.phase==='decisive');
+ musicEngine.update(phase,.18);
+}
 function unlock(){if(muted)return;unlocked=true;AUDIO.contexte();music()}
 function update(){let b=document.getElementById('sound-online');if(b){b.textContent=muted?'🔇':'🔊';b.setAttribute('aria-label',muted?'Activer le son':'Couper le son')}}
 function elegantClick(){let c=AUDIO.contexte();if(!c||muted||c.state!=='running')return;let t=c.currentTime;for(let [hz,delay,vol] of [[520,0,.035],[780,.018,.022]]){let o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(.0001,t+delay);g.gain.exponentialRampToValueAtTime(vol,t+delay+.008);g.gain.exponentialRampToValueAtTime(.0001,t+delay+.11);o.connect(g);g.connect(c.destination);o.start(t+delay);o.stop(t+delay+.12)}}
 document.addEventListener('pointerdown',unlock,{passive:true});document.addEventListener('keydown',unlock);document.addEventListener('click',e=>{let b=e.target.closest?.('button');if(!b||b.disabled||b.id==='sound-online')return;if(b.hasAttribute('data-card'))AUDIO.leve();else if(b.hasAttribute('data-pillar'))AUDIO.pilier();else if(b.hasAttribute('data-joker'))elegantClick();else elegantClick()});
 let toggle=document.getElementById('sound-online');if(toggle)toggle.onclick=()=>{muted=!muted;AUDIO.muet(muted);try{localStorage.setItem('av_online_muted',muted?'1':'0')}catch{}update();if(muted)stop();else unlock()};update();
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else music()});window.addEventListener('pagehide',stop);window.addEventListener('blur',()=>{if(track)track.pause()});window.addEventListener('focus',music);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else music()});window.addEventListener('pagehide',stop);window.addEventListener('blur',()=>{musicEngine?.stop()});window.addEventListener('focus',music);
 document.addEventListener('av-language-change',()=>{AUDIO.arreterAnnonce();try{speechSynthesis.cancel()}catch{}});
 function announce(nom){
  if(muted||voiceQuiet||document.hidden)return;
