@@ -18,7 +18,7 @@
     function load(mode){
       if(buffers.has(mode))return Promise.resolve(buffers.get(mode));
       if(!pending.has(mode)){
-        const request=fetch('assets/music/'+paths[mode]+'.mp3?v=2').then(r=>{
+        const request=fetch('assets/music/'+paths[mode]+'.mp3?v=3').then(r=>{
           if(!r.ok)throw new Error('Music unavailable');
           return r.arrayBuffer();
         }).then(b=>ctx.decodeAudioData(b)).then(b=>{buffers.set(mode,b);return b;})
