@@ -273,7 +273,7 @@ function gameLobby(b,origin){
 }
 
 const server=http.createServer(async(req,res)=>{
- const origin=req.headers.origin;const lobbyRoute=new URL(req.url,'http://localhost').pathname==='/game-lobby';const originOk=allowed.has(origin)||(lobbyRoute&&lobbyOrigins.has(origin));if(origin&&originOk){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin')}
+ const origin=req.headers.origin;const lobbyRoute=new URL(req.url,'http://localhost').pathname==='/game-lobby';const originOk=allowed.has(origin)||(!lobbyRoute&&origin==='https://h5.gamepix.com')||(lobbyRoute&&lobbyOrigins.has(origin));if(origin&&originOk){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin')}
  res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type,Authorization');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  function send(x,status=200){let payload=JSON.stringify(x);if(req.url==='/presence'&&payload.length>8192&&/\bgzip\b/i.test(req.headers['accept-encoding']||'')){res.setHeader('Content-Encoding','gzip');res.setHeader('Vary',originOk?'Origin, Accept-Encoding':'Accept-Encoding');payload=zlib.gzipSync(payload,{level:3})}res.writeHead(status);res.end(payload)}
  try{if(origin&&!originOk)fail('Origine refusée.',403);if(req.method==='OPTIONS'){res.writeHead(204);return res.end()}let url=new URL(req.url,'http://localhost');if(url.pathname==='/health')return send({ok:true});rate(req);
